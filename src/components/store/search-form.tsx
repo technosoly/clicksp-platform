@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { getLocale } from "next-intl/server";
 
 /** Plain GET search form: works without JavaScript. */
-export async function SearchForm({ defaultValue = "", className, testId = "search-form" }: { defaultValue?: string; className?: string; testId?: string }) {
+export async function SearchForm({ defaultValue = "", className, testId = "search-form", placeholder }: { defaultValue?: string; className?: string; testId?: string; placeholder?: string }) {
   const t = await getTranslations("Shop");
   const locale = await getLocale();
   return (
@@ -16,7 +16,7 @@ export async function SearchForm({ defaultValue = "", className, testId = "searc
           name="q"
           type="search"
           defaultValue={defaultValue}
-          placeholder={t("searchPlaceholder")}
+          placeholder={placeholder ?? t("searchPlaceholder")}
           maxLength={100}
           enterKeyHint="search"
           className="h-11 min-w-0 flex-1 rounded-s-md border border-input bg-background px-3 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"

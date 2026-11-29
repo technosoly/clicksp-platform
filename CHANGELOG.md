@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (store header)
+- New header order (right to left in Persian, mirrored in English): logo and name, search ("نام قطعه یا کد کالا"), Shop, About us, Contact us, cart with a cart icon (and a small account icon), and a smaller language switcher at the far end. The Motorcycles link left the top row (the page is still linked from the home page).
+- The bar under the header is now a **mega menu**: "Product categories" opens a panel with every active root category and its active children, read from the catalog (empty-safe: a short note until categories exist), plus the owner's header-menu links. On phones the bar also carries Shop / About / Contact.
+- New **shop page** `/fa/shop`, `/en/shop`: every published product, newest first, paginated; listed in the sitemap. Test: `e2e/header.spec.ts`.
+
 ### Added (Enamad)
 - The Enamad ownership tag `<meta name="enamad" content="763104948">` is in the server-rendered `<head>` of every storefront page (`app/[locale]/layout.tsx`), so Enamad's checker finds it on the home page at `/`, `/fa` and `/en`. Test: `e2e/enamad.spec.ts`.
 
