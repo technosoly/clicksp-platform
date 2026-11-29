@@ -100,9 +100,7 @@ test("a Business Admin sets the contact details and visitors see them on the Con
   await expect(page.getByTestId("contact-phone")).toHaveText("۰۲۱۰۰۰۰۰۰۰۰");
   await expect(page.getByTestId("contact-phone")).toHaveAttribute("href", "tel:02100000000");
   await expect(page.getByTestId("contact-map-neshan")).toHaveAttribute("href", "https://nshn.ir/TEST");
-  // The Google map is not loaded until the visitor asks for it.
-  await expect(page.getByTestId("contact-map-frame")).toHaveCount(0);
-  await page.getByTestId("contact-map-load").click();
+  // The Google map is embedded lazily over the drawn fallback map.
   await expect(page.getByTestId("contact-map-frame")).toHaveAttribute("src", "https://www.google.com/maps/embed?pb=TEST");
   // The old address of the information page leads here.
   await page.goto("/en/pages/contact");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_CONTACT, embedSrc, hasContactDetails, isGoogleEmbed, isMapLink, normalizePhone, parseContactInput, readContactInfo, type ContactInput } from "../domain/contact-info";
 
-const blank: ContactInput = { addressFa: "", addressEn: "", hoursFa: "", hoursEn: "", phones: ["", "", ""], email: "", google: "", neshan: "", balad: "", googleEmbed: "" };
+const blank: ContactInput = { addressFa: "", addressEn: "", hoursFa: "", hoursEn: "", phones: ["", "", ""], email: "", whatsapp: "", instagram: "", google: "", neshan: "", balad: "", googleEmbed: "" };
 
 describe("contact details", () => {
   it("accepts an empty form: nothing is set", () => {

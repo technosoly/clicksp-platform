@@ -51,6 +51,14 @@ export default async function AdminContactInfoPage({ params }: { params: Promise
             <Field label={t("fields.email")} htmlFor="contact-email">
               <Input id="contact-email" name="email" type="email" dir="ltr" maxLength={CONTACT_LIMITS.email} defaultValue={c.email} />
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("fields.whatsapp")} htmlFor="contact-whatsapp" hint={t("fields.whatsappHint")}>
+                <Input id="contact-whatsapp" name="whatsapp" type="tel" dir="ltr" inputMode="tel" maxLength={CONTACT_LIMITS.phone} defaultValue={c.whatsapp} />
+              </Field>
+              <Field label={t("fields.instagram")} htmlFor="contact-instagram" hint={t("fields.instagramHint")}>
+                <Input id="contact-instagram" name="instagram" dir="ltr" maxLength={60} defaultValue={c.instagram} />
+              </Field>
+            </div>
             <Field label={t("fields.hoursFa")} htmlFor="contact-hours-fa" hint={t("fields.hoursHint")}>
               <textarea id="contact-hours-fa" name="hoursFa" dir="rtl" rows={3} maxLength={CONTACT_LIMITS.hours} defaultValue={c.hours.fa} className={area} />
             </Field>

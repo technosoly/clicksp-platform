@@ -2609,7 +2609,16 @@
       "google": "Google Maps",
       "neshan": "Neshan",
       "balad": "Balad"
-    }
+    },
+    "phoneCall": "Call us",
+    "callNow": "Tap to call",
+    "whatsapp": "WhatsApp",
+    "whatsappAction": "Chat on WhatsApp",
+    "instagram": "Instagram",
+    "instagramAction": "Follow on Instagram",
+    "instagramQr": "QR code of our Instagram page",
+    "scanQr": "Scan with your phone camera",
+    "openIn": "Open in {app}"
   },
   "About": {
     "title": "About us",
@@ -2663,7 +2672,7 @@
     "save": "Save",
     "detailsTitle": "Address and contact",
     "mapsTitle": "Map",
-    "mapsHelp": "Find the store in the map app, press Share and paste the link here. The contact page never loads a map from another site by itself, so it keeps working when international internet is cut.",
+    "mapsHelp": "Find the store in the map app, press Share and paste the link here. Each link shows on the contact page as a button with that app's logo.",
     "fields": {
       "addressFa": "Address (Persian)",
       "addressEn": "Address (English)",
@@ -2678,7 +2687,11 @@
       "neshan": "Neshan link (neshan.org or nshn.ir)",
       "balad": "Balad link (balad.ir)",
       "googleEmbed": "Google embedded map code (optional)",
-      "googleEmbedHint": "In Google Maps: Share › Embed a map › Copy HTML. The map loads only when a visitor presses \"Show map\"."
+      "googleEmbedHint": "In Google Maps: Share › Embed a map › Copy HTML. The map shows on the Contact page; if Google is unreachable, the site's simple map stays in its place.",
+      "whatsapp": "WhatsApp number",
+      "whatsappHint": "e.g. 09126946469 or +989126946469",
+      "instagram": "Instagram username",
+      "instagramHint": "Without @, e.g. click_lavazem_yadaki"
     },
     "errors": {
       "phones_too_many": "Three numbers at most.",
@@ -2691,7 +2704,9 @@
       "map_neshan_invalid": "The Neshan link must be on neshan.org or nshn.ir.",
       "map_balad_invalid": "The Balad link must be on balad.ir.",
       "map_googleEmbed_invalid": "The embed code must be a www.google.com/maps/embed map.",
-      "invalid": "Check the values."
+      "invalid": "Check the values.",
+      "whatsapp_invalid": "The WhatsApp number may contain only digits (and a leading +), 4 to 15 digits.",
+      "instagram_invalid": "An Instagram username has only English letters, digits, dots and underscores."
     },
     "messages": {
       "saved": "Saved."

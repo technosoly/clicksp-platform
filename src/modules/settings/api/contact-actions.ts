@@ -13,6 +13,8 @@ export async function saveContactInfoAction(_prev: ActionState, form: FormData):
       hoursEn: text(form, "hoursEn"),
       phones: [text(form, "phone1"), text(form, "phone2"), text(form, "phone3")],
       email: text(form, "email"),
+      whatsapp: text(form, "whatsapp"),
+      instagram: text(form, "instagram"),
       google: text(form, "google"),
       neshan: text(form, "neshan"),
       balad: text(form, "balad"),
