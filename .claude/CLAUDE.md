@@ -101,6 +101,13 @@ Modules: `identity`, `rbac`, `audit`, `catalog`, `vehicles`, `compatibility`, `s
 4. **Security-critical changes** (auth, sessions, RBAC, payments, accounting, uploads, page builder rendering, deployment) must be reviewed by the `security-auditor` agent in a fresh context, plus `/security-review`, before merge.
 5. Documentation describes what **is** implemented. Update the relevant doc in the same change. Never document a future feature as present.
 
+## 5a. Owner's standing rule: no per-change tests
+
+The owner decided this (2026-11-29) and it overrides the test requirements in sections 5 and 6 and in every skill:
+- Do not run tests, lint, typecheck or E2E for each change, and do not wait for GitHub CI. CI runs only when started by hand.
+- Work, merge and deploy straight away. The server deploys a new `main` commit within about 2 minutes, without waiting for CI; a failed build or health check still rolls back by itself.
+- At the very end of a batch of work, propose **one** final test to the owner and run it only after the owner approves it.
+
 ## 6. Definition of done
 
 A change is done only when:

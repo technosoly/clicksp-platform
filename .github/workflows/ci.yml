@@ -1,9 +1,9 @@
 name: CI
 
+# Manual only. The owner does not want GitHub tests on every change: merges
+# and deploys never wait for this. Run it from the Actions tab when wanted.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
