@@ -85,7 +85,14 @@
     "allProducts": "همه محصولات",
     "shopTitle": "فروشگاه",
     "shopEmpty": "هنوز محصولی منتشر نشده است.",
-    "shopCount": "{count} محصول"
+    "shopCount": "{count} محصول",
+    "openMenu": "باز کردن منو",
+    "closeMenu": "بستن منو",
+    "search": "جستجو",
+    "home": "خانه",
+    "categoriesShort": "دسته‌بندی‌ها",
+    "allIn": "همه {name}",
+    "language": "زبان"
   },
   "Admin": {
     "title": "مدیریت کلیک",
@@ -1397,7 +1404,13 @@
       "cart_full": "سبد خرید شما پر است. ابتدا چیزی را حذف کنید.",
       "unexpected": "مشکلی پیش آمد. دوباره تلاش کنید."
     },
-    "checkout": "تکمیل خرید"
+    "checkout": "تکمیل خرید",
+    "drawerTitle": "سبد خرید",
+    "drawerViewCart": "مشاهده سبد",
+    "drawerCheckout": "تسویه حساب",
+    "close": "بستن سبد",
+    "increase": "افزایش تعداد",
+    "decrease": "کاهش تعداد"
   },
   "AdminShipping": {
     "title": "ارسال",
