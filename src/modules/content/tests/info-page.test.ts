@@ -40,7 +40,7 @@ describe("information page text", () => {
     expect(parseInfoPage({ ...ok, enTitle: "About" })).toEqual({ field: "english_incomplete" });
     expect(parseInfoPage({ ...ok, enBody: "Text" })).toEqual({ field: "english_incomplete" });
     const fa = parseInfoPage(ok);
-    expect(fa).toMatchObject({ titles: { fa: "دربارهٔ ما", en: null } });
+    expect(fa).toMatchObject({ titles: { fa: "درباره ما", en: null } });
     const both = parseInfoPage({ ...ok, enTitle: "About us", enBody: "Text" });
     expect("document" in both && InfoPageDocument.parse(both.document).sections[0]?.props.content.en).toEqual([{ type: "paragraph", text: "Text" }]);
   });

@@ -66,7 +66,7 @@ export const address = (methodId: string) => ({
   phone: "۰۹۱۲۱۲۳۴۵۶۷",
   provinceCode: "IR-10",
   city: "اصفهان",
-  addressLine: "TEST خیابان آزمایشی، کوچهٔ ۱",
+  addressLine: "TEST خیابان آزمایشی، کوچه ۱",
   plaque: "۱۲",
   unit: "",
   postalCode: "۸۱۳۴۵-۶۷۸۹۰",

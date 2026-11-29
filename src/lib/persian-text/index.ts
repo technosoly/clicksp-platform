@@ -62,16 +62,33 @@ export function searchVariants(input: string): string[] {
   return joined === spaced ? [joined] : [joined, spaced];
 }
 
+/** Heh followed by the combining hamza above (U+0654), as in "دربارهٔ". */
+const HEH_HAMZA_ABOVE = /\u0647\u0654/g;
+
 /**
- * Normalization for display/storage: fixes Arabic letters, keeps ZWNJ and
- * the original digits and case, collapses whitespace.
+ * Letter-level fixes for stored and displayed Persian text: Arabic yeh/kaf
+ * to Persian, "ۀ" / "هٔ" / "ة" to plain "ه", Arabic-Indic digits to Persian
+ * digits. Keeps ZWNJ, ASCII digits, case, spacing and every other character
+ * (it never touches JSON syntax, so it is safe on serialized documents).
  */
-export function normalizeForStorage(input: string): string {
+export function fixPersianLetters(input: string): string {
   return input
-    .normalize("NFKC")
     .replace(ARABIC_YEH, "ی")
     .replace(ARABIC_KAF, "ک")
-    .replace(/[ \t ]+/g, " ")
+    .replace(HEH_HAMZA_ABOVE, "ه")
+    .replace(HEH_WITH_YEH_ABOVE, "ه")
+    .replace(TEH_MARBUTA, "ه")
+    .replace(ARABIC_INDIC_DIGITS, (d) => FA_DIGITS[d.charCodeAt(0) - 0x0660] ?? d);
+}
+
+/**
+ * Normalization for display/storage: fixes Arabic letters (see
+ * {@link fixPersianLetters}), keeps ZWNJ and the original digits and case,
+ * collapses whitespace.
+ */
+export function normalizeForStorage(input: string): string {
+  return fixPersianLetters(input.normalize("NFKC"))
+    .replace(/[ \t\u00A0]+/g, " ")
     .trim();
 }
 
@@ -82,4 +99,18 @@ export function normalizeForStorage(input: string): string {
  */
 export function normalizeIdentifier(input: string): string {
   return normalizeCharacters(input).replace(ZWNJ, "").replace(IDENTIFIER_SEPARATORS, "").toUpperCase();
+}
+
+/**
+ * {@link fixPersianLetters} applied to every string inside a JSON-like value
+ * (stored page, menu and info-page documents). Object keys are unchanged.
+ * Used when reading documents whose stored revisions are immutable.
+ */
+export function fixPersianLettersDeep<T>(value: T): T {
+  if (typeof value === "string") return fixPersianLetters(value) as T;
+  if (Array.isArray(value)) return value.map((v) => fixPersianLettersDeep(v)) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fixPersianLettersDeep(v)])) as T;
+  }
+  return value;
 }
