@@ -14,6 +14,8 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  // A mouse opens the panel on hover; the click that follows must not close it again.
+  const openedByHover = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -27,7 +29,19 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
     };
   }, [open]);
 
-  const hover = (value: boolean) => (e: React.PointerEvent) => e.pointerType === "mouse" && setOpen(value);
+  const hover = (value: boolean) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    openedByHover.current = value;
+    setOpen(value);
+  };
+  const toggle = () => {
+    if (openedByHover.current) {
+      openedByHover.current = false;
+      setOpen(true);
+      return;
+    }
+    setOpen((v) => !v);
+  };
 
   return (
     <div ref={root} className="shrink-0" onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
@@ -35,7 +49,7 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold hover:bg-white/10 aria-expanded:bg-white/10"
         data-testid="mega-menu-toggle"
       >
