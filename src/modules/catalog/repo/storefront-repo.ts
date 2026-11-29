@@ -58,6 +58,25 @@ export async function topCategories(client: DbClient, take?: number) {
   });
 }
 
+/** Active root categories with their active children, for the header mega menu (bounded). */
+export async function menuCategories(client: DbClient) {
+  return client.category.findMany({
+    where: { parentId: null, isActive: true, deletedAt: null },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    take: 24,
+    select: {
+      id: true,
+      translations: nameSelect,
+      children: {
+        where: { isActive: true, deletedAt: null },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        take: 12,
+        select: { id: true, translations: nameSelect },
+      },
+    },
+  });
+}
+
 export async function categoryBySlug(client: DbClient, slug: string) {
   const rows = await client.categoryTranslation.findMany({
     where: { slug, category: { isActive: true, deletedAt: null } },

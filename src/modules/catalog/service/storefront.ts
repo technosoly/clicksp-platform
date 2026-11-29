@@ -14,6 +14,7 @@ import {
   productForShop,
   productIdBySlug,
   lockPurchasableVariants,
+  menuCategories,
   purchasableVariants,
   searchWhere,
   servableRenditions,
@@ -102,6 +103,33 @@ export async function shopHome(locale: ShopLocale, limits: { categories: number;
     }),
     latest: cards(latest.rows, locale),
   };
+}
+
+/** Every published product, newest first, for the shop page. */
+export async function shopAll(locale: ShopLocale, page: number) {
+  const { rows, total } = await productCards(db(), {}, (page - 1) * PAGE_SIZE, PAGE_SIZE);
+  return { products: cards(rows, locale), total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export interface MenuCategory {
+  id: string;
+  name: string;
+  slug: string;
+  children: { id: string; name: string; slug: string }[];
+}
+
+/** Root categories and their children for the header mega menu; [] when the owner has added none. */
+export async function shopMenuCategories(locale: ShopLocale): Promise<MenuCategory[]> {
+  const rows = await menuCategories(db());
+  const named = (c: { id: string; translations: { locale: string; name: string; slug: string }[] }) => {
+    const t = pick(c.translations, locale);
+    return t?.name && t.slug ? { id: c.id, name: t.name, slug: t.slug } : null;
+  };
+  return rows.flatMap((c) => {
+    const top = named(c);
+    if (!top) return [];
+    return [{ ...top, children: c.children.map(named).filter((x): x is NonNullable<typeof x> => x !== null) }];
+  });
 }
 
 // Categories -------------------------------------------------------------------

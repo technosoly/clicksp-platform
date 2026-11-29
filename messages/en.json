@@ -77,7 +77,15 @@
     "cart": "Cart",
     "more": "Store links",
     "about": "About us",
-    "contact": "Contact us"
+    "contact": "Contact us",
+    "shop": "Shop",
+    "searchPlaceholder": "Part name or SKU",
+    "categories": "Product categories",
+    "categoriesEmpty": "Categories will appear here soon.",
+    "allProducts": "All products",
+    "shopTitle": "Shop",
+    "shopEmpty": "No products have been published yet.",
+    "shopCount": "{count} products"
   },
   "Admin": {
     "title": "Clicksp admin",
