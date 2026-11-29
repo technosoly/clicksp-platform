@@ -103,6 +103,10 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   if (result.data.APP_ENV !== "development" && paymentAdapterKeys(result.data.PAYMENT_PROVIDERS).includes("fake")) {
     throw new Error("Invalid server environment: the fake payment gateway is only allowed in development");
   }
+  // Zarinpal's sandbox "pays" without money, so it never runs on the live store.
+  if (result.data.APP_ENV === "production" && source.ZARINPAL_SANDBOX?.trim().toLowerCase() === "true") {
+    throw new Error("Invalid server environment: ZARINPAL_SANDBOX=true is not allowed with APP_ENV=production");
+  }
   if (result.data.SITE_INDEXING && result.data.APP_ENV !== "production") {
     throw new Error("Invalid server environment: SITE_INDEXING=true is only allowed with APP_ENV=production");
   }

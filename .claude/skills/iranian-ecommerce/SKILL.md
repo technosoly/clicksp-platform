@@ -58,7 +58,7 @@ Provider-independent payment, shipping and SMS layers that are secure, idempoten
 - Adapter interfaces, checkout service, callback handlers, shipping calculator, SMS service, docs in `docs/API.md` and `docs/SECURITY.md`.
 
 ## Documentation references (verify current versions before coding)
-- Zarinpal developer docs: https://docs.zarinpal.com/
+- Zarinpal developer docs (REST API v4): https://www.zarinpal.com/docs/paymentGateway/connectToGateway.html (adapter: `src/modules/payments/adapters/zarinpal.ts`)
 - Zibal (find the developer docs from the official site): https://zibal.ir/
 - Iran Post: https://post.ir/
 - Tipax: https://tipaxco.com/

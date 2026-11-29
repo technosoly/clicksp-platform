@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  rialToApiInteger,
   add,
   allocate,
   applyPercent,
@@ -169,5 +170,18 @@ describe("arithmetic and allocation", () => {
   it("rejects empty or zero weights", () => {
     expect(() => allocate(10n, [])).toThrow(MoneyError);
     expect(() => allocate(10n, [0n, 0n])).toThrow(MoneyError);
+  });
+});
+
+describe("rialToApiInteger", () => {
+  it("gives a positive amount as an exact JSON number", () => {
+    expect(rialToApiInteger(1_250_000n)).toBe(1_250_000);
+    expect(rialToApiInteger(BigInt(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("refuses zero, negatives and amounts a number can't hold", () => {
+    expect(() => rialToApiInteger(0n)).toThrow(MoneyError);
+    expect(() => rialToApiInteger(-5n)).toThrow(MoneyError);
+    expect(() => rialToApiInteger(BigInt(Number.MAX_SAFE_INTEGER) + 1n)).toThrow(MoneyError);
   });
 });

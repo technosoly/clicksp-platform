@@ -196,8 +196,10 @@ export async function handleGatewayCallback(providerCode: string, request: Reque
   try {
     verified = await adapter.verify({ amountRial: attempt.amount, providerToken: attempt.providerToken });
   } catch (error) {
-    // Unknown result: the attempt stays "verifying" for reconciliation.
+    // Unknown result: the attempt stays "verifying" and someone must check it
+    // in the gateway's panel (there is no automatic re-check yet).
     logger.error("Verifying an online payment failed", { provider: provider.code, paymentId: attempt.id, error: String(error) });
+    await recordSecurityEvent(meta, { type: "payment.verify_undecided", severity: "critical", details: { paymentId: attempt.id, provider: provider.code, orderNumber: order.orderNumber.toString() } });
     return back("pending");
   }
   if (!verified.ok) {

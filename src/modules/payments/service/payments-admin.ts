@@ -3,7 +3,7 @@ import { db, transaction } from "@/lib/db";
 import { recordAudit } from "@/modules/audit/service/audit";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
-import { availableAdapterKeys } from "../adapters/registry";
+import { adapterIsSandbox, availableAdapterKeys } from "../adapters/registry";
 import { listProviders, orderPayments, setProviderActive } from "../repo/payment-repo";
 
 /**
@@ -27,7 +27,8 @@ export async function gatewaysForAdmin(actor: Actor) {
   return {
     gateways: keys.map((key) => {
       const row = rows.find((r) => r.code === key);
-      return { key, available: available.includes(key), isActive: row?.isActive ?? false, isSandbox: row?.isSandbox ?? key === "fake" };
+      // Test mode comes from the server settings in force now (e.g. ZARINPAL_SANDBOX), not from the row.
+      return { key, available: available.includes(key), isActive: row?.isActive ?? false, isSandbox: adapterIsSandbox(key) };
     }),
     canConfigure: actor.permissions.has("payment_provider.configure"),
   };
@@ -42,8 +43,8 @@ export async function setGatewayActive(actor: Actor, key: string, isActive: bool
   if (isActive && !availableAdapterKeys().includes(key)) return { status: "not_found" };
   if (!isActive && !(await listProviders(db())).some((r) => r.code === key)) return { status: "not_found" };
   await transaction(async (tx) => {
-    const { id, before } = await setProviderActive(tx, key, isActive);
-    await recordAudit(tx, actor.meta, { actorUserId: userId, action: isActive ? "payment_provider.activated" : "payment_provider.deactivated", entityType: "payment_provider", entityId: id, before: before ?? undefined, after: { code: key, isActive } });
+    const { id, before } = await setProviderActive(tx, key, isActive, adapterIsSandbox(key));
+    await recordAudit(tx, actor.meta, { actorUserId: userId, action: isActive ? "payment_provider.activated" : "payment_provider.deactivated", entityType: "payment_provider", entityId: id, before: before ?? undefined, after: { code: key, isActive, isSandbox: adapterIsSandbox(key) } });
   });
   return { status: "ok" };
 }
