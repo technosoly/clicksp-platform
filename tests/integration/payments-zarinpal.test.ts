@@ -142,6 +142,8 @@ describe("paying with Zarinpal", () => {
     const [row] = await q<{ status: string }>("SELECT status FROM payment_transactions WHERE order_id = $1", [order.id]);
     expect(row!.status).toBe("verifying");
     expect((await myOrder(c, number))!.status).toBe("pending_payment");
+    // Someone is told to check it in Zarinpal's panel.
+    expect(await q("SELECT 1 FROM security_events WHERE type = 'payment.verify_undecided' AND severity = 'critical' AND details->>'orderNumber' = $1", [number])).toHaveLength(1);
   });
 
   it("tells the customer the gateway failed when Zarinpal refuses or can't be reached at the start", async () => {

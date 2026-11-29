@@ -115,6 +115,14 @@ describe("the Zarinpal adapter", () => {
     }
   });
 
+  it("never verifies an authority from the other mode (sandbox authorities start with S)", async () => {
+    const live = fakeZarinpal();
+    await expect(zarinpalGateway({ merchantId: MERCHANT, sandbox: false, fetch: live.fetch }).verify({ amountRial: 100_000n, providerToken: "S0000000000000000000000000000wwOGYpd" })).rejects.toMatchObject({ code: "mode_mismatch" });
+    const sandbox = fakeZarinpal();
+    await expect(zarinpalGateway({ merchantId: MERCHANT, sandbox: true, fetch: sandbox.fetch }).verify({ amountRial: 100_000n, providerToken: "A0000000000000000000000000000wwOGYpd" })).rejects.toMatchObject({ code: "mode_mismatch" });
+    expect(live.calls.length + sandbox.calls.length).toBe(0);
+  });
+
   it("refuses a malformed merchant id", () => {
     expect(() => zarinpalGateway({ merchantId: "not-a-uuid", sandbox: false })).toThrow(ZarinpalError);
   });

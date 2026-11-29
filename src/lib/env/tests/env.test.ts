@@ -43,6 +43,12 @@ describe("parseServerEnv", () => {
     }
   });
 
+  it("refuses Zarinpal's sandbox in production", () => {
+    expect(() => parseServerEnv({ ...base, APP_ENV: "production", AUTH_SECRET: SECRET, PAYMENT_PROVIDERS: "zarinpal", ZARINPAL_SANDBOX: " TRUE " })).toThrow(/ZARINPAL_SANDBOX/);
+    expect(parseServerEnv({ ...base, APP_ENV: "production", AUTH_SECRET: SECRET, PAYMENT_PROVIDERS: "zarinpal", ZARINPAL_SANDBOX: "false" }).APP_ENV).toBe("production");
+    expect(parseServerEnv({ ...base, APP_ENV: "staging", PAYMENT_PROVIDERS: "zarinpal", ZARINPAL_SANDBOX: "true" }).APP_ENV).toBe("staging");
+  });
+
   it("refuses the fake payment gateway outside development", () => {
     expect(() => parseServerEnv({ ...base, APP_ENV: "production", AUTH_SECRET: SECRET, PAYMENT_PROVIDERS: "zarinpal, Fake" })).toThrow(/fake payment gateway/);
     expect(() => parseServerEnv({ ...base, APP_ENV: "staging", PAYMENT_PROVIDERS: "fake" })).toThrow(/fake payment gateway/);

@@ -136,6 +136,11 @@ export function zarinpalGateway(options: ZarinpalOptions): PaymentGatewayAdapter
     },
 
     async verify(input): Promise<GatewayVerifyResult> {
+      // Sandbox authorities start with "S". One started in the other mode (the
+      // mode was switched meanwhile) is left undecided rather than failed here.
+      if (input.providerToken.startsWith("S") !== options.sandbox) {
+        throw new ZarinpalError("mode_mismatch", `This payment was started in Zarinpal's ${options.sandbox ? "live" : "sandbox"} mode`);
+      }
       const result = await call("/pg/v4/payment/verify.json", { amount: rialToApiInteger(input.amountRial), authority: input.providerToken });
       if (result.code === 100 || result.code === 101) {
         const refId = result.data.ref_id;

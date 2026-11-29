@@ -23,15 +23,18 @@ function fakeAllowed(): boolean {
 }
 
 /**
- * Zarinpal's settings, from the server environment only: <PREFIX>_MERCHANT_ID
- * (a UUID) and <PREFIX>_SANDBOX ("true" sends payments to Zarinpal's sandbox,
- * where no money moves). The prefix is ZARINPAL unless the provider row names
- * another. Null when the merchant id is missing or malformed.
+ * Zarinpal's settings, from the server environment only: ZARINPAL_MERCHANT_ID
+ * (a UUID) and ZARINPAL_SANDBOX ("true" sends payments to Zarinpal's sandbox,
+ * where no money moves; refused with APP_ENV=production). The prefix is
+ * always ZARINPAL. Null when the merchant id is missing or malformed.
  */
-export function zarinpalSettings(prefix: string | null): { merchantId: string; sandbox: boolean } | null {
-  const merchantId = providerSecret(prefix ?? "ZARINPAL", "MERCHANT_ID")?.trim();
+export function zarinpalSettings(): { merchantId: string; sandbox: boolean } | null {
+  const merchantId = providerSecret("ZARINPAL", "MERCHANT_ID")?.trim();
   if (!merchantId || !ZARINPAL_MERCHANT_ID.test(merchantId)) return null;
-  return { merchantId, sandbox: providerSecret(prefix ?? "ZARINPAL", "SANDBOX")?.trim().toLowerCase() === "true" };
+  const sandbox = providerSecret("ZARINPAL", "SANDBOX")?.trim().toLowerCase() === "true";
+  // The sandbox takes no money, so the live store never uses it (the env check refuses it at startup too).
+  if (sandbox && env().APP_ENV === "production") return null;
+  return { merchantId, sandbox };
 }
 
 interface AdapterEntry {
@@ -45,10 +48,10 @@ interface AdapterEntry {
 const ADAPTERS: Record<string, AdapterEntry> = {
   fake: { ready: fakeAllowed, sandbox: () => true, create: (config) => (fakeAllowed() ? fakeGateway(config) : null) },
   zarinpal: {
-    ready: () => zarinpalSettings(null) !== null,
-    sandbox: () => zarinpalSettings(null)?.sandbox ?? false,
-    create: (_config, prefix) => {
-      const settings = zarinpalSettings(prefix);
+    ready: () => zarinpalSettings() !== null,
+    sandbox: () => zarinpalSettings()?.sandbox ?? false,
+    create: () => {
+      const settings = zarinpalSettings();
       return settings ? zarinpalGateway(settings) : null;
     },
   },

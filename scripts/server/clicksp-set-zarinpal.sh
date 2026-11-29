@@ -8,11 +8,15 @@
 #   ssh -t root@<server> /usr/local/sbin/clicksp-set-zarinpal            # choose sandbox or live
 #   ssh -t root@<server> /usr/local/sbin/clicksp-set-zarinpal --status   # show the current mode (id masked)
 #   ssh -t root@<server> /usr/local/sbin/clicksp-set-zarinpal --off      # take Zarinpal off the server
+# CLICKSP_DIR (default /opt/clicksp) and ENV_FILE (default $CLICKSP_DIR/.env)
+# point it at another installation.
 #
 # What it does:
 # 1. Asks for the mode: sandbox (Zarinpal's test service, no money moves; a
-#    random UUID is used as merchant id, as Zarinpal's sandbox docs say) or
-#    live (asks for the 36-character merchant id with hidden input).
+#    random UUID is used as merchant id, as Zarinpal's sandbox docs say; only
+#    on a server whose APP_ENV is not production, because a sandbox payment
+#    marks the order paid) or live (asks for the 36-character merchant id
+#    with hidden input).
 # 2. Checks the id with Zarinpal itself: a payment request for 10,000 Rial
 #    that nobody pays (it simply expires). Zarinpal's answer tells whether the
 #    merchant id is active and the site's domain is the one registered.
@@ -27,7 +31,6 @@ umask 077
 
 CLICKSP_DIR="${CLICKSP_DIR:-/opt/clicksp}"
 ENV_FILE="${ENV_FILE:-$CLICKSP_DIR/.env}"
-RESTART_CMD="${RESTART_CMD:-docker compose --profile app up -d app}"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -90,7 +93,17 @@ app_url() {
   local url
   url="$(env_get APP_URL)"
   [[ -n "$url" ]] || url="https://clicksp.ir"
-  printf '%s' "${url%/}"
+  url="${url%/}"
+  [[ "$url" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || fail "APP_URL in $ENV_FILE is not a plain site address"
+  printf '%s' "$url"
+}
+
+# A copy of the .env readable by root only.
+backup_env() {
+  local backup
+  backup="$ENV_FILE.bak-zarinpal-$(date -u +%Y%m%dT%H%M%SZ)"
+  install -m 600 "$ENV_FILE" "$backup"
+  printf '%s' "$backup"
 }
 
 health_check() {
@@ -105,7 +118,7 @@ health_check() {
 
 restart_app() {
   say "Restarting the app..."
-  (cd "$CLICKSP_DIR" && eval "$RESTART_CMD") >/dev/null
+  (cd "$CLICKSP_DIR" && docker compose --profile app up -d app) >/dev/null
   health_check
 }
 
@@ -120,12 +133,11 @@ case "${1:-}" in
     exit 0
     ;;
   --off)
-    backup="$ENV_FILE.bak-zarinpal-$(date -u +%Y%m%dT%H%M%SZ)"
-    cp -p "$ENV_FILE" "$backup"
-    declare -A NEW_VALUES=([PAYMENT_PROVIDERS]="$(providers_with 0)")
+    backup="$(backup_env)"
+    declare -A NEW_VALUES=([PAYMENT_PROVIDERS]="$(providers_with 0)" [ZARINPAL_MERCHANT_ID]="" [ZARINPAL_SANDBOX]="false")
     env_write
     if restart_app; then say "DONE: Zarinpal is off on this server. Backup: $backup"; exit 0; fi
-    cp -p "$backup" "$ENV_FILE"; restart_app || true
+    install -m 600 "$backup" "$ENV_FILE"; restart_app || true
     fail "the app did not come back; the previous .env was restored"
     ;;
   "") ;;
@@ -140,6 +152,7 @@ say "  2) Live: real payments with the store's merchant id"
 read -r -p "Choose 1 or 2: " mode
 case "$mode" in
   1)
+    [[ "$(env_get APP_ENV)" != "production" ]] || fail "this is the live store (APP_ENV=production): a sandbox payment would mark a real order paid without money, so sandbox is refused here. Use a staging server, or test live with a small real payment. Nothing was changed."
     sandbox=true
     host="sandbox.zarinpal.com"
     merchant="$(cat /proc/sys/kernel/random/uuid)"
@@ -176,8 +189,7 @@ case "$code" in
   *) fail "Zarinpal refused the request (code $code). Nothing was changed." ;;
 esac
 
-backup="$ENV_FILE.bak-zarinpal-$(date -u +%Y%m%dT%H%M%SZ)"
-cp -p "$ENV_FILE" "$backup"
+backup="$(backup_env)"
 declare -A NEW_VALUES=([ZARINPAL_MERCHANT_ID]="$merchant" [ZARINPAL_SANDBOX]="$sandbox" [PAYMENT_PROVIDERS]="$(providers_with 1)")
 env_write
 unset merchant NEW_VALUES
@@ -187,7 +199,7 @@ if restart_app; then
   say "Next: in the admin panel open Payments and press 'Switch on' next to Zarinpal."
   say "Backup of the previous settings: $backup"
 else
-  cp -p "$backup" "$ENV_FILE"
+  install -m 600 "$backup" "$ENV_FILE"
   restart_app || true
   fail "the app did not come back healthy; the previous .env was restored."
 fi
