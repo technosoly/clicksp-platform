@@ -67,7 +67,11 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale === "fa" ? "fa-IR" : "en"} dir={localeDirection[locale as Locale]}>
-      <head>{pushAppId ? <script id="kvn-web-push-loader" dangerouslySetInnerHTML={{ __html: kavenegarLoaderScript(pushAppId) }} /> : null}</head>
+      <head>
+        {/* Enamad (e-namad trust seal) site ownership check: must be in the server-rendered <head>. */}
+        <meta name="enamad" content="763104948" />
+        {pushAppId ? <script id="kvn-web-push-loader" dangerouslySetInnerHTML={{ __html: kavenegarLoaderScript(pushAppId) }} /> : null}
+      </head>
       <body className="min-h-dvh antialiased">
         <a
           href="#main"

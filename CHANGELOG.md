@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Enamad)
+- The Enamad ownership tag `<meta name="enamad" content="763104948">` is in the server-rendered `<head>` of every storefront page (`app/[locale]/layout.tsx`), so Enamad's checker finds it on the home page at `/`, `/fa` and `/en`. Test: `e2e/enamad.spec.ts`.
+
 ### Added (Zarinpal online payment)
 - **Zarinpal adapter** (`src/modules/payments/adapters/zarinpal.ts`), written from Zarinpal's REST API v4 docs (connectToGateway, sandBox and errorList pages, read 2026-11-29): payment request in Rial (`currency: "IRR"`, the customer's mobile and our reference as metadata), redirect to `/pg/StartPay/<authority>`, return with `Authority` and `Status`, and server-to-server verify for the order's own amount. Codes 100 and 101 are paid; refused codes are recorded as `zarinpal_<code>`; a timeout, an unreachable Zarinpal, code -52 or a success without a reference leave the payment "being checked", never paid. Only Zarinpal's hosts are called, with a 10-second timeout, and the customer may only be sent to Zarinpal's own host.
 - **Sandbox mode** (`ZARINPAL_SANDBOX=true`): the same flow on `sandbox.zarinpal.com`; the admin shows the gateway as "Test only", and the provider row records it when switched on. Refused with `APP_ENV=production` (env check at startup, the adapter and the script), because a sandbox payment marks the order paid. An authority from the other mode (sandbox ones start with `S`) is never verified.
