@@ -1544,7 +1544,8 @@
       "opening": "Opening the bank page…",
       "paidReference": "Payment reference:",
       "gateways": {
-        "fake": "the test gateway"
+        "fake": "the test gateway",
+        "zarinpal": "Zarinpal"
       },
       "last": {
         "initiated": "Your last payment didn't reach the bank. You can try again.",
@@ -1710,10 +1711,11 @@
     "switchOn": "Switch on",
     "switchOff": "Switch off",
     "superAdminOnly": "Only a Super Admin can switch gateways on or off.",
-    "connectTitle": "Connecting Zarinpal or Zibal",
-    "connectHelp": "Send the store's merchant code and sandbox access to the developer. They are set as server settings, never typed here, and the gateway is tested in sandbox before it is switched on.",
+    "connectTitle": "Connecting Zarinpal",
+    "connectHelp": "The Zarinpal merchant id is set on the server only, with the clicksp-set-zarinpal script, never on this page or in chat. Once it is set, Zarinpal appears in this list and Switch on shows it to customers. Test only means payments go to Zarinpal's sandbox and no money moves.",
     "gateways": {
-      "fake": "Test gateway (development only)"
+      "fake": "Test gateway (development only)",
+      "zarinpal": "Zarinpal"
     },
     "orderPayments": "Payments",
     "noPayments": "No payment yet.",

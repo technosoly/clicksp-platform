@@ -276,6 +276,16 @@ export function rialToJSON(amount: Rial): string {
   return amount.toString();
 }
 
+/**
+ * A positive Rial amount as a JSON number, for provider APIs that take an
+ * integer amount (e.g. Zarinpal). Refuses zero, negatives and amounts a JS
+ * number can't hold exactly.
+ */
+export function rialToApiInteger(amount: Rial): number {
+  if (amount <= 0n || amount > BigInt(Number.MAX_SAFE_INTEGER)) throw new MoneyError(`Amount out of range for a provider API: ${amount}`);
+  return Number(amount);
+}
+
 function assertSafeInteger(value: number, name: string): number {
   if (!Number.isSafeInteger(value)) throw new MoneyError(`${name} must be a safe integer, got ${value}`);
   return value;

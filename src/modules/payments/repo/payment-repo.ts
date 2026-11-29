@@ -26,13 +26,13 @@ export async function providerByCode(client: DbClient, code: string) {
   return client.paymentProvider.findUnique({ where: { code }, select: providerSelect });
 }
 
-/** Switches a gateway on or off, creating its row (named after the adapter) the first time. */
-export async function setProviderActive(tx: Tx, adapterKey: string, isActive: boolean) {
-  const before = await tx.paymentProvider.findUnique({ where: { code: adapterKey }, select: { id: true, isActive: true } });
+/** Switches a gateway on or off (recording whether it is in test mode now), creating its row (named after the adapter) the first time. */
+export async function setProviderActive(tx: Tx, adapterKey: string, isActive: boolean, isSandbox: boolean) {
+  const before = await tx.paymentProvider.findUnique({ where: { code: adapterKey }, select: { id: true, isActive: true, isSandbox: true } });
   const row = await tx.paymentProvider.upsert({
     where: { code: adapterKey },
-    create: { code: adapterKey, adapterKey, credentialsEnvPrefix: adapterKey.toUpperCase(), isActive, isSandbox: adapterKey === "fake" },
-    update: { isActive },
+    create: { code: adapterKey, adapterKey, credentialsEnvPrefix: adapterKey.toUpperCase(), isActive, isSandbox },
+    update: { isActive, isSandbox },
     select: { id: true },
   });
   return { id: row.id, before };

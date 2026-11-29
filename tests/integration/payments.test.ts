@@ -45,7 +45,7 @@ describe("payment settings", () => {
     await expect(gatewaysForAdmin(staff)).rejects.toBeInstanceOf(AuthzError);
     await expect(setGatewayActive({ ...sa, mfaVerifiedAt: null }, "fake", true)).rejects.toBeInstanceOf(MfaRequiredError);
     // Only gateways this server has can be switched on.
-    expect(await setGatewayActive(sa, "zarinpal", true)).toEqual({ status: "not_found" });
+    expect(await setGatewayActive(sa, "zibal", true)).toEqual({ status: "not_found" });
 
     ok(await setGatewayActive(sa, "fake", true));
     expect((await gatewaysForAdmin(ba)).gateways.find((g) => g.key === "fake")).toEqual({ key: "fake", available: true, isActive: true, isSandbox: true });
