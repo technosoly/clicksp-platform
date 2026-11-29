@@ -17,6 +17,8 @@ const input = {
   hoursEn: "",
   phones: ["021-0000 0000", "", ""],
   email: "TEST@example.test",
+  whatsapp: "",
+  instagram: "",
   google: "https://maps.app.goo.gl/TEST",
   neshan: "",
   balad: "",

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (contact page)
+- Contact page rebuilt: phone icon before the title; colored boxes with hover and press effects for phone, WhatsApp (colored logo, wa.me link), Instagram (colored logo, profile link and a server-drawn QR code with round dots, rounded corners and the Instagram logo in the middle) and the address; the Google map is embedded (lazy) beside them over the drawn fallback map, with framed Google Maps, Balad and Neshan buttons underneath.
+- Contact settings gain WhatsApp number and Instagram username (Admin › Content › Contact); a migration fills in the store's real details supplied by the owner.
+
 ### Added (phone navigation and cart drawer)
 - Phones (below `lg`) get an app-style header: the menu button at the reading start (right in Persian) opens a side menu (85% wide, dark backdrop) with product categories as an accordion, Shop / About / Contact, the owner's header links and the language switcher; a search icon opens the search box; the cart icon sits at the reading end.
 - Phone-only bottom tab bar: Home, Categories (opens the menu), Shop, Cart (with item count, opens the cart drawer) and Account, with safe-area padding and page bottom padding.

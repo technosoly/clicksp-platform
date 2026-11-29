@@ -58,12 +58,17 @@ export function embedSrc(value: string): string {
 }
 
 const Phone = z.string().regex(/^\+?[0-9]{4,15}$/);
+/** Instagram username, without the @. */
+const InstagramHandle = z.string().regex(/^[A-Za-z0-9._]{1,30}$/);
 
 export const ContactInfo = z.object({
   address: z.object({ fa: z.string().max(CONTACT_LIMITS.address), en: z.string().max(CONTACT_LIMITS.address) }),
   hours: z.object({ fa: z.string().max(CONTACT_LIMITS.hours), en: z.string().max(CONTACT_LIMITS.hours) }),
   phones: z.array(Phone).max(CONTACT_LIMITS.phones),
   email: z.union([z.literal(""), z.email().max(CONTACT_LIMITS.email)]),
+  // Added later: values stored before these fields existed read as "".
+  whatsapp: z.union([z.literal(""), Phone]).default(""),
+  instagram: z.union([z.literal(""), InstagramHandle]).default(""),
   maps: z.object({
     google: z.string().max(CONTACT_LIMITS.url).refine((v) => v === "" || isMapLink("google", v)),
     neshan: z.string().max(CONTACT_LIMITS.url).refine((v) => v === "" || isMapLink("neshan", v)),
@@ -78,6 +83,8 @@ export const EMPTY_CONTACT: ContactInfo = {
   hours: { fa: "", en: "" },
   phones: [],
   email: "",
+  whatsapp: "",
+  instagram: "",
   maps: { google: "", neshan: "", balad: "", googleEmbed: "" },
 };
 
@@ -87,7 +94,7 @@ export function readContactInfo(value: unknown): ContactInfo {
   return parsed.success ? parsed.data : EMPTY_CONTACT;
 }
 
-export const hasContactDetails = (c: ContactInfo) => Boolean(c.address.fa || c.phones.length > 0 || c.email);
+export const hasContactDetails = (c: ContactInfo) => Boolean(c.address.fa || c.phones.length > 0 || c.email || c.whatsapp || c.instagram);
 
 /** "021-1234 5678", "۰۹۱۲ ..." → "02112345678"; a leading + is kept. */
 export function normalizePhone(input: string): string {
@@ -102,6 +109,8 @@ export type ContactInput = {
   hoursEn: string;
   phones: string[];
   email: string;
+  whatsapp: string;
+  instagram: string;
   google: string;
   neshan: string;
   balad: string;
@@ -119,6 +128,8 @@ export function parseContactInput(input: ContactInput): { value: ContactInfo } |
     hours: { fa: text(input.hoursFa), en: text(input.hoursEn) },
     phones: [...new Set(phones)],
     email: input.email.trim().toLowerCase(),
+    whatsapp: normalizePhone(input.whatsapp),
+    instagram: toEnDigits(input.instagram).trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/\/.*$/, ""),
     maps: { google: input.google.trim(), neshan: input.neshan.trim(), balad: input.balad.trim(), googleEmbed: embedSrc(input.googleEmbed) },
   };
   if (value.address.fa.length > CONTACT_LIMITS.address || value.address.en.length > CONTACT_LIMITS.address) return { field: "address_too_long" };
@@ -127,8 +138,22 @@ export function parseContactInput(input: ContactInput): { value: ContactInfo } |
   const parsed = ContactInfo.safeParse(value);
   if (parsed.success) return { value: parsed.data };
   const path = parsed.error.issues[0]?.path ?? [];
-  return { field: path[0] === "email" ? "email_invalid" : path[0] === "maps" ? `map_${String(path[1])}_invalid` : "invalid" };
+  return { field: path[0] === "email" ? "email_invalid" : path[0] === "whatsapp" ? "whatsapp_invalid" : path[0] === "instagram" ? "instagram_invalid" : path[0] === "maps" ? `map_${String(path[1])}_invalid` : "invalid" };
 }
 
 /** tel: link target: digits only, with the + kept. */
 export const telHref = (phone: string) => `tel:${phone}`;
+
+/** "+989126946469" → "0912 694 6469"; other numbers are returned as they are. */
+export function displayPhone(phone: string): string {
+  const local = phone.startsWith("+98") ? `0${phone.slice(3)}` : phone;
+  return /^09[0-9]{9}$/.test(local) ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local;
+}
+
+/** WhatsApp chat link: wa.me takes the international number without + or leading zeros. */
+export function whatsappHref(phone: string): string {
+  const digits = phone.replace(/^\+/, "");
+  return `https://wa.me/${digits.startsWith("0") ? `98${digits.slice(1)}` : digits}`;
+}
+
+export const instagramHref = (handle: string) => `https://www.instagram.com/${handle}`;
