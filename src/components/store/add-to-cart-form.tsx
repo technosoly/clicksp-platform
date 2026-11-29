@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { openPanel } from "@/components/layout/slide-panel";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Link } from "@/lib/i18n/navigation";
 import { addToCartAction, type CartActionState } from "@/modules/sales/api/cart-actions";
@@ -10,6 +11,10 @@ import { addToCartAction, type CartActionState } from "@/modules/sales/api/cart-
 export function AddToCartForm({ variantId, minQty, maxQty }: { variantId: string; minQty: number; maxQty: number | null }) {
   const t = useTranslations("Cart");
   const [state, action] = useActionState<CartActionState, FormData>(addToCartAction, {});
+  // Each successful add returns a new state object, so the drawer opens every time.
+  useEffect(() => {
+    if (state.ok) openPanel("cart");
+  }, [state]);
   return (
     <form action={action} className="space-y-2" data-testid="add-to-cart">
       <input type="hidden" name="variantId" value={variantId} />

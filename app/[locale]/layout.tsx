@@ -21,6 +21,8 @@ export const viewport: Viewport = {
   themeColor: "#17191c",
   width: "device-width",
   initialScale: 1,
+  // Lets the phone tab bar pad itself above the home indicator (safe-area insets).
+  viewportFit: "cover",
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {

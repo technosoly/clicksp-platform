@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (phone navigation and cart drawer)
+- Phones (below `lg`) get an app-style header: the menu button at the reading start (right in Persian) opens a side menu (85% wide, dark backdrop) with product categories as an accordion, Shop / About / Contact, the owner's header links and the language switcher; a search icon opens the search box; the cart icon sits at the reading end.
+- Phone-only bottom tab bar: Home, Categories (opens the menu), Shop, Cart (with item count, opens the cart drawer) and Account, with safe-area padding and page bottom padding.
+- Cart drawer on every screen size, sliding in from the reading end (left in Persian): opens after "add to cart" and from the cart icons; per-line +/−/remove, subtotal, "View cart" and "Checkout", updated in place through the existing cart server action.
+
 ### Fixed (Persian letters)
 - Persian text uses plain `ه` everywhere: every `هٔ` / `ۀ` in `messages/fa.json` is now `ه` (e.g. «درباره ما», «قطعه», «صفحه»), owner's request.
 - `normalizeForStorage` (used by every content, catalog, settings and checkout save) now also turns `هٔ`, `ۀ` and `ة` into `ه` and Arabic-Indic digits into Persian digits, besides Arabic `ي`/`ك` → `ی`/`ک` (`fixPersianLetters` in `src/lib/persian-text`).

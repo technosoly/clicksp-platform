@@ -3,9 +3,14 @@ import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteWording } from "@/components/layout/site-wording";
+import { CartDrawer } from "@/components/store/cart-drawer";
 import { shopLocale } from "@/components/store/shop-locale";
+import { cartOwner } from "@/modules/sales/api/cart-owner";
+import { viewCart } from "@/modules/sales/service/cart";
+import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
 /** Name, home title and description as the owner set them in Site settings (built-in wording otherwise). */
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -31,15 +36,19 @@ export default async function StoreLayout({
   const { locale: raw } = await params;
   setRequestLocale(raw);
   const locale = shopLocale(raw);
-  const site = await siteWording(locale);
+  // The cart is read once here for the header badges and the cart drawer.
+  const [site, cart, unit] = await Promise.all([siteWording(locale), cartOwner().then((owner) => viewCart(owner, locale)), getDisplayUnit()]);
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Bottom padding keeps the page clear of the phone tab bar.
+    <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
-      <SiteHeader locale={locale} name={site.name} />
+      <SiteHeader locale={locale} name={site.name} count={cart.count} />
       <main id="main" className="flex-1">
         {children}
       </main>
       <SiteFooter site={site} />
+      <MobileTabBar count={cart.count} />
+      <CartDrawer cart={cart} locale={locale} unit={unit} />
     </div>
   );
 }

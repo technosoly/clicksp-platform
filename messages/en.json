@@ -85,7 +85,14 @@
     "allProducts": "All products",
     "shopTitle": "Shop",
     "shopEmpty": "No products have been published yet.",
-    "shopCount": "{count} products"
+    "shopCount": "{count} products",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "search": "Search",
+    "home": "Home",
+    "categoriesShort": "Categories",
+    "allIn": "All {name}",
+    "language": "Language"
   },
   "Admin": {
     "title": "Clicksp admin",
@@ -1397,7 +1404,13 @@
       "cart_full": "Your cart is full. Remove something first.",
       "unexpected": "Something went wrong. Please try again."
     },
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "drawerTitle": "Cart",
+    "drawerViewCart": "View cart",
+    "drawerCheckout": "Checkout",
+    "close": "Close cart",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity"
   },
   "AdminShipping": {
     "title": "Shipping",
