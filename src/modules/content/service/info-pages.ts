@@ -1,5 +1,6 @@
 import "server-only";
 import { db, transaction } from "@/lib/db";
+import { fixPersianLettersDeep } from "@/lib/persian-text";
 import { recordAudit } from "@/modules/audit/service/audit";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
@@ -24,7 +25,7 @@ type Row = NonNullable<Awaited<ReturnType<typeof pageByKey>>>;
 
 /** The published document, or null when it is missing or doesn't match the schema (never rendered then). */
 function contentOf(row: Row | null | undefined): { fa: Block[]; en?: Block[] } | null {
-  const parsed = InfoPageDocument.safeParse(row?.publishedRevision?.document);
+  const parsed = InfoPageDocument.safeParse(fixPersianLettersDeep(row?.publishedRevision?.document));
   return parsed.success ? (parsed.data.sections[0]?.props.content ?? null) : null;
 }
 

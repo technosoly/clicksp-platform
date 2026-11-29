@@ -1,5 +1,6 @@
 import "server-only";
 import { db, transaction } from "@/lib/db";
+import { fixPersianLettersDeep } from "@/lib/persian-text";
 import { recordAudit } from "@/modules/audit/service/audit";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
@@ -21,7 +22,7 @@ async function allow(actor: Actor): Promise<string> {
 }
 
 const itemsOf = (document: unknown) => {
-  const parsed = MenuDocument.safeParse(document);
+  const parsed = MenuDocument.safeParse(fixPersianLettersDeep(document));
   return parsed.success ? parsed.data.items : [];
 };
 

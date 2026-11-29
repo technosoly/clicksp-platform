@@ -13,4 +13,6 @@ Apply in this order. The same function is used for indexing and for queries.
 9. Lowercase Latin.
 10. Identifier mode only (SKU/OEM/barcode): additionally remove spaces, `-`, `_`, `.`, `/` and uppercase.
 
+Storage/display mode (`normalizeForStorage`, `fixPersianLetters` in `src/lib/persian-text`): steps 1-3, then `هٔ` (heh + combining hamza U+0654), `ۀ` and `ة` → plain `ه`, and Arabic-Indic digits → Persian digits. Persian UI text and stored content are written with plain `ه` (`درباره ما`, `قطعه`), never `هٔ` / `ۀ`. Page, menu and info-page documents are also fixed when read, because published revisions are immutable.
+
 Spelling variants (e.g. common alternate spellings of part names, transliterations like "پیستون" / "piston") are kept in an admin-managed synonyms table pushed to Meilisearch synonyms; do not hardcode business vocabulary.

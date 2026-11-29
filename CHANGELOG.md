@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Persian letters)
+- Persian text uses plain `ه` everywhere: every `هٔ` / `ۀ` in `messages/fa.json` is now `ه` (e.g. «درباره ما», «قطعه», «صفحه»), owner's request.
+- `normalizeForStorage` (used by every content, catalog, settings and checkout save) now also turns `هٔ`, `ۀ` and `ة` into `ه` and Arabic-Indic digits into Persian digits, besides Arabic `ي`/`ك` → `ی`/`ک` (`fixPersianLetters` in `src/lib/persian-text`).
+- Stored page-builder, menu and info-page documents are fixed when read (revisions stay immutable).
+- Migration `20261129120000_persian_letters` fixes existing text in translation tables, menus, banners, pages, settings and SEO metadata (slugs, keys and codes untouched; ledgers, audit logs, orders and page revisions untouched).
+
 ### Changed (deploy and CI)
 - GitHub CI no longer runs on pull requests or pushes; it runs only when started by hand from the Actions tab. Merges and server deploys never wait for it (owner's decision). The server deploy script deploys a new `main` commit at once and still rolls back on a failed build or health check.
 

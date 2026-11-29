@@ -116,7 +116,7 @@ test("the About page shows the store's story and links to Contact", async ({ pag
   await expect(page.getByTestId("about-heading")).toBeVisible();
   await expect(page.getByTestId("about-values").getByRole("heading")).toHaveCount(4);
   await expect(page.getByTestId("about-story")).not.toBeEmpty();
-  await expect(page).toHaveTitle(/دربارهٔ ما/);
+  await expect(page).toHaveTitle(/درباره ما/);
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/fa\/about$/);
   await page.getByTestId("about-contact-link").click();
   await expect(page).toHaveURL(/\/fa\/contact$/);

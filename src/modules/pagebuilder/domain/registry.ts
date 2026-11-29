@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Block, bodyText, parseBody } from "@/modules/content/domain/info-page";
-import { normalizeForStorage } from "@/lib/persian-text";
+import { fixPersianLettersDeep, normalizeForStorage } from "@/lib/persian-text";
 import { hrefText, parseHref } from "@/modules/content/domain/links";
 
 /**
@@ -85,7 +85,7 @@ export type BuilderDocument = { version: 1; sections: BuilderSection[] };
 
 /** Checks a stored or edited document; null when anything is off (it's then never rendered). */
 export function readDocument(input: unknown): BuilderDocument | null {
-  const parsed = BuilderDocument.safeParse(input);
+  const parsed = BuilderDocument.safeParse(fixPersianLettersDeep(input));
   return parsed.success ? (parsed.data as BuilderDocument) : null;
 }
 
