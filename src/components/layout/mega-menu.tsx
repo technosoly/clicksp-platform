@@ -29,10 +29,15 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
     };
   }, [open]);
 
-  const hover = (value: boolean) => (e: React.PointerEvent) => {
+  const onEnter = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
-    openedByHover.current = value;
-    setOpen(value);
+    openedByHover.current = true;
+    setOpen(true);
+  };
+  const onLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    openedByHover.current = false;
+    setOpen(false);
   };
   const toggle = () => {
     if (openedByHover.current) {
@@ -44,7 +49,7 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
   };
 
   return (
-    <div ref={root} className="shrink-0" onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+    <div ref={root} className="shrink-0" onPointerEnter={onEnter} onPointerLeave={onLeave}>
       <button
         type="button"
         aria-expanded={open}
