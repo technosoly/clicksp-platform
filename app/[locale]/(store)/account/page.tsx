@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AccountPanel } from "@/components/store/account/account-panel";
+import { LogoutButton } from "@/components/store/account/logout-button";
 import { OrderDetailsButton } from "@/components/store/account/order-details-button";
 import { ProfileForm } from "@/components/store/account/profile-form";
 import { shopLocale } from "@/components/store/shop-locale";
 import { Link, redirect } from "@/lib/i18n/navigation";
 import { formatMoney } from "@/lib/money";
 import { toFaDigits } from "@/lib/persian-text";
-import { customerLogoutAction } from "@/modules/identity/api/customer-actions";
 import { currentCustomer, myProfile } from "@/modules/identity/service/current-customer";
 import { orderDateTime, orderNumberDisplay } from "@/modules/sales/api/invoice";
 import { panelStatus, type PanelStatus } from "@/modules/sales/domain/account-status";
@@ -161,13 +161,8 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             },
           ]}
           footer={
-            <form action={customerLogoutAction} className="h-full">
-              <input type="hidden" name="locale" value={locale} />
-              <button
-                type="submit"
-                className="group flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-destructive/30 bg-card px-1.5 py-3 text-center font-bold text-destructive transition duration-300 hover:-translate-y-0.5 hover:border-destructive hover:bg-destructive hover:text-white hover:shadow-lg hover:shadow-destructive/20 focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97] lg:flex-row lg:justify-start lg:gap-3 lg:p-4 lg:text-start"
-                data-testid="account-logout"
-              >
+            <LogoutButton locale={locale} className="group flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-destructive/30 bg-card px-1.5 py-3 text-center font-bold text-destructive transition duration-300 hover:-translate-y-0.5 hover:border-destructive hover:bg-destructive hover:text-white hover:shadow-lg hover:shadow-destructive/20 focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97] lg:flex-row lg:justify-start lg:gap-3 lg:p-4 lg:text-start" testId="account-logout">
+
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 transition duration-300 group-hover:bg-white/20 lg:size-11">
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5.5 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
@@ -175,8 +170,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                   </svg>
                 </span>
                 <span className="max-w-full truncate text-xs sm:text-sm lg:text-base">{t("tabs.logout")}</span>
-              </button>
-            </form>
+            </LogoutButton>
           }
         />
       </div>

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { toFaDigits } from "@/lib/persian-text";
-import { customerLogoutAction } from "@/modules/identity/api/customer-actions";
+import { LogoutButton } from "@/components/store/account/logout-button";
 import { displayPhone } from "@/modules/settings/domain/contact-info";
 
 const userIcon = (
@@ -57,13 +57,8 @@ export async function AccountMenu({ className, locale, customer }: { className: 
             {t("myPanel")}
           </Link>
           <div className="my-2 border-t" role="separator" />
-          <form action={customerLogoutAction}>
-            <input type="hidden" name="locale" value={locale} />
-            <button
-              type="submit"
-              className="group/item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-destructive transition duration-200 hover:bg-destructive hover:text-white focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97]"
-              data-testid="header-account-logout"
-            >
+          <LogoutButton locale={locale} className="group/item flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-destructive transition duration-200 hover:bg-destructive hover:text-white focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97]" testId="header-account-logout">
+
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 transition duration-200 group-hover/item:bg-white/20">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5 transition-transform duration-200 group-hover/item:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/item:-translate-x-0.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
@@ -71,8 +66,7 @@ export async function AccountMenu({ className, locale, customer }: { className: 
                 </svg>
               </span>
               {t("logout")}
-            </button>
-          </form>
+          </LogoutButton>
         </div>
       </div>
     </div>

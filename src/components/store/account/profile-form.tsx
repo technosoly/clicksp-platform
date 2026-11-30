@@ -48,7 +48,7 @@ function Req({ children, htmlFor }: { children: ReactNode; htmlFor: string }) {
   );
 }
 
-const REQUIRED = ["firstName", "lastName", "provinceCode", "city", "addressLine"] as const;
+const REQUIRED = ["firstName", "lastName"] as const;
 type Required = (typeof REQUIRED)[number];
 
 /** «User information»: name, read-only mobile number, gender and delivery address, saved together. */
@@ -121,14 +121,12 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
         <legend className="px-2 font-semibold">{t("addressTitle")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={field}>
-            <Req htmlFor="provinceCode">{t("province")}</Req>
+            <Label htmlFor="provinceCode">{t("province")}</Label>
             <select
               id="provinceCode"
               name="provinceCode"
-              required
               defaultValue={a?.provinceCode ?? ""}
-              aria-invalid={missing.includes("provinceCode") || undefined}
-              className={cn("h-10 w-full rounded-md border border-input bg-background px-3 text-sm", missing.includes("provinceCode") && "border-destructive ring-1 ring-destructive/30")}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               <option value="">{t("chooseProvince")}</option>
               {provinces.map((p) => (
@@ -139,22 +137,20 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
             </select>
           </div>
           <div className={field}>
-            <Req htmlFor="city">{t("city")}</Req>
-            <Input id="city" name="city" required maxLength={100} autoComplete="address-level2" defaultValue={a?.city ?? ""} {...bad("city")} />
+            <Label htmlFor="city">{t("city")}</Label>
+            <Input id="city" name="city" maxLength={100} autoComplete="address-level2" defaultValue={a?.city ?? ""} />
           </div>
         </div>
         <div className={field}>
-          <Req htmlFor="addressLine">{t("addressLine")}</Req>
+          <Label htmlFor="addressLine">{t("addressLine")}</Label>
           <textarea
             id="addressLine"
             name="addressLine"
-            required
             maxLength={500}
             rows={2}
             autoComplete="street-address"
             defaultValue={a?.addressLine ?? ""}
-            aria-invalid={missing.includes("addressLine") || undefined}
-            className={cn("w-full rounded-md border border-input bg-background px-3 py-2 text-sm", missing.includes("addressLine") && "border-destructive ring-1 ring-destructive/30")}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
