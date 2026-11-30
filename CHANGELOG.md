@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (store navigation)
+- Phones: the menu button (side menu from the right in Persian) now holds only «فروشگاه», «درباره ما» and «تماس با ما», each with an icon, plus any other links the owner added to the header menu and the language switcher. Product categories moved out of it.
+- Phones: «دسته‌بندی‌ها» in the bottom bar opens a categories sheet rising from the bottom: one card per root category with an icon (the category's own picture when uploaded, otherwise a line icon picked from its name), and categories with subcategories open as an animated accordion (one at a time) showing «همه …» and the subcategories. With no categories yet it shows a note and a link to the shop.
+- Desktop: the categories bar under the header holds the product categories mega menu only; owner header links to Shop / About / Contact are no longer repeated there, and the mega menu no longer has its own «همه محصولات» link, since the top bar has «فروشگاه».
+
 ### Changed (account profile form)
 - «اطلاعات کاربری»: first name, last name, province, city and full address are required (checked in the browser and on the server) and marked with a small brand-orange star; number, unit and postal code are optional. A saved delivery address may now have no postal code (`delivery_addresses.postal_code` nullable; when given it is still 10 digits); checkout still asks for one.
 

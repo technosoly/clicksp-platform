@@ -67,6 +67,7 @@ export async function menuCategories(client: DbClient) {
     select: {
       id: true,
       translations: nameSelect,
+      image: mediaSelect,
       children: {
         where: { isActive: true, deletedAt: null },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
