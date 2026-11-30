@@ -31,14 +31,17 @@ export async function accountProfileAction(_prev: ProfileFormState, form: FormDa
   const customer = await currentCustomer();
   if (!customer) return { status: "error", error: "signed_out", at: Date.now() };
   const address = Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, field(form, k)])) as Record<(typeof ADDRESS_FIELDS)[number], string>;
-  // Required: first and last name, province, city and full address. Checked here as well as in the browser.
-  if (!field(form, "firstName").trim() || !field(form, "lastName").trim() || !address.provinceCode || !address.city.trim() || !address.addressLine.trim()) {
-    return { status: "error", error: "required", at: Date.now() };
-  }
+  // Required here: first and last name (checked in the browser too). The address is optional on the
+  // panel (checkout requires one), but a saved address needs its province, city and full address together.
+  if (!field(form, "firstName").trim() || !field(form, "lastName").trim()) return { status: "error", error: "required", at: Date.now() };
+  const anyAddress = ADDRESS_FIELDS.some((k) => address[k].trim() !== "");
+  if (anyAddress && (!address.provinceCode || !address.city.trim() || !address.addressLine.trim())) return { status: "error", error: "incomplete_address", at: Date.now() };
   const profile = await saveMyProfile(customer, { firstName: field(form, "firstName"), lastName: field(form, "lastName"), gender: field(form, "gender") });
   if (profile.status !== "ok") return { status: "error", error: profile.field === "gender" ? "invalid_gender" : "invalid_name", at: Date.now() };
-  const saved = await saveMyAddress(customer, address, profile.name);
-  if (saved.status !== "ok") return { status: "error", error: saved.field, at: Date.now() };
+  if (anyAddress) {
+    const saved = await saveMyAddress(customer, address, profile.name);
+    if (saved.status !== "ok") return { status: "error", error: saved.field, at: Date.now() };
+  }
   refresh();
   return { status: "saved", at: Date.now() };
 }
