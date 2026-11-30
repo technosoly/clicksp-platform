@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowsMapFrame, buildCsp, createNonce, needsStrictCsp } from "../csp";
+import { buildCsp, createNonce, MAP_FRAME_SRC, needsStrictCsp } from "../csp";
 
 describe("Content-Security-Policy", () => {
   it("uses the nonce policy on admin, account and customer sign-in pages only", () => {
@@ -20,14 +20,14 @@ describe("Content-Security-Policy", () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("nonce-");
-    expect(csp).not.toContain("frame-src");
-    expect(csp).not.toMatch(/https?:/);
+    expect(csp.replace(MAP_FRAME_SRC, "")).not.toMatch(/https?:/);
   });
 
-  it("only the Contact page may frame Google's map embed", () => {
-    expect(buildCsp("static", { dev: false, mapFrame: true })).toContain("frame-src 'self' https://www.google.com/maps/embed");
-    for (const path of ["/fa/contact", "/en/contact", "/fa/contact/"]) expect(allowsMapFrame(path)).toBe(true);
-    for (const path of ["/fa", "/fa/contacts", "/fa/pages/contact", "/fa/admin/content/contact", "/contact"]) expect(allowsMapFrame(path)).toBe(false);
+  it("every page may frame Google's map embed and nothing else, so the Contact map loads after client-side navigation", () => {
+    for (const csp of [buildCsp("static", { dev: false }), buildCsp("static", { dev: false, webPush: true }), buildCsp("strict", { nonce: "n", dev: false })]) {
+      expect(csp).toContain("frame-src 'self' https://www.google.com/maps/embed;");
+      expect(csp.match(/frame-src/g)).toHaveLength(1);
+    }
   });
 
   it("web push adds Kavenegar's CDN to the storefront policy only", () => {
@@ -37,13 +37,8 @@ describe("Content-Security-Policy", () => {
     expect(csp).toContain("img-src 'self' blob: data: https://cdn.kavenegar.com");
     expect(csp).toContain("connect-src 'self' https://*.kavenegar.com");
     expect(csp).toContain("frame-ancestors 'none'");
-    expect(buildCsp("static", { dev: false, webPush: true, mapFrame: true })).toContain("https://cdn.kavenegar.com");
     const strict = buildCsp("strict", { nonce: "n", dev: false, webPush: true });
     expect(strict).not.toContain("kavenegar");
-  });
-
-  it("strict pages allow no frames from other origins", () => {
-    expect(buildCsp("strict", { nonce: "n", dev: false })).not.toContain("frame-src");
   });
 
   it("development allows eval and the hot-reload socket", () => {
