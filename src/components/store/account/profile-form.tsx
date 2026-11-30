@@ -21,7 +21,7 @@ function SaveButton({ pending }: { pending: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-md shadow-brand-orange/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-70 active:scale-95"
+      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 sm:w-auto font-semibold text-primary-foreground shadow-md shadow-brand-orange/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-70 active:scale-95"
       data-testid="account-profile-save"
     >
       {pending ? (
@@ -117,7 +117,7 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
         </fieldset>
       </div>
 
-      <fieldset className="space-y-4 rounded-2xl border border-dashed p-4">
+      <fieldset className="min-w-0 space-y-4 rounded-2xl border border-dashed p-3 sm:p-4">
         <legend className="px-2 font-semibold">{t("addressTitle")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={field}>
@@ -157,7 +157,7 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
             className={cn("w-full rounded-md border border-input bg-background px-3 py-2 text-sm", missing.includes("addressLine") && "border-destructive ring-1 ring-destructive/30")}
           />
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className={field}>
             <Label htmlFor="plaque">{t("plaque")}</Label>
             <Input id="plaque" name="plaque" maxLength={20} defaultValue={a?.plaque ?? ""} />
@@ -166,7 +166,7 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
             <Label htmlFor="unit">{t("unit")}</Label>
             <Input id="unit" name="unit" maxLength={20} defaultValue={a?.unit ?? ""} />
           </div>
-          <div className={field}>
+          <div className={`${field} col-span-2 sm:col-span-1`}>
             <Label htmlFor="postalCode">{t("postalCode")}</Label>
             <Input id="postalCode" name="postalCode" dir="ltr" inputMode="numeric" maxLength={12} autoComplete="postal-code" defaultValue={a?.postalCode ?? ""} />
           </div>

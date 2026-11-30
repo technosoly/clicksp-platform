@@ -37,13 +37,13 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[17rem_1fr] lg:gap-6">
+    <div className="grid items-start gap-4 lg:grid-cols-[17rem_1fr] lg:gap-6">
       <nav aria-label={menuLabel} className="lg:sticky lg:top-4">
-        <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:pb-0" role="tablist" aria-orientation="vertical">
+        <ul className="grid grid-cols-3 gap-2 lg:flex lg:flex-col lg:gap-3" role="tablist">
           {sections.map((s) => {
             const on = s.id === active;
             return (
-              <li key={s.id} className="shrink-0 lg:shrink" role="presentation">
+              <li key={s.id} className="min-w-0" role="presentation">
                 <button
                   type="button"
                   role="tab"
@@ -52,7 +52,7 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
                   aria-controls={`panel-${s.id}`}
                   onClick={() => choose(s.id)}
                   className={cn(
-                    "group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border p-3 text-start transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange active:scale-[0.97] lg:p-4",
+                    "group relative flex h-full w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl border px-1.5 py-3 text-center transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange active:scale-[0.97] lg:flex-row lg:justify-start lg:gap-3 lg:p-4 lg:text-start",
                     on
                       ? "border-brand-orange bg-brand-orange text-white shadow-lg shadow-brand-orange/25"
                       : "bg-card hover:-translate-y-0.5 hover:border-brand-orange/50 hover:shadow-md hover:shadow-brand-orange/10",
@@ -61,14 +61,14 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
                 >
                   <span
                     className={cn(
-                      "flex size-11 shrink-0 items-center justify-center rounded-xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110",
+                      "flex size-10 shrink-0 items-center justify-center rounded-xl transition duration-300 group-hover:-rotate-6 group-hover:scale-110 lg:size-11",
                       on ? "bg-white/20 text-white" : "bg-brand-orange/10 text-brand-orange-strong",
                     )}
                   >
                     {s.icon}
                   </span>
-                  <span className="min-w-0">
-                    <span className="block whitespace-nowrap font-bold">{s.label}</span>
+                  <span className="min-w-0 max-w-full">
+                    <span className="block truncate text-xs font-bold sm:text-sm lg:text-base">{s.label}</span>
                     <span className={cn("hidden text-xs lg:block", on ? "text-white/80" : "text-muted-foreground")}>{s.hint}</span>
                   </span>
                   <svg
@@ -87,7 +87,7 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
               </li>
             );
           })}
-          <li className="shrink-0 lg:mt-2 lg:border-t lg:pt-4 lg:shrink" role="presentation">
+          <li className="min-w-0 lg:mt-2 lg:border-t lg:pt-4" role="presentation">
             {footer}
           </li>
         </ul>
@@ -100,7 +100,7 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
             role="tabpanel"
             aria-labelledby={`tab-${s.id}`}
             hidden={s.id !== active}
-            className="account-panel-in rounded-3xl border bg-card p-5 shadow-sm sm:p-7"
+            className="account-panel-in rounded-3xl border bg-card p-4 shadow-sm sm:p-7"
             data-testid={`account-panel-${s.id}`}
           >
             {s.content}

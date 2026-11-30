@@ -68,18 +68,18 @@ export function OrderDetailsButton({ orderNumber }: { orderNumber: string }) {
           // A click on the backdrop (outside the box) closes it.
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
-        className="order-dialog m-auto max-h-[92dvh] w-[min(56rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl bg-transparent p-0 text-start backdrop:bg-brand-charcoal/60 backdrop:backdrop-blur-sm"
+        className="order-dialog max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-3xl bg-transparent p-0 text-start backdrop:bg-brand-charcoal/60 backdrop:backdrop-blur-sm max-sm:mx-0 max-sm:mb-0 max-sm:mt-auto sm:m-auto sm:max-h-[92dvh] sm:w-[min(56rem,calc(100vw-1.5rem))] sm:rounded-3xl"
         aria-label={data ? data.orderNumberDisplay : undefined}
         data-testid="account-order-dialog"
       >
         {data ? (
-          <div className="flex max-h-[92dvh] flex-col bg-card">
-            <div className="flex items-center gap-2 border-b px-4 py-3 sm:px-6">
+          <div className="flex max-h-[94dvh] flex-col bg-card pb-[env(safe-area-inset-bottom)] sm:max-h-[92dvh] sm:pb-0">
+            <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-6 sm:py-3">
               <a
                 href={`/${locale}/account/orders/${orderNumber}/invoice?print=1`}
                 target="_blank"
                 rel="noopener"
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold sm:px-4 text-primary-foreground shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95"
                 data-testid="account-order-print"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -89,7 +89,7 @@ export function OrderDetailsButton({ orderNumber }: { orderNumber: string }) {
                 {t("print")}
               </a>
               {data.status === "unpaid" ? (
-                <Link href={`/account/orders/${orderNumber}`} className="inline-flex min-h-10 items-center rounded-xl border px-3 text-sm font-medium transition hover:bg-accent active:scale-95">
+                <Link href={`/account/orders/${orderNumber}`} className="inline-flex min-h-10 items-center rounded-xl border px-3 text-xs font-medium transition hover:bg-accent active:scale-95 sm:text-sm">
                   {t("openOrder")}
                 </Link>
               ) : null}
@@ -105,7 +105,7 @@ export function OrderDetailsButton({ orderNumber }: { orderNumber: string }) {
                 </svg>
               </button>
             </div>
-            <div className="overflow-y-auto p-4 sm:p-6">
+            <div className="overflow-y-auto overscroll-contain p-3 sm:p-6">
               <InvoiceSheet data={data} />
             </div>
           </div>
