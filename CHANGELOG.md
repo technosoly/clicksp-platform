@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (Contact page map)
+- The Google map on «تماس با ما» stayed blank when the page was opened from a link on another page and appeared only after a refresh. Cause: the browser keeps the Content-Security-Policy of the first page loaded, and only the Contact page's policy allowed Google's map frame. Every page's policy now allows frames from `https://www.google.com/maps/embed` only (no other origin), so the map loads on first open.
+
 ### Changed (store navigation)
 - Phones: the menu button (side menu from the right in Persian) now holds only «فروشگاه», «درباره ما» and «تماس با ما», each with an icon, plus any other links the owner added to the header menu and the language switcher. Product categories moved out of it.
 - Phones: «دسته‌بندی‌ها» in the bottom bar opens a categories sheet rising from the bottom: one card per root category with an icon (the category's own picture when uploaded, otherwise a line icon picked from its name), and categories with subcategories open as an animated accordion (one at a time) showing «همه …» and the subcategories. With no categories yet it shows a note and a link to the shop.
