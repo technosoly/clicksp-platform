@@ -136,7 +136,7 @@ export function OtpInput({
       <div
         dir="ltr"
         data-testid="otp-boxes"
-        className={cn("flex justify-center gap-2 sm:gap-3", shaking && "otp-shake")}
+        className={cn("flex justify-center gap-1.5 sm:gap-3", shaking && "otp-shake")}
         onAnimationEnd={() => setShaking(false)}
       >
         {digits.map((digit, index) => (
@@ -160,7 +160,7 @@ export function OtpInput({
             onPaste={(e) => onPaste(index, e)}
             onFocus={(e) => e.target.select()}
             className={cn(
-              "size-11 rounded-lg border-2 border-input bg-background text-center font-mono text-xl font-bold outline-none transition-colors sm:size-12",
+              "h-14 w-12 rounded-xl border-2 border-input bg-background text-center font-mono text-xl font-bold outline-none transition-colors sm:h-16 sm:w-14",
               "focus:border-primary focus:ring-2 focus:ring-primary/30",
               digit && "border-primary/60",
               shownError && "border-destructive",
