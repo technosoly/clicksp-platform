@@ -61,21 +61,13 @@ export function GoogleMapsLogo({ className = "size-6", id = "gm" }: LogoProps & 
   );
 }
 
+/** Official Balad and Neshan logos supplied by the owner, served from public/brand/maps. */
 export function BaladLogo({ className = "size-6" }: LogoProps) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="#1F6BFF" />
-      <path d="M16 7.5a6.5 6.5 0 0 0-6.5 6.5c0 4.9 6.5 11 6.5 11s6.5-6.1 6.5-11A6.5 6.5 0 0 0 16 7.5Z" fill="#fff" />
-      <circle cx="16" cy="14" r="2.6" fill="#1F6BFF" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- tiny local icon, no optimizer needed
+  return <img src="/brand/maps/balad.png" alt="" width={128} height={128} className={`${className} rounded-lg object-contain`} loading="lazy" decoding="async" />;
 }
 
 export function NeshanLogo({ className = "size-6" }: LogoProps) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="8" fill="#0FB37A" />
-      <path d="M16 6.5 23 24l-7-3.6L9 24Z" fill="#fff" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- tiny local icon, no optimizer needed
+  return <img src="/brand/maps/neshan.png" alt="" width={128} height={128} className={`${className} object-contain`} loading="lazy" decoding="async" />;
 }
