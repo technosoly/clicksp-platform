@@ -12,9 +12,12 @@
  *   has to allow inline scripts (Next.js inlines its hydration data).
  *
  * Every source is 'self': fonts are bundled and nothing is loaded from other
- * origins (CLAUDE.md, Iranian hosting). One exception on storefront pages:
- * frames from www.google.com/maps/embed on the Contact page only, for its map, which
- * loads only when the visitor asks for it (docs/DEPLOYMENT.md). And, when
+ * origins (CLAUDE.md, Iranian hosting). One exception on every page: frames
+ * from www.google.com/maps/embed, for the Contact page's map
+ * (docs/DEPLOYMENT.md). It cannot be limited to the Contact page: a link from
+ * another page navigates on the client, and the browser keeps enforcing the
+ * policy of the page that was first loaded, so the map stayed blank until a
+ * refresh. Nothing else may be framed. And, when
  * web push is on (src/lib/web-push/kavenegar.ts), Kavenegar's SDK on
  * storefront pages: scripts, styles and images from cdn.kavenegar.com and
  * requests to Kavenegar's own hosts. Strict pages never load it.
@@ -43,16 +46,14 @@ export function createNonce(): string {
   return btoa(binary);
 }
 
-/** The Contact page, the only page that may frame Google's map embed. */
-export function allowsMapFrame(pathname: string): boolean {
-  return /^\/(?:fa|en)\/contact\/?$/.test(pathname);
-}
-
 /** Kavenegar web push SDK (storefront pages only). */
 const KAVENEGAR_CDN = "https://cdn.kavenegar.com";
 const KAVENEGAR_HOSTS = "https://*.kavenegar.com";
 
-export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean; mapFrame?: boolean; webPush?: boolean }): string {
+/** The only frames any page may load: our own and Google's map embed (Contact page). */
+export const MAP_FRAME_SRC = "frame-src 'self' https://www.google.com/maps/embed";
+
+export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean; webPush?: boolean }): string {
   const devEval = options.dev ? " 'unsafe-eval'" : "";
   const push = kind === "static" && options.webPush === true;
   const pushCdn = push ? ` ${KAVENEGAR_CDN}` : "";
@@ -69,8 +70,8 @@ export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean;
     "style-src-attr 'unsafe-inline'",
     `img-src 'self' blob: data:${pushCdn}`,
     "font-src 'self'",
-    // Contact page only: Google's map embed, loaded when the visitor presses "show map".
-    ...(kind === "static" && options.mapFrame ? ["frame-src 'self' https://www.google.com/maps/embed"] : []),
+    // Google's map embed on the Contact page. On every page, because client-side navigation keeps the first page's policy.
+    MAP_FRAME_SRC,
     // Dev only: hot reload talks to the dev server over a WebSocket.
     `connect-src 'self'${push ? ` ${KAVENEGAR_HOSTS}` : ""}${options.dev ? " ws: wss:" : ""}`,
     "object-src 'none'",
