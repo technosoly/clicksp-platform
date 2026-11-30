@@ -23,7 +23,7 @@ export function LanguageSwitcher({ compact = false, boxed = false, itemClassName
   const current = useLocale();
 
   return (
-    <nav aria-label={t("label")} className={cn("flex items-center", boxed ? "gap-2 text-sm" : compact ? "gap-0.5 text-xs" : "gap-1 text-sm")}>
+    <nav aria-label={t("label")} className={cn("flex items-center", boxed ? "gap-1 text-sm" : compact ? "gap-0.5 text-xs" : "gap-1 text-sm")}>
       {locales.map((locale) => (
         <Link
           key={locale}

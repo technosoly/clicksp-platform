@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (desktop top bar sizes)
+- The header search box is now the same height as the other top bar items; «فروشگاه», «درباره ما», «تماس با ما», the cart and the account icon are smaller boxes, and the language buttons are about half their previous size.
+
 ### Changed (home header, mega menu and categories)
 - Desktop top bar: «فروشگاه», «درباره ما», «تماس با ما», the cart, the account icon and each language are now separate bordered boxes with an icon, lifting and turning orange on hover.
 - Desktop categories bar: the mega menu button and each owner link (the main categories) are separate boxes with an icon and a hover effect. Inside the mega menu every root category is its own box with its subcategories, an «همه …» link, and a «coming soon» note while it has none.
