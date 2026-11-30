@@ -151,6 +151,8 @@ model UserProfile {
   userId          String    @id @map("user_id") @db.Uuid
   firstName       String?   @map("first_name") @db.VarChar(80)
   lastName        String?   @map("last_name") @db.VarChar(80)
+  /// 'female' | 'male' (CHECK); null = not given.
+  gender          String?   @db.VarChar(6)
   preferredLocale String    @default("fa") @map("preferred_locale") @db.VarChar(10)
   avatarMediaId   String?   @map("avatar_media_id") @db.Uuid
   marketingOptIn  Boolean   @default(false) @map("marketing_opt_in")

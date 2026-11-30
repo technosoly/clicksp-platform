@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { siteWording } from "@/components/layout/site-wording";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { shopLocale } from "@/components/store/shop-locale";
+import { currentCustomer } from "@/modules/identity/service/current-customer";
 import { cartOwner } from "@/modules/sales/api/cart-owner";
 import { viewCart } from "@/modules/sales/service/cart";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
@@ -37,12 +38,12 @@ export default async function StoreLayout({
   setRequestLocale(raw);
   const locale = shopLocale(raw);
   // The cart is read once here for the header badges and the cart drawer.
-  const [site, cart, unit] = await Promise.all([siteWording(locale), cartOwner().then((owner) => viewCart(owner, locale)), getDisplayUnit()]);
+  const [site, cart, unit, customer] = await Promise.all([siteWording(locale), cartOwner().then((owner) => viewCart(owner, locale)), getDisplayUnit(), currentCustomer()]);
   return (
     // Bottom padding keeps the page clear of the phone tab bar.
     <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
-      <SiteHeader locale={locale} name={site.name} count={cart.count} />
+      <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />
       <main id="main" className="flex-1">
         {children}
       </main>

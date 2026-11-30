@@ -5,6 +5,7 @@ import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
 import { shopMenuCategories } from "@/modules/catalog/service/storefront";
 import { shopMenu } from "@/modules/content/service/menus";
+import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { MegaMenu } from "./mega-menu";
 import { MenuLink } from "./menu-link";
@@ -25,7 +26,7 @@ const onLight = `${navLink} hover:bg-accent`;
  * reading start opens a side menu, then the logo, a search icon and the cart
  * at the end. The bottom tab bar is rendered by the store layout.
  */
-export async function SiteHeader({ locale, name, count }: { locale: "fa" | "en"; name: string; count: number }) {
+export async function SiteHeader({ locale, name, count, customer }: { locale: "fa" | "en"; name: string; count: number; customer: { name: string | null; phone: string } | null }) {
   const [links, categories, nav] = await Promise.all([
     shopMenu("header", locale),
     shopMenuCategories(locale),
@@ -102,13 +103,7 @@ export async function SiteHeader({ locale, name, count }: { locale: "fa" | "en";
                 </span>
               ) : null}
             </PanelTrigger>
-            {/* Static link: the account page itself sends signed-out visitors to sign in. */}
-            <Link href="/account" className={`${onLight} px-2`} aria-label={nav("account")} title={nav("account")} data-testid="header-account">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21a8 8 0 0 1 16 0" />
-              </svg>
-            </Link>
+            <AccountMenu className={onLight} locale={locale} customer={customer} />
           </div>
           <LanguageSwitcher compact />
         </div>
