@@ -2,7 +2,7 @@ import "server-only";
 import { db, transaction } from "@/lib/db";
 import type { CurrentCustomer } from "@/modules/identity/service/current-customer";
 import { provinceName } from "@/modules/shipping/service/provinces";
-import { checkoutInputSchema } from "../domain/checkout-input";
+import { accountAddressSchema } from "../domain/checkout-input";
 import { makeDefaultAddress, retireAddress, saveDefaultAddress, savedAddresses } from "../repo/order-repo";
 
 /**
@@ -29,7 +29,6 @@ export async function myDefaultAddress(customer: CurrentCustomer) {
   return (await savedAddresses(db(), customer.userId))[0] ?? null;
 }
 
-export const accountAddressSchema = checkoutInputSchema.pick({ provinceCode: true, city: true, addressLine: true, plaque: true, unit: true, postalCode: true });
 export type AccountAddressInput = { provinceCode: string; city: string; addressLine: string; plaque: string; unit: string; postalCode: string };
 
 export type AddressSaveResult = { status: "ok" } | { status: "invalid"; field: string };

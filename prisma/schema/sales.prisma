@@ -315,7 +315,7 @@ model DeliveryAddress {
   addressLine   String    @map("address_line") @db.VarChar(500)
   plaque        String?   @db.VarChar(20)
   unit          String?   @db.VarChar(20)
-  postalCode    String    @map("postal_code") @db.Char(10)
+  postalCode    String?   @map("postal_code") @db.Char(10)
   isDefault     Boolean   @default(false) @map("is_default")
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

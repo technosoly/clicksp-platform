@@ -37,7 +37,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
         </h1>
         <CheckoutForm
           provinces={PROVINCES.map((p) => ({ code: p.code, name: p[locale] }))}
-          initial={saved ? { ...saved, phone: saved.phone.replace(/^\+98/, "0") } : null}
+          initial={saved ? { ...saved, phone: saved.phone.replace(/^\+98/, "0"), postalCode: saved.postalCode ?? "" } : null}
           accountName={customer!.name ?? ""}
           accountPhone={customer!.phone.replace(/^\+98/, "0")}
         />

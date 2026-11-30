@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (account profile form)
+- «اطلاعات کاربری»: first name, last name, province, city and full address are required (checked in the browser and on the server) and marked with a small brand-orange star; number, unit and postal code are optional. A saved delivery address may now have no postal code (`delivery_addresses.postal_code` nullable; when given it is still 10 digits); checkout still asks for one.
+
 ### Added (customer account panel)
 - Desktop header: when a customer is signed in, hovering (or focusing) the account icon opens a menu with «پنل کاربری من» and, below a divider, a red «خروج» with hover and press effects. Phones keep the account tab of the bottom bar.
 - Account page rebuilt as a panel: boxed menu at the reading start (profile, my orders, red sign-out) and the chosen section beside it, switched in the page without a reload (`#profile` / `#orders` in the address bar).

@@ -7,11 +7,12 @@ const namePart = (error: string) =>
   z
     .string()
     .transform((v) => normalizeForStorage(v).trim())
-    .pipe(z.string().max(80, error));
+    .pipe(z.string().min(1, error).max(80, error));
 
 export const GENDERS = ["female", "male"] as const;
 export type Gender = (typeof GENDERS)[number];
 
+/** First and last name are required; gender is optional. */
 export const profileInputSchema = z.object({
   firstName: namePart("invalid_first_name"),
   lastName: namePart("invalid_last_name"),

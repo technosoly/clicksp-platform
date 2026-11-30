@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { accountProfileAction, type ProfileFormState } from "@/modules/sales/api/account-actions";
@@ -36,10 +36,29 @@ function SaveButton({ pending }: { pending: boolean }) {
   );
 }
 
+/** A small brand-orange star after the label of a required field. */
+function Req({ children, htmlFor }: { children: ReactNode; htmlFor: string }) {
+  return (
+    <Label htmlFor={htmlFor}>
+      {children}
+      <span aria-hidden="true" className="ms-1 align-top text-xs font-bold text-brand-orange">
+        *
+      </span>
+    </Label>
+  );
+}
+
+const REQUIRED = ["firstName", "lastName", "provinceCode", "city", "addressLine"] as const;
+type Required = (typeof REQUIRED)[number];
+
 /** «User information»: name, read-only mobile number, gender and delivery address, saved together. */
 export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; provinces: { code: string; name: string }[] }) {
   const t = useTranslations("AccountPanel.profile");
   const [state, action, pending] = useActionState<ProfileFormState, FormData>(accountProfileAction, {});
+  // Required fields left empty on the last submit (checked in the browser first; the server checks again).
+  const [missing, setMissing] = useState<Required[]>([]);
+  const [tries, setTries] = useState(0);
+  const bad = (name: Required) => (missing.includes(name) ? { "aria-invalid": true as const, className: "border-destructive ring-1 ring-destructive/30" } : {});
   const a = initial.address;
   const field = "space-y-1.5";
   return (
@@ -48,6 +67,13 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
+        const empty = REQUIRED.filter((k) => !String(data.get(k) ?? "").trim());
+        setMissing(empty);
+        if (empty.length > 0) {
+          setTries((n) => n + 1);
+          e.currentTarget.querySelector<HTMLElement>(`[name="${empty[0]}"]`)?.focus();
+          return;
+        }
         startTransition(() => action(data));
       }}
       className="space-y-6"
@@ -56,12 +82,12 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={field}>
-          <Label htmlFor="firstName">{t("firstName")}</Label>
-          <Input id="firstName" name="firstName" maxLength={80} autoComplete="given-name" defaultValue={initial.firstName} />
+          <Req htmlFor="firstName">{t("firstName")}</Req>
+          <Input id="firstName" name="firstName" required maxLength={80} autoComplete="given-name" defaultValue={initial.firstName} {...bad("firstName")} />
         </div>
         <div className={field}>
-          <Label htmlFor="lastName">{t("lastName")}</Label>
-          <Input id="lastName" name="lastName" maxLength={80} autoComplete="family-name" defaultValue={initial.lastName} />
+          <Req htmlFor="lastName">{t("lastName")}</Req>
+          <Input id="lastName" name="lastName" required maxLength={80} autoComplete="family-name" defaultValue={initial.lastName} {...bad("lastName")} />
         </div>
         <div className={field}>
           <Label htmlFor="mobile">{t("mobile")}</Label>
@@ -95,8 +121,15 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
         <legend className="px-2 font-semibold">{t("addressTitle")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={field}>
-            <Label htmlFor="provinceCode">{t("province")}</Label>
-            <select id="provinceCode" name="provinceCode" defaultValue={a?.provinceCode ?? ""} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <Req htmlFor="provinceCode">{t("province")}</Req>
+            <select
+              id="provinceCode"
+              name="provinceCode"
+              required
+              defaultValue={a?.provinceCode ?? ""}
+              aria-invalid={missing.includes("provinceCode") || undefined}
+              className={cn("h-10 w-full rounded-md border border-input bg-background px-3 text-sm", missing.includes("provinceCode") && "border-destructive ring-1 ring-destructive/30")}
+            >
               <option value="">{t("chooseProvince")}</option>
               {provinces.map((p) => (
                 <option key={p.code} value={p.code}>
@@ -106,13 +139,23 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
             </select>
           </div>
           <div className={field}>
-            <Label htmlFor="city">{t("city")}</Label>
-            <Input id="city" name="city" maxLength={100} autoComplete="address-level2" defaultValue={a?.city ?? ""} />
+            <Req htmlFor="city">{t("city")}</Req>
+            <Input id="city" name="city" required maxLength={100} autoComplete="address-level2" defaultValue={a?.city ?? ""} {...bad("city")} />
           </div>
         </div>
         <div className={field}>
-          <Label htmlFor="addressLine">{t("addressLine")}</Label>
-          <textarea id="addressLine" name="addressLine" maxLength={500} rows={2} autoComplete="street-address" defaultValue={a?.addressLine ?? ""} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+          <Req htmlFor="addressLine">{t("addressLine")}</Req>
+          <textarea
+            id="addressLine"
+            name="addressLine"
+            required
+            maxLength={500}
+            rows={2}
+            autoComplete="street-address"
+            defaultValue={a?.addressLine ?? ""}
+            aria-invalid={missing.includes("addressLine") || undefined}
+            className={cn("w-full rounded-md border border-input bg-background px-3 py-2 text-sm", missing.includes("addressLine") && "border-destructive ring-1 ring-destructive/30")}
+          />
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div className={field}>
@@ -130,9 +173,19 @@ export function ProfileForm({ initial, provinces }: { initial: ProfileInitial; p
         </div>
       </fieldset>
 
+      <p className="text-xs text-muted-foreground">
+        <span aria-hidden="true" className="me-1 font-bold text-brand-orange">
+          *
+        </span>
+        {t("requiredNote")}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <SaveButton pending={pending} />
-        {state.status ? (
+        {missing.length > 0 ? (
+          <p key={`missing-${tries}`} role="alert" className="account-panel-in rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive" data-testid="account-profile-result">
+            {t("errors.required")}
+          </p>
+        ) : state.status ? (
           <p
             key={state.at}
             role={state.status === "error" ? "alert" : "status"}

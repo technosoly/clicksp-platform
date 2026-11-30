@@ -2829,7 +2829,7 @@
       "addressLine": "Full address",
       "plaque": "No.",
       "unit": "Unit",
-      "postalCode": "Postal code (10 digits)",
+      "postalCode": "Postal code",
       "save": "Save changes",
       "saving": "Saving…",
       "saved": "Your changes were saved.",
@@ -2843,8 +2843,10 @@
         "invalid_unit": "The unit is too long.",
         "invalid_postal_code": "The postal code must be 10 digits.",
         "signed_out": "Please sign in again.",
-        "unexpected": "Something went wrong. Please try again."
-      }
+        "unexpected": "Something went wrong. Please try again.",
+        "required": "Please fill in the fields marked with a star."
+      },
+      "requiredNote": "Fields marked with a star are required."
     },
     "orders": {
       "title": "My orders",
