@@ -2,10 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { FormError } from "@/components/auth/form-error";
-import { SubmitButton } from "@/components/auth/submit-button";
+import { OtpInput } from "@/components/auth/otp-input";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/lib/i18n/navigation";
 import { adminMfaSetupAction, type FormState } from "@/modules/identity/api/admin-actions";
@@ -21,7 +19,9 @@ export function MfaSetupForm({
 }) {
   const t = useTranslations("AdminAuth");
   const locale = useLocale();
+  const tOtp = useTranslations("OtpInput");
   const [state, action] = useActionState<FormState, FormData>(adminMfaSetupAction, undefined);
+  const errorMessage = state?.error ? (state.error === "invalid_code" ? tOtp("wrongCode") : t(`errors.${state.error}`)) : undefined;
 
   if (state?.backupCodes) {
     return (
@@ -73,12 +73,12 @@ export function MfaSetupForm({
       </div>
       <form action={action} className="space-y-4" noValidate>
         <input type="hidden" name="locale" value={locale} />
-        <FormError message={state?.error ? t(`errors.${state.error}`) : undefined} />
-        <div className="space-y-2">
-          <Label htmlFor="code">{t("setupCode")}</Label>
-          <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required dir="ltr" maxLength={6} className="text-center text-lg tracking-widest" />
+        <div className="space-y-3">
+          <Label htmlFor="code" className="block text-center">
+            {t("setupCode")}
+          </Label>
+          <OtpInput id="code" autoFocus={false} error={errorMessage ? { message: errorMessage, token: state } : undefined} />
         </div>
-        <SubmitButton label={t("enable")} pendingLabel={t("verifying")} testId="admin-mfa-setup-submit" />
       </form>
     </div>
   );

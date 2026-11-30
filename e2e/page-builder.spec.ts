@@ -35,7 +35,6 @@ async function signIn(page: Page, role: "super_admin" | "business_admin") {
   await expect(page).toHaveURL(/\/en\/admin\/mfa\/setup$/);
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
   await page.getByLabel("Code from the app").fill(totp(secret, Date.now()));
-  await page.getByTestId("admin-mfa-setup-submit").click();
   await page.getByTestId("continue-to-admin").click();
   await expect(page).toHaveURL(/\/en\/admin$/);
 }

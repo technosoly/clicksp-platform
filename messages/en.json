@@ -232,7 +232,10 @@
     "forgotStaff": "Ask a Super Admin (or your Business Admin, for Store Staff accounts) to create a one-time reset link for you in People › Admins and staff.",
     "forgotOwner": "Owner locked out of the only Super Admin account? On the server, run:",
     "backToLogin": "Back to sign-in",
-    "forgotLink": "Forgot your password?"
+    "forgotLink": "Forgot your password?",
+    "backupCode": "Backup code",
+    "useBackupCode": "Phone not at hand? Use a backup code",
+    "useAppCode": "Use the app code"
   },
   "CustomerAuth": {
     "title": "Sign in or create an account",
@@ -2789,5 +2792,10 @@
     "messages": {
       "saved": "Saved and published on the site."
     }
+  },
+  "OtpInput": {
+    "wrongCode": "The login code is incorrect",
+    "digit": "Digit {n} of {total}",
+    "checking": "Checking…"
   }
 }

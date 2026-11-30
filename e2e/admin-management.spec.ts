@@ -49,7 +49,6 @@ async function signInAndEnrol(page: Page, username: string, password = PASSWORD)
   await expect(page).toHaveURL(/\/en\/admin\/mfa\/setup$/);
   const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
   await page.getByLabel("Code from the app").fill(totp(secret, Date.now()));
-  await page.getByTestId("admin-mfa-setup-submit").click();
   await page.getByTestId("continue-to-admin").click();
   await expect(page).toHaveURL(/\/en\/admin$/);
   return secret;
@@ -192,8 +191,7 @@ test.describe("managing accounts", () => {
     await expect(page.getByTestId("form-mfa-required")).toBeVisible();
     await page.getByTestId("form-mfa-required").getByRole("link").click();
     await expect(page).toHaveURL(new RegExp(`/en/admin/mfa\\?next=`));
-    await page.getByLabel("Code").fill(await freshCode(secret, enrolledAt));
-    await page.getByTestId("admin-mfa-submit").click();
+    await page.getByLabel("Code", { exact: true }).fill(await freshCode(secret, enrolledAt));
     await expect(page).toHaveURL(new RegExp(`/en/admin/people/users/${row!.id}$`));
     await page.getByTestId("admin-user-password-link-submit").click();
     await expect(page.getByTestId("one-time-link")).toBeVisible();
@@ -235,7 +233,8 @@ test.describe("managing accounts", () => {
     await expect(page).toHaveURL(/\/en\/admin\/login$/);
     await signIn(page, username);
     await expect(page).toHaveURL(/\/en\/admin\/mfa/);
-    await page.getByLabel("Code", { exact: true }).fill(fresh);
+    await page.getByTestId("use-backup-code").click();
+    await page.getByLabel("Backup code").fill(fresh);
     await page.getByTestId("admin-mfa-submit").click();
     await expect(page).toHaveURL(/\/en\/admin$/);
   });
