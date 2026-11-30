@@ -20,24 +20,24 @@ export function InvoiceSheet({ data }: { data: InvoiceData }) {
     ...(data.store.instagram ? [{ label: t("instagram"), value: `@${data.store.instagram}`, ltr: true }] : []),
   ];
   return (
-    <article className="invoice-sheet space-y-5 bg-white text-brand-charcoal" data-testid="invoice-sheet" data-kind={data.kind}>
+    <article className="invoice-sheet space-y-4 bg-white text-brand-charcoal sm:space-y-5" data-testid="invoice-sheet" data-kind={data.kind}>
       <header className="overflow-hidden rounded-2xl border border-brand-charcoal/15">
-        <div className="flex flex-wrap items-center gap-4 bg-brand-charcoal px-5 py-4 text-brand-offwhite print:bg-brand-charcoal">
-          <Image src="/brand/logo-badge-96.webp" alt="" width={56} height={56} className="size-14 shrink-0 rounded-full bg-white" />
+        <div className="flex flex-wrap items-center gap-3 bg-brand-charcoal px-4 py-3 text-brand-offwhite sm:gap-4 sm:px-5 sm:py-4 print:bg-brand-charcoal">
+          <Image src="/brand/logo-badge-96.webp" alt="" width={56} height={56} className="size-11 shrink-0 rounded-full bg-white sm:size-14" />
           <div className="min-w-0 flex-1">
-            <p className="text-xl font-extrabold" data-testid="invoice-store-name">
+            <p className="text-lg font-extrabold sm:text-xl" data-testid="invoice-store-name">
               {data.store.name}
             </p>
             {data.store.address ? <p className="mt-0.5 text-xs leading-6 text-brand-silver">{data.store.address}</p> : null}
           </div>
-          <div className="text-end">
-            <p className={`inline-block rounded-lg px-3 py-1 text-base font-extrabold ${proforma ? "bg-brand-silver text-brand-charcoal" : "bg-brand-orange text-white"}`} data-testid="invoice-kind">
+          <div className="text-end max-sm:w-full max-sm:text-center">
+            <p className={`inline-block rounded-lg px-3 py-1 text-sm sm:text-base font-extrabold ${proforma ? "bg-brand-silver text-brand-charcoal" : "bg-brand-orange text-white"}`} data-testid="invoice-kind">
               {proforma ? t("proforma") : t("invoice")}
             </p>
           </div>
         </div>
         {contact.length > 0 ? (
-          <div className="flex flex-wrap gap-x-6 gap-y-1 bg-brand-offwhite px-5 py-2 text-xs">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 bg-brand-offwhite px-4 py-2 text-xs sm:px-5">
             {contact.map((c, i) => (
               <span key={i}>
                 <span className="text-muted-foreground">{c.label}: </span>
@@ -51,20 +51,20 @@ export function InvoiceSheet({ data }: { data: InvoiceData }) {
         <div className="h-1 bg-brand-orange" aria-hidden="true" />
       </header>
 
-      <dl className="grid grid-cols-3 gap-3 text-sm">
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3 sm:gap-3">
         {[
           [t("orderNumber"), data.orderNumberDisplay],
           [t("date"), data.date],
           [t("status"), s(data.status)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border px-3 py-2">
+          <div key={label} className="rounded-xl border px-3 py-2 first:max-sm:col-span-2">
             <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd className="font-bold">{value}</dd>
           </div>
         ))}
       </dl>
 
-      <section className="rounded-xl border px-4 py-3 text-sm leading-7">
+      <section className="rounded-xl border px-3 py-3 text-sm leading-7 sm:px-4">
         <h2 className="mb-1 text-xs font-semibold text-muted-foreground">{t("buyer")}</h2>
         <p className="font-bold">{data.customer.name}</p>
         <p>
@@ -85,8 +85,28 @@ export function InvoiceSheet({ data }: { data: InvoiceData }) {
         ) : null}
       </section>
 
-      <div className="overflow-x-auto rounded-xl border">
-        <table className="w-full min-w-[32rem] border-collapse text-sm" data-testid="invoice-items">
+      {/* Phones: one card per item. Wider screens and paper: the table. */}
+      <ul className="space-y-2 sm:hidden print:hidden">
+        {data.items.map((item, i) => (
+          <li key={i} className="rounded-xl border p-3 text-sm">
+            <p className="font-medium">
+              <span className="me-1 text-muted-foreground">{formatCount(i + 1, locale)}.</span>
+              {item.title}
+            </p>
+            <p dir="ltr" className="text-end text-xs text-muted-foreground">
+              {item.sku}
+            </p>
+            <p className="mt-1.5 flex items-center justify-between gap-2 border-t pt-1.5">
+              <span className="text-muted-foreground">
+                {item.quantity} × {item.unitPrice}
+              </span>
+              <span className="font-semibold">{item.lineTotal}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto rounded-xl border sm:block print:block">
+        <table className="w-full border-collapse text-sm" data-testid="invoice-items">
           <thead className="bg-brand-charcoal/5 text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 text-start font-semibold">{t("row")}</th>
@@ -133,7 +153,7 @@ export function InvoiceSheet({ data }: { data: InvoiceData }) {
           ) : null}
           {proforma ? <p className="rounded-lg bg-brand-orange/10 px-3 py-2 text-xs leading-6 text-brand-orange-strong">{t("proformaNote")}</p> : null}
         </div>
-        <dl className="grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-xl border p-4 text-sm">
+        <dl className="grid w-full grid-cols-[1fr_auto] sm:max-w-xs gap-x-4 gap-y-1.5 rounded-xl border p-4 text-sm">
           <dt>{t("subtotal")}</dt>
           <dd className="text-end">{data.totals.subtotal}</dd>
           {data.totals.discount ? (

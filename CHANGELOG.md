@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (account panel on phones)
+- Phones: the panel menu is a row of three compact boxes (profile, orders, red sign-out) instead of a sideways-scrolling strip; smaller header; plaque and unit side by side with the postal code under them; full-width save button.
+- Order rows become cards on phones (number and status, then date, total and a full-width details button).
+- The order popup opens as a bottom sheet on phones, its buttons wrap, the invoice's items show as cards instead of a wide table, and the print page uses the full screen width.
+
 ### Changed (account profile form)
 - «اطلاعات کاربری»: first name, last name, province, city and full address are required (checked in the browser and on the server) and marked with a small brand-orange star; number, unit and postal code are optional. A saved delivery address may now have no postal code (`delivery_addresses.postal_code` nullable; when given it is still 10 digits); checkout still asks for one.
 
