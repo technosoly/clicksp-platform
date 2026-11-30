@@ -102,21 +102,21 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
               return (
                 <li
                   key={order.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-background p-4 transition duration-200 hover:border-brand-orange/40 hover:shadow-md md:grid md:grid-cols-[1fr_1.4fr_1fr_1fr_auto]"
+                  className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border bg-background p-3.5 transition duration-200 hover:border-brand-orange/40 hover:shadow-md sm:p-4 md:grid-cols-[1fr_1.4fr_1fr_1fr_auto] md:gap-x-4"
                   data-testid="account-order-row"
                 >
-                  <span className="font-extrabold">
+                  <span className="min-w-0 font-extrabold">
                     <span className="text-xs font-normal text-muted-foreground md:hidden">{t("orders.number")}: </span>
                     {orderNumberDisplay(order.orderNumber, locale)}
                   </span>
-                  <span className="text-sm text-muted-foreground">{orderDateTime(order.placedAt, locale)}</span>
-                  <span>
-                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[status]}`} data-testid="account-order-status">
+                  <span className="col-span-2 text-sm text-muted-foreground max-md:order-3 md:col-span-1">{orderDateTime(order.placedAt, locale)}</span>
+                  <span className="text-end max-md:order-2 md:text-start">
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[status]}`} data-testid="account-order-status">
                       {t(`status.${status}`)}
                     </span>
                   </span>
-                  <span className="text-sm font-semibold">{formatMoney(order.grandTotal, { locale, unit })}</span>
-                  <span className="flex w-full flex-wrap md:w-44 md:justify-end">
+                  <span className="col-span-2 text-sm font-semibold max-md:order-4 md:col-span-1">{formatMoney(order.grandTotal, { locale, unit })}</span>
+                  <span className="col-span-2 flex flex-wrap max-md:order-5 max-md:border-t max-md:pt-3 md:col-span-1 md:w-44 md:justify-end [&>button]:max-md:w-full [&>button]:max-md:justify-center">
                     <OrderDetailsButton orderNumber={order.orderNumber.toString()} />
                   </span>
                 </li>
@@ -131,23 +131,23 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   return (
     <div className="pb-12">
       <div className="bg-brand-charcoal text-brand-offwhite">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pb-14 pt-8">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-orange text-2xl font-extrabold text-white shadow-lg shadow-brand-orange/30">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-12 pt-6 sm:gap-4 sm:pb-14 sm:pt-8">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-orange text-xl sm:size-14 sm:text-2xl font-extrabold text-white shadow-lg shadow-brand-orange/30">
             {name ? name.trim().charAt(0) : svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>)}
           </span>
           <div className="min-w-0 space-y-1">
-            <h1 className="truncate text-2xl font-extrabold sm:text-3xl" data-testid="account-heading">
+            <h1 className="truncate text-xl font-extrabold sm:text-3xl" data-testid="account-heading">
               {name ? t("greeting", { name }) : t("greetingNoName")}
             </h1>
             <p className="text-sm text-brand-silver">
               <span dir="ltr">{mobile}</span>
-              <span className="mx-2 opacity-50">|</span>
-              {t("intro")}
+              <span className="mx-2 hidden opacity-50 sm:inline">|</span>
+              <span className="hidden sm:inline">{t("intro")}</span>
             </p>
           </div>
         </div>
       </div>
-      <div className="mx-auto -mt-8 max-w-6xl px-4">
+      <div className="mx-auto -mt-7 max-w-6xl px-3 sm:-mt-8 sm:px-4">
         <AccountPanel
           menuLabel={t("menuLabel")}
           sections={[
@@ -161,20 +161,20 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             },
           ]}
           footer={
-            <form action={customerLogoutAction}>
+            <form action={customerLogoutAction} className="h-full">
               <input type="hidden" name="locale" value={locale} />
               <button
                 type="submit"
-                className="group flex w-full items-center gap-3 rounded-2xl border border-destructive/30 bg-card p-3 text-start font-bold text-destructive transition duration-300 hover:-translate-y-0.5 hover:border-destructive hover:bg-destructive hover:text-white hover:shadow-lg hover:shadow-destructive/20 focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97] lg:p-4"
+                className="group flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-destructive/30 bg-card px-1.5 py-3 text-center font-bold text-destructive transition duration-300 hover:-translate-y-0.5 hover:border-destructive hover:bg-destructive hover:text-white hover:shadow-lg hover:shadow-destructive/20 focus-visible:outline-2 focus-visible:outline-destructive active:scale-[0.97] lg:flex-row lg:justify-start lg:gap-3 lg:p-4 lg:text-start"
                 data-testid="account-logout"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/10 transition duration-300 group-hover:bg-white/20">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 transition duration-300 group-hover:bg-white/20 lg:size-11">
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5.5 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
                     <path d="M15 8l4 4-4 4M19 12H9" />
                   </svg>
                 </span>
-                <span className="whitespace-nowrap">{t("tabs.logout")}</span>
+                <span className="max-w-full truncate text-xs sm:text-sm lg:text-base">{t("tabs.logout")}</span>
               </button>
             </form>
           }

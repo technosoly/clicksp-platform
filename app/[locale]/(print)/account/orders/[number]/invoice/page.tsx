@@ -43,9 +43,9 @@ export default async function InvoicePrintPage({ params, searchParams }: Props) 
   if (!data) notFound();
   const t = await getTranslations("AccountPanel");
   return (
-    <div className="min-h-dvh bg-muted py-6 print:bg-white print:py-0">
+    <div className="min-h-dvh bg-muted py-3 sm:py-6 print:bg-white print:py-0">
       <PrintToolbar autoPrint={(await searchParams).print === "1"} printLabel={t("orders.print")} hint={t("orders.printHint")} backLabel={t("invoice.back")} />
-      <main id="main" className="mx-auto max-w-[210mm] rounded-2xl bg-white p-6 shadow-sm sm:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+      <main id="main" className="mx-auto max-w-[210mm] bg-white p-3 shadow-sm sm:rounded-2xl sm:p-10 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
         <InvoiceSheet data={data} />
       </main>
     </div>
