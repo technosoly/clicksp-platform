@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (login code entry)
+- The 6-digit login code (admin/staff two-factor sign-in and set-up, customer SMS code) is now six separate boxes: typing moves to the next box, Backspace on an empty box clears the previous one, pasting or SMS autofill spreads the code, Persian digits are accepted, and the form submits itself once all six digits are in.
+- A wrong code shakes the boxes, shows a red ✕ with «رمز ورود اشتباه است» / "The login code is incorrect" under them, clears them and focuses the first box.
+- Admin two-factor sign-in: backup codes are entered through a "Use a backup code" link that shows a single field.
+
 ### Changed (contact page)
 - Contact page rebuilt: phone icon before the title; colored boxes with hover and press effects for phone, WhatsApp (colored logo, wa.me link), Instagram (colored logo, profile link and a server-drawn QR code with round dots, rounded corners and the Instagram logo in the middle) and the address; the Google map is embedded (lazy) beside them over the drawn fallback map, with framed Google Maps, Balad and Neshan buttons underneath.
 - Contact settings gain WhatsApp number and Instagram username (Admin › Content › Contact); a migration fills in the store's real details supplied by the owner.

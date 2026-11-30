@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { FormError } from "@/components/auth/form-error";
+import { OtpInput } from "@/components/auth/otp-input";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +15,9 @@ export function PhoneLoginForm({ next }: { next?: string }) {
   const t = useTranslations("CustomerAuth");
   const locale = useLocale();
   const [state, action] = useActionState<OtpFormState, FormData>(phoneLoginAction, { step: "phone" });
+  const tOtp = useTranslations("OtpInput");
   const error = state.error ? t(`errors.${state.error}`) : undefined;
+  const codeError = state.error === "invalid_code" ? tOtp("wrongCode") : error;
 
   if (state.step === "phone") {
     return (
@@ -53,21 +56,12 @@ export function PhoneLoginForm({ next }: { next?: string }) {
           {state.phone}
         </span>
       </p>
-      <FormError message={error} />
-      <div className="space-y-2">
-        <Label htmlFor="code">{t("code")}</Label>
-        <Input
-          id="code"
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          required
-          dir="ltr"
-          className="text-center text-lg tracking-widest"
-        />
+      <div className="space-y-3">
+        <Label htmlFor="code" className="block text-center">
+          {t("code")}
+        </Label>
+        <OtpInput id="code" error={codeError ? { message: codeError, token: state } : undefined} />
       </div>
-      <SubmitButton label={t("verify")} pendingLabel={t("verifying")} testId="otp-verify-submit" />
     </form>
   );
 }

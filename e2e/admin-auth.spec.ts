@@ -69,7 +69,6 @@ test.describe("admin sign-in", () => {
     await page.goto("/en/admin");
     await expect(page).toHaveURL(/\/en\/admin\/mfa\/setup$/);
     await page.getByLabel("Code from the app").fill(totp(secret, Date.now()));
-    await page.getByTestId("admin-mfa-setup-submit").click();
     const codes = page.getByTestId("backup-codes").locator("li");
     await expect(codes).toHaveCount(10);
     const backupCode = (await codes.first().textContent())!.trim();
@@ -91,10 +90,11 @@ test.describe("admin sign-in", () => {
     // code of the current 30 s step was already used, and replays are refused).
     await signIn(page, username);
     await expect(page).toHaveURL(/\/en\/admin\/mfa$/);
-    await page.getByLabel("Code").fill("000000");
-    await page.getByTestId("admin-mfa-submit").click();
-    await expect(page.getByTestId("form-error")).toBeVisible();
-    await page.getByLabel("Code").fill(backupCode);
+    // Six boxes: a full code submits by itself; a wrong one shows the error under the boxes.
+    await page.getByLabel("Code", { exact: true }).fill("000000");
+    await expect(page.getByTestId("form-error")).toHaveText("The login code is incorrect");
+    await page.getByTestId("use-backup-code").click();
+    await page.getByLabel("Backup code").fill(backupCode);
     await page.getByTestId("admin-mfa-submit").click();
     await expect(page).toHaveURL(/\/en\/admin$/);
     await expect(page.getByTestId("admin-dashboard-heading")).toHaveText("Welcome, E2E Admin");

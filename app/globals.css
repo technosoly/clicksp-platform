@@ -108,3 +108,22 @@
     width: 100%;
   }
 }
+
+/* Login code boxes: a short side-to-side shake after a wrong code. */
+@keyframes otp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.otp-shake {
+  animation: otp-shake 0.4s ease-in-out;
+}
