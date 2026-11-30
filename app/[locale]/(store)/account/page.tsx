@@ -68,7 +68,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
           gender: profile.gender,
           mobile,
           address: address
-            ? { provinceCode: address.provinceCode ?? "", city: address.city, addressLine: address.addressLine, plaque: address.plaque ?? "", unit: address.unit ?? "", postalCode: address.postalCode }
+            ? { provinceCode: address.provinceCode ?? "", city: address.city, addressLine: address.addressLine, plaque: address.plaque ?? "", unit: address.unit ?? "", postalCode: address.postalCode ?? "" }
             : null,
         }}
       />

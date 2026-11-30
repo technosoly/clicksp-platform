@@ -29,6 +29,18 @@ export const checkoutInputSchema = z.object({
   saveAddress: z.boolean(),
 });
 
+/**
+ * The address on the account panel: name-independent parts of the checkout
+ * address. Province, city and the full address are required; number, unit
+ * and postal code are optional (a postal code, when given, is 10 digits).
+ */
+export const accountAddressSchema = checkoutInputSchema.pick({ provinceCode: true, city: true, addressLine: true, plaque: true, unit: true }).extend({
+  postalCode: z
+    .string()
+    .transform((v) => toEnDigits(v).replace(/[\s-]/g, "") || null)
+    .pipe(z.string().regex(/^\d{10}$/, "invalid_postal_code").nullable()),
+});
+
 export type CheckoutInput = z.input<typeof checkoutInputSchema>;
 export type CheckoutData = z.output<typeof checkoutInputSchema>;
 

@@ -111,7 +111,10 @@ const MAX_ADDRESSES = 10;
  * reused, otherwise a new one is added and the oldest beyond the limit are
  * retired (soft-deleted).
  */
-export async function saveDefaultAddress(tx: Tx, userId: string, address: NewOrder["address"]): Promise<void> {
+/** A saved delivery address: like an order's address, but the postal code may be left out. */
+export type SavedAddressInput = Omit<NewOrder["address"], "postalCode"> & { postalCode: string | null };
+
+export async function saveDefaultAddress(tx: Tx, userId: string, address: SavedAddressInput): Promise<void> {
   await tx.deliveryAddress.updateMany({ where: { userId, isDefault: true, deletedAt: null }, data: { isDefault: false } });
   const same = await tx.deliveryAddress.findFirst({ where: { userId, deletedAt: null, ...address }, select: { id: true } });
   if (same) {
