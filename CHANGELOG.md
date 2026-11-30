@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home header, mega menu and categories)
+- Desktop top bar: «فروشگاه», «درباره ما», «تماس با ما», the cart, the account icon and each language are now separate bordered boxes with an icon, lifting and turning orange on hover.
+- Desktop categories bar: the mega menu button and each owner link (the main categories) are separate boxes with an icon and a hover effect. Inside the mega menu every root category is its own box with its subcategories, an «همه …» link, and a «coming soon» note while it has none.
+- Home page: the large block with the big logo, search box and description is no longer shown (its title stays as a hidden page heading). The categories section shows at most the three main categories as large boxes with hover and press effects, the category picture filling the box once uploaded (a branded icon panel until then); side by side on desktop, stacked on phones.
+- Phones: the side menu no longer lists links to product categories (they have their own sheet), and the panel is about 30% see-through so the page shows faintly behind it.
+
 ### Fixed (Contact page map)
 - The Google map on «تماس با ما» stayed blank when the page was opened from a link on another page and appeared only after a refresh. Cause: the browser keeps the Content-Security-Policy of the first page loaded, and only the Contact page's policy allowed Google's map frame. Every page's policy now allows frames from `https://www.google.com/maps/embed` only (no other origin), so the map loads on first open.
 

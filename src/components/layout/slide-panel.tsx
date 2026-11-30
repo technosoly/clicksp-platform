@@ -18,9 +18,10 @@ export function openPanel(name: PanelName | null) {
  * A side panel over a dark backdrop. "start" slides in from the right in
  * Persian (left in English), "end" from the left in Persian. Closes on the
  * backdrop, the close button, Escape, or when the page changes. "bottom" is a
- * full-width sheet that rises from the bottom of the screen.
+ * full-width sheet that rises from the bottom of the screen. A translucent
+ * panel lets the page show faintly through it (the phone menu).
  */
-export function SlidePanel({ name, side, label, closeLabel, title, footer, children, testId }: {
+export function SlidePanel({ name, side, label, closeLabel, title, footer, children, testId, translucent = false }: {
   name: PanelName;
   side: "start" | "end" | "bottom";
   label: string;
@@ -28,6 +29,8 @@ export function SlidePanel({ name, side, label, closeLabel, title, footer, child
   title: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
+  /** About 30% see-through, over a lighter backdrop, so the page shows faintly behind the panel. */
+  translucent?: boolean;
   testId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -73,7 +76,7 @@ export function SlidePanel({ name, side, label, closeLabel, title, footer, child
   return (
     <div className={cn("fixed inset-0 z-50", open ? "" : "pointer-events-none")} aria-hidden={!open} data-testid={testId}>
       <div
-        className={cn("absolute inset-0 bg-black/55 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}
+        className={cn("absolute inset-0 transition-opacity duration-300", translucent ? "bg-black/25" : "bg-black/55", open ? "opacity-100" : "opacity-0")}
         onClick={() => setOpen(false)}
       />
       <div
@@ -82,7 +85,8 @@ export function SlidePanel({ name, side, label, closeLabel, title, footer, child
         aria-label={label}
         inert={!open}
         className={cn(
-          "absolute flex flex-col overflow-hidden bg-background text-foreground shadow-2xl transition-[transform,visibility] duration-300 ease-out",
+          "absolute flex flex-col overflow-hidden text-foreground shadow-2xl transition-[transform,visibility] duration-300 ease-out",
+          translucent ? "bg-background/70 backdrop-blur-[3px]" : "bg-background",
           placement,
           open ? "visible translate-x-0 translate-y-0" : `invisible ${hidden}`,
         )}

@@ -19,6 +19,16 @@ export function MenuLink({ link, className, children, testId }: { link: ShopLink
   );
 }
 
+function storePath(link: ShopLink): string | null {
+  if (link.href.kind !== "internal") return null;
+  return link.href.path.split(/[?#]/)[0]!.replace(/^\/(fa|en)(?=\/|$)/, "").replace(/\/+$/, "");
+}
+
+/** True for an owner link to a product category page (/c/…). */
+export function isCategoryLink(link: ShopLink): boolean {
+  return storePath(link)?.startsWith("/c/") ?? false;
+}
+
 const FIXED_PAGES = new Set(["/shop", "/about", "/contact"]);
 
 /**
@@ -26,7 +36,6 @@ const FIXED_PAGES = new Set(["/shop", "/about", "/contact"]);
  * those three, so the menus leave such links out instead of repeating them.
  */
 export function notFixedPage(link: ShopLink): boolean {
-  if (link.href.kind !== "internal") return true;
-  const path = link.href.path.split(/[?#]/)[0]!.replace(/^\/(fa|en)(?=\/|$)/, "").replace(/\/+$/, "");
-  return !FIXED_PAGES.has(path);
+  const path = storePath(link);
+  return path === null || !FIXED_PAGES.has(path);
 }

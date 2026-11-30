@@ -1,12 +1,10 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { CatalogImage } from "@/components/media/catalog-image";
 import { defaultHeroSlides } from "@/components/store/hero-defaults";
 import { HeroSlider, type HeroSlide } from "@/components/store/hero-slider";
 import { ProductGrid } from "@/components/store/product-grid";
 import { RichBlocks } from "@/components/store/rich-blocks";
-import { SearchForm } from "@/components/store/search-form";
-import { CategoryTile } from "@/components/store/tile";
+import { MainCategoryBox } from "@/components/store/main-category-box";
 import { formatDate } from "@/lib/i18n/dates";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
@@ -111,18 +109,24 @@ function Heading({ id, value, fallback, locale }: { id: string; value: Localized
 
 export async function BuilderSections({ document, locale }: { document: BuilderDocument; locale: ShopLocale }) {
   const sections = document.sections.filter((s) => s.visibility.locales.includes(locale));
-  const [data, t, ts, tb] = await Promise.all([loadData(sections, locale), getTranslations("Home"), getTranslations("Shop"), getTranslations("Blog")]);
+  const [data, t, ts, tb, th] = await Promise.all([
+    loadData(sections, locale),
+    getTranslations("Home"),
+    getTranslations("Shop"),
+    getTranslations("Blog"),
+    getTranslations("Header"),
+  ]);
   const firstHero = sections.find((s) => s.type === "hero")?.id;
   return sections.map((s) => (
     <div key={s.id} className={showClass(s.visibility)} data-section={s.type}>
-      {render(s, data, locale, { t, ts, tb, h1: s.id === firstHero })}
+      {render(s, data, locale, { t, ts, tb, th, h1: s.id === firstHero })}
     </div>
   ));
 }
 
 type Tr = Awaited<ReturnType<typeof getTranslations>>;
 
-function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr; ts: Tr; tb: Tr; h1: boolean }) {
+function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr; ts: Tr; tb: Tr; th: Tr; h1: boolean }) {
   const { t, ts, tb } = ctx;
   const hid = `${s.id}-heading`;
   const wrap = "mx-auto max-w-6xl space-y-3 px-4 py-5";
@@ -131,24 +135,15 @@ function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr;
       return <HeroSlider slides={data.slides} />;
 
     case "hero": {
+      // The big logo / search / description block was removed from the store by
+      // the owner's request; only its title stays, for screen readers and search
+      // engines, as the page heading.
       const title = pick(s.props.title, locale);
-      const subtitle = pick(s.props.subtitle, locale);
       const H = ctx.h1 ? "h1" : "h2";
       return (
-        <section className={TONE[s.props.tone]}>
-          <div className={cn("mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-10 text-center sm:py-14 md:flex-row md:text-start", !s.props.showLogo && "md:flex-col md:items-start")}>
-            {s.props.showLogo ? <Image src="/brand/logo-badge.webp" alt="" width={176} height={176} priority className="size-28 shrink-0 sm:size-44" /> : null}
-            <div className="w-full space-y-4">
-              <H className="text-3xl font-extrabold tracking-tight sm:text-4xl" data-testid={ctx.h1 ? "home-heading" : undefined} lang={title?.lang}>
-                {title?.text ?? t("heading")}
-              </H>
-              <p className="text-lg opacity-90" lang={subtitle?.lang}>
-                {subtitle?.text ?? t("subheading")}
-              </p>
-              {s.props.showSearch ? <SearchForm className="max-w-xl" testId={ctx.h1 ? "home-search" : undefined} /> : null}
-            </div>
-          </div>
-        </section>
+        <H className="sr-only" data-testid={ctx.h1 ? "home-heading" : undefined} lang={title?.lang}>
+          {title?.text ?? t("heading")}
+        </H>
       );
     }
 
@@ -182,7 +177,7 @@ function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr;
     }
 
     case "categories": {
-      const categories = data.home.categories.slice(0, s.props.limit);
+      const categories = data.home.categories.slice(0, Math.min(s.props.limit, 3)); // the three main categories only
       return (
         <section aria-labelledby={hid} className={wrap}>
           <Heading id={hid} value={s.props.heading} fallback={ts("categories")} locale={locale} />
@@ -191,9 +186,9 @@ function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr;
               {ts("categoriesEmpty")}
             </p>
           ) : (
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="home-categories">
               {categories.map((c) => (
-                <CategoryTile key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} />
+                <MainCategoryBox key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} cta={ctx.th("viewProducts")} />
               ))}
             </ul>
           )}

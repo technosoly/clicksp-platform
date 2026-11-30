@@ -95,7 +95,9 @@
     "subcategoryCount": "{count} subcategories",
     "language": "Language",
     "myPanel": "My account",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "subcategoriesSoon": "Subcategories are coming soon.",
+    "viewProducts": "View products"
   },
   "Admin": {
     "title": "Clicksp admin",

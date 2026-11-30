@@ -95,7 +95,9 @@
     "subcategoryCount": "{count} زیرگروه",
     "language": "زبان",
     "myPanel": "پنل کاربری من",
-    "logout": "خروج"
+    "logout": "خروج",
+    "subcategoriesSoon": "زیرگروه‌ها به‌زودی اضافه می‌شوند.",
+    "viewProducts": "مشاهده محصولات"
   },
   "Admin": {
     "title": "مدیریت کلیک",
