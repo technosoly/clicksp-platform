@@ -3,6 +3,7 @@ import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { SearchForm } from "@/components/store/search-form";
 import { formatCount } from "@/lib/i18n/numbers";
+import { cn } from "@/lib/utils/cn";
 import { Link } from "@/lib/i18n/navigation";
 import { shopMenuCategories } from "@/modules/catalog/service/storefront";
 import { shopMenu } from "@/modules/content/service/menus";
@@ -18,13 +19,15 @@ import { PanelTrigger } from "./slide-panel";
 
 /** One top bar item: its own bordered box with an icon, lifting and turning orange on hover. */
 const topItem =
-  "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-brand-charcoal/15 bg-card px-3 text-sm font-medium shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange/10 hover:text-brand-orange-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-brand-charcoal/15 bg-card px-2.5 text-[13px] font-medium shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange/10 hover:text-brand-orange-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
+/** A language button: the same box at about half the size. */
+const langItem = cn(topItem, "h-7 gap-1 rounded-md px-1.5 text-[11px] [&_svg]:size-3");
 /** One link of the categories bar: a separate outlined box on the dark bar, filled orange on hover. */
 const barItem =
   "inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange-strong hover:text-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
 
 const icon = (d: React.ReactNode) => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     {d}
   </svg>
 );
@@ -112,6 +115,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
         <SearchForm
           className="order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:max-w-md lg:flex-1"
           testId="header-search"
+          compact
           placeholder={nav("searchPlaceholder")}
         />
         <nav className="hidden items-center gap-2 lg:flex" aria-label={nav("menu")}>
@@ -131,7 +135,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
             <AccountMenu className={topItem} locale={locale} customer={customer} />
           </div>
           <span aria-hidden="true" className="h-7 w-px bg-brand-charcoal/15" />
-          <LanguageSwitcher boxed itemClassName={topItem} />
+          <LanguageSwitcher boxed itemClassName={langItem} />
         </div>
       </div>
       <div className="hidden border-t bg-secondary text-secondary-foreground lg:block">
