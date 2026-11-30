@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type React from "react";
 import { getTranslations } from "next-intl/server";
 import { SearchForm } from "@/components/store/search-form";
 import { formatCount } from "@/lib/i18n/numbers";
@@ -8,14 +9,29 @@ import { shopMenu } from "@/modules/content/service/menus";
 import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { MegaMenu } from "./mega-menu";
-import { MenuLink, notFixedPage } from "./menu-link";
+import { CategoryIcon } from "./category-icon";
+import { isCategoryLink, MenuLink, notFixedPage } from "./menu-link";
 import { MobileCategories } from "./mobile-categories";
 import { MobileMenu } from "./mobile-menu";
 import { SearchToggle } from "./search-toggle";
 import { PanelTrigger } from "./slide-panel";
 
-const navLink = "inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-medium";
-const onLight = `${navLink} hover:bg-accent`;
+/** One top bar item: its own bordered box with an icon, lifting and turning orange on hover. */
+const topItem =
+  "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-brand-charcoal/15 bg-card px-3 text-sm font-medium shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange/10 hover:text-brand-orange-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
+/** One link of the categories bar: a separate outlined box on the dark bar, filled orange on hover. */
+const barItem =
+  "inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange-strong hover:text-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
+
+const icon = (d: React.ReactNode) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {d}
+  </svg>
+);
+const SHOP_ICON = icon(<><path d="M4 9h16l-1.2 10.2a1.5 1.5 0 0 1-1.5 1.3H6.7a1.5 1.5 0 0 1-1.5-1.3Z" /><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></>);
+const ABOUT_ICON = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5v.01" /></>);
+const CONTACT_ICON = icon(<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />);
+const LINK_ICON = icon(<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />);
 
 /**
  * Store header, in reading order (right to left in Persian, mirrored in
@@ -40,12 +56,15 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
   const pages = (className: string, testPrefix: string) => (
     <>
       <Link href="/shop" className={className} data-testid={`${testPrefix}-shop`}>
+        {SHOP_ICON}
         {nav("shop")}
       </Link>
       <Link href="/about" className={className} data-testid={`${testPrefix}-about`}>
+        {ABOUT_ICON}
         {nav("about")}
       </Link>
       <Link href="/contact" className={className} data-testid={`${testPrefix}-contact`}>
+        {CONTACT_ICON}
         {nav("contact")}
       </Link>
     </>
@@ -85,22 +104,22 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
       </div>
       <MobileMenu links={links} name={name} />
       <MobileCategories categories={categories} />
-      <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:flex lg:flex-nowrap lg:gap-x-6">
+      <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:flex lg:flex-nowrap lg:gap-x-4">
         <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={name}>
           <Image src="/brand/logo-badge-96.webp" alt="" width={40} height={40} className="size-10 rounded-full" />
           <span className="text-lg font-bold" data-testid="header-site-name">{name}</span>
         </Link>
         <SearchForm
-          className="order-last w-full lg:order-none lg:w-auto lg:max-w-md lg:flex-1"
+          className="order-last w-full lg:order-none lg:w-auto lg:min-w-0 lg:max-w-md lg:flex-1"
           testId="header-search"
           placeholder={nav("searchPlaceholder")}
         />
-        <nav className="hidden items-center gap-1 lg:flex" aria-label={nav("menu")}>
-          {pages(onLight, "header")}
+        <nav className="hidden items-center gap-2 lg:flex" aria-label={nav("menu")}>
+          {pages(topItem, "header")}
         </nav>
-        <div className="ms-auto flex items-center gap-3 lg:gap-8">
-          <div className="flex items-center gap-1">
-            <PanelTrigger panel="cart" href="/cart" className={`${onLight} gap-2`} label={nav("cart")} testId="header-cart">
+        <div className="ms-auto flex items-center gap-2 lg:gap-4">
+          <div className="flex items-center gap-2">
+            <PanelTrigger panel="cart" href="/cart" className={topItem} label={nav("cart")} testId="header-cart">
               {cartIcon}
               <span>{nav("cart")}</span>
               {count > 0 ? (
@@ -109,21 +128,31 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
                 </span>
               ) : null}
             </PanelTrigger>
-            <AccountMenu className={onLight} locale={locale} customer={customer} />
+            <AccountMenu className={topItem} locale={locale} customer={customer} />
           </div>
-          <LanguageSwitcher compact />
+          <span aria-hidden="true" className="h-7 w-px bg-brand-charcoal/15" />
+          <LanguageSwitcher boxed itemClassName={topItem} />
         </div>
       </div>
       <div className="hidden border-t bg-secondary text-secondary-foreground lg:block">
         {/* Scrolls sideways on phones instead of widening the page; the panel opens under the whole header. */}
-        <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-2 py-1 [scrollbar-width:none]">
-          <MegaMenu categories={categories} label={nav("categories")} empty={nav("categoriesEmpty")} />
+        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
+          <MegaMenu
+            categories={categories}
+            label={nav("categories")}
+            empty={nav("categoriesEmpty")}
+            soon={nav("subcategoriesSoon")}
+            allLabels={Object.fromEntries(categories.map((c) => [c.id, nav("allIn", { name: c.name })]))}
+          />
           {links.length > 0 ? (
-            <nav aria-label={nav("more")}>
-              <ul className="flex items-center gap-1">
+            <nav aria-label={nav("more")} className="border-s border-white/15 ps-2">
+              <ul className="flex items-center gap-2">
                 {links.map((l, i) => (
                   <li key={i} className="shrink-0">
-                    <MenuLink link={l} className="inline-flex min-h-10 items-center rounded-md px-3 text-sm hover:bg-white/10" testId="header-menu-link" />
+                    <MenuLink link={l} className={barItem} testId="header-menu-link">
+                      {isCategoryLink(l) ? <CategoryIcon name={l.label} slug={l.href.kind === "internal" ? l.href.path : ""} className="size-4.5 shrink-0" /> : LINK_ICON}
+                      {l.label}
+                    </MenuLink>
                   </li>
                 ))}
               </ul>

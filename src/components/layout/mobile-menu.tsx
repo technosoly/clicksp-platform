@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import type { ShopLink } from "@/modules/content/service/menus";
 import { LanguageSwitcher } from "./language-switcher";
-import { MenuLink, notFixedPage } from "./menu-link";
+import { isCategoryLink, MenuLink, notFixedPage } from "./menu-link";
 import { SlidePanel } from "./slide-panel";
 
 const row = "flex min-h-14 items-center gap-3 rounded-2xl px-3 font-medium transition-colors hover:bg-accent active:bg-accent";
@@ -22,14 +22,16 @@ const LINK = <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 
 /**
  * Phone menu, sliding in from the reading start (the right in Persian): Shop,
  * About and Contact with icons, any extra links the owner added to the header
- * menu, and the language switcher. Product categories have their own sheet,
+ * menu (except links to product categories), and the language switcher. The
+ * panel is slightly see-through. Product categories have their own sheet,
  * opened from the bottom tab bar.
  */
 export async function MobileMenu({ links, name }: { links: ShopLink[]; name: string }) {
   const t = await getTranslations("Header");
-  const extra = links.filter(notFixedPage);
+  // Product categories have their own sheet, so links to them are left out here.
+  const extra = links.filter((l) => notFixedPage(l) && !isCategoryLink(l));
   return (
-    <SlidePanel name="menu" side="start" label={t("menu")} closeLabel={t("closeMenu")} title={name} testId="mobile-menu">
+    <SlidePanel translucent name="menu" side="start" label={t("menu")} closeLabel={t("closeMenu")} title={name} testId="mobile-menu">
       <nav aria-label={t("menu")} className="p-3">
         <ul className="space-y-1">
           <li>
