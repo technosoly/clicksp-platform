@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 
-/** Panels that slide in over the page: the phone menu and the cart drawer. */
-export type PanelName = "menu" | "cart";
+/** Panels that slide in over the page: the phone menu, the phone categories sheet and the cart drawer. */
+export type PanelName = "menu" | "categories" | "cart";
 
 const EVENT = "clicksp:panel";
 
@@ -17,11 +17,12 @@ export function openPanel(name: PanelName | null) {
 /**
  * A side panel over a dark backdrop. "start" slides in from the right in
  * Persian (left in English), "end" from the left in Persian. Closes on the
- * backdrop, the close button, Escape, or when the page changes.
+ * backdrop, the close button, Escape, or when the page changes. "bottom" is a
+ * full-width sheet that rises from the bottom of the screen.
  */
 export function SlidePanel({ name, side, label, closeLabel, title, footer, children, testId }: {
   name: PanelName;
-  side: "start" | "end";
+  side: "start" | "end" | "bottom";
   label: string;
   closeLabel: string;
   title: ReactNode;
@@ -63,7 +64,12 @@ export function SlidePanel({ name, side, label, closeLabel, title, footer, child
   const closeOnLink = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest("a")) setOpen(false);
   };
-  const hidden = side === "start" ? "ltr:-translate-x-full rtl:translate-x-full" : "ltr:translate-x-full rtl:-translate-x-full";
+  const hidden =
+    side === "bottom" ? "translate-y-full" : side === "start" ? "ltr:-translate-x-full rtl:translate-x-full" : "ltr:translate-x-full rtl:-translate-x-full";
+  const placement =
+    side === "bottom"
+      ? "inset-x-0 bottom-0 h-[90dvh] w-full rounded-t-3xl"
+      : cn("inset-y-0 w-[85%] max-w-sm", side === "start" ? "start-0" : "end-0");
   return (
     <div className={cn("fixed inset-0 z-50", open ? "" : "pointer-events-none")} aria-hidden={!open} data-testid={testId}>
       <div
@@ -76,11 +82,12 @@ export function SlidePanel({ name, side, label, closeLabel, title, footer, child
         aria-label={label}
         inert={!open}
         className={cn(
-          "absolute inset-y-0 flex w-[85%] max-w-sm flex-col bg-background text-foreground shadow-2xl transition-[transform,visibility] duration-300 ease-out",
-          side === "start" ? "start-0" : "end-0",
-          open ? "visible translate-x-0" : `invisible ${hidden}`,
+          "absolute flex flex-col overflow-hidden bg-background text-foreground shadow-2xl transition-[transform,visibility] duration-300 ease-out",
+          placement,
+          open ? "visible translate-x-0 translate-y-0" : `invisible ${hidden}`,
         )}
       >
+        {side === "bottom" ? <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/30" /> : null}
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <div className="min-w-0 font-bold">{title}</div>
           <button

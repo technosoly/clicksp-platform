@@ -15,7 +15,7 @@ const icon = (d: ReactNode) => (
 
 /**
  * Phone-only bar fixed to the bottom of the screen, in reading order: home,
- * categories (opens the menu), shop, cart (opens the cart drawer) and account.
+ * categories (opens the categories sheet), shop, cart (opens the cart drawer) and account.
  */
 export function MobileTabBar({ count }: { count: number }) {
   const t = useTranslations("Header");
@@ -35,7 +35,7 @@ export function MobileTabBar({ count }: { count: number }) {
           {icon(<path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" />)}
           <span className="truncate">{t("home")}</span>
         </Link>
-        <PanelTrigger panel="menu" className={item(isOn("/c"))} testId="tab-categories">
+        <PanelTrigger panel="categories" className={item(isOn("/c"))} testId="tab-categories">
           {icon(<><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>)}
           <span className="truncate">{t("categoriesShort")}</span>
         </PanelTrigger>

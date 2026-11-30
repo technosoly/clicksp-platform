@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (store navigation)
+- Phones: the menu button (side menu from the right in Persian) now holds only «فروشگاه», «درباره ما» and «تماس با ما», each with an icon, plus any other links the owner added to the header menu and the language switcher. Product categories moved out of it.
+- Phones: «دسته‌بندی‌ها» in the bottom bar opens a categories sheet rising from the bottom: one card per root category with an icon (the category's own picture when uploaded, otherwise a line icon picked from its name), and categories with subcategories open as an animated accordion (one at a time) showing «همه …» and the subcategories. With no categories yet it shows a note and a link to the shop.
+- Desktop: the categories bar under the header holds the product categories mega menu only; owner header links to Shop / About / Contact are no longer repeated there, and the mega menu no longer has its own «همه محصولات» link, since the top bar has «فروشگاه».
 ### Changed (account panel on phones)
 - Phones: the panel menu is a row of three compact boxes (profile, orders, red sign-out) instead of a sideways-scrolling strip; smaller header; plaque and unit side by side with the postal code under them; full-width save button.
 - Order rows become cards on phones (number and status, then date, total and a full-width details button).

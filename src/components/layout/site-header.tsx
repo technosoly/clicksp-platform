@@ -8,7 +8,8 @@ import { shopMenu } from "@/modules/content/service/menus";
 import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { MegaMenu } from "./mega-menu";
-import { MenuLink } from "./menu-link";
+import { MenuLink, notFixedPage } from "./menu-link";
+import { MobileCategories } from "./mobile-categories";
 import { MobileMenu } from "./mobile-menu";
 import { SearchToggle } from "./search-toggle";
 import { PanelTrigger } from "./slide-panel";
@@ -19,19 +20,23 @@ const onLight = `${navLink} hover:bg-accent`;
 /**
  * Store header, in reading order (right to left in Persian, mirrored in
  * English): logo and name, search, Shop / About / Contact, cart, and the
- * language switcher at the far end. Below it, the mega-menu bar with the
- * product categories and any links the owner added to the header menu.
+ * language switcher at the far end. Below it, the categories bar: the product
+ * categories mega menu and any other links the owner added to the header menu
+ * (links to Shop / About / Contact are left out, as the top bar has them).
  *
  * Phones (below lg) get an app-style header instead: the menu button at the
- * reading start opens a side menu, then the logo, a search icon and the cart
- * at the end. The bottom tab bar is rendered by the store layout.
+ * reading start opens a side menu (Shop / About / Contact), then the logo, a
+ * search icon and the cart at the end. The bottom tab bar (rendered by the
+ * store layout) opens the categories sheet.
  */
 export async function SiteHeader({ locale, name, count, customer }: { locale: "fa" | "en"; name: string; count: number; customer: { name: string | null; phone: string } | null }) {
-  const [links, categories, nav] = await Promise.all([
+  const [allLinks, categories, nav] = await Promise.all([
     shopMenu("header", locale),
     shopMenuCategories(locale),
     getTranslations("Header"),
   ]);
+  // Shop / About / Contact live in the top bar only, never again in the categories bar.
+  const links = allLinks.filter(notFixedPage);
   const pages = (className: string, testPrefix: string) => (
     <>
       <Link href="/shop" className={className} data-testid={`${testPrefix}-shop`}>
@@ -78,7 +83,8 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           </PanelTrigger>
         </div>
       </div>
-      <MobileMenu categories={categories} links={links} name={name} />
+      <MobileMenu links={links} name={name} />
+      <MobileCategories categories={categories} />
       <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 lg:flex lg:flex-nowrap lg:gap-x-6">
         <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={name}>
           <Image src="/brand/logo-badge-96.webp" alt="" width={40} height={40} className="size-10 rounded-full" />
@@ -111,7 +117,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
       <div className="hidden border-t bg-secondary text-secondary-foreground lg:block">
         {/* Scrolls sideways on phones instead of widening the page; the panel opens under the whole header. */}
         <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-2 py-1 [scrollbar-width:none]">
-          <MegaMenu categories={categories} label={nav("categories")} empty={nav("categoriesEmpty")} allLabel={nav("allProducts")} />
+          <MegaMenu categories={categories} label={nav("categories")} empty={nav("categoriesEmpty")} />
           {links.length > 0 ? (
             <nav aria-label={nav("more")}>
               <ul className="flex items-center gap-1">

@@ -115,6 +115,8 @@ export interface MenuCategory {
   id: string;
   name: string;
   slug: string;
+  /** The category's own picture, used as its icon on phones; [] when none. */
+  renditions: Rendition[];
   children: { id: string; name: string; slug: string }[];
 }
 
@@ -128,7 +130,7 @@ export async function shopMenuCategories(locale: ShopLocale): Promise<MenuCatego
   return rows.flatMap((c) => {
     const top = named(c);
     if (!top) return [];
-    return [{ ...top, children: c.children.map(named).filter((x): x is NonNullable<typeof x> => x !== null) }];
+    return [{ ...top, renditions: servableRenditions(c.image), children: c.children.map(named).filter((x): x is NonNullable<typeof x> => x !== null) }];
   });
 }
 

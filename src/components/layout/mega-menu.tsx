@@ -8,9 +8,10 @@ import type { MenuCategory } from "@/modules/catalog/service/storefront";
  * "Product categories" button in the bar under the header. Opens a panel with
  * every root category and its children; hover opens it on desktop, a tap
  * toggles it on phones, Escape or a click outside closes it. With no
- * categories yet it shows a short note instead of an empty panel.
+ * categories yet it shows a short note instead of an empty panel. It holds
+ * categories only: Shop / About / Contact stay in the top bar.
  */
-export function MegaMenu({ categories, label, empty, allLabel }: { categories: MenuCategory[]; label: string; empty: string; allLabel: string }) {
+export function MegaMenu({ categories, label, empty }: { categories: MenuCategory[]; label: string; empty: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -99,9 +100,6 @@ export function MegaMenu({ categories, label, empty, allLabel }: { categories: M
               ))}
             </ul>
           )}
-          <Link href="/shop" onClick={() => setOpen(false)} className="mt-5 inline-flex text-sm font-semibold text-primary hover:underline">
-            {allLabel}
-          </Link>
         </div>
       </div>
     </div>

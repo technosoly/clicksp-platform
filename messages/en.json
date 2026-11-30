@@ -92,6 +92,7 @@
     "home": "Home",
     "categoriesShort": "Categories",
     "allIn": "All {name}",
+    "subcategoryCount": "{count} subcategories",
     "language": "Language",
     "myPanel": "My account",
     "logout": "Sign out"

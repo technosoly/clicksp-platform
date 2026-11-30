@@ -92,6 +92,7 @@
     "home": "خانه",
     "categoriesShort": "دسته‌بندی‌ها",
     "allIn": "همه {name}",
+    "subcategoryCount": "{count} زیرگروه",
     "language": "زبان",
     "myPanel": "پنل کاربری من",
     "logout": "خروج"
