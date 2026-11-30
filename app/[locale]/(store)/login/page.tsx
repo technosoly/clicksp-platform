@@ -22,8 +22,8 @@ export default async function CustomerLoginPage({ params, searchParams }: { para
   const t = await getTranslations("CustomerAuth");
   const available = isPhoneLoginAvailable();
   return (
-    <div className="mx-auto max-w-sm px-4 py-10">
-      <div className="space-y-5 rounded-xl border bg-card p-6">
+    <div className="mx-auto max-w-lg px-4 py-10">
+      <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-10">
         <div className="space-y-1">
           <h1 className="text-xl font-bold" data-testid="customer-login-heading">
             {t("title")}

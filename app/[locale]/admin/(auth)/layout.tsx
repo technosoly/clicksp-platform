@@ -11,7 +11,7 @@ export default async function AdminAuthLayout({ children }: { children: ReactNod
         <Image src="/brand/logo-badge-96.webp" alt="" width={48} height={48} className="size-12 rounded-full" />
         <span className="text-lg font-bold">{t("title")}</span>
       </div>
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-sm">{children}</div>
+      <div className="w-full max-w-lg rounded-2xl border bg-card p-6 shadow-sm sm:p-10">{children}</div>
       <LanguageSwitcher />
     </main>
   );
