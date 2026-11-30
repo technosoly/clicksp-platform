@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (customer account panel)
+- Desktop header: when a customer is signed in, hovering (or focusing) the account icon opens a menu with «پنل کاربری من» and, below a divider, a red «خروج» with hover and press effects. Phones keep the account tab of the bottom bar.
+- Account page rebuilt as a panel: boxed menu at the reading start (profile, my orders, red sign-out) and the chosen section beside it, switched in the page without a reload (`#profile` / `#orders` in the address bar).
+- «اطلاعات کاربری»: first and last name, read-only mobile number, gender (female / male, new `user_profiles.gender` column with a CHECK) and the delivery address, saved together; the address becomes the customer's default delivery address used at checkout, and the display name follows the first and last name.
+- «سفارش‌های من»: one row per order with the number, Tehran date and time (Jalali), status (پرداخت نشده / در انتظار ارسال / ارسال شده, or cancelled / returned) and total, and «مشاهده جزئیات سفارش», which opens a popup with the invoice.
+- Invoice (paid orders) or pro-forma (unpaid orders) with a letterhead: logo, store name and the Contact page details (phones, WhatsApp, Instagram, written address; never the map). «چاپ / دانلود PDF» opens `/account/orders/<number>/invoice`, an A4 print page that opens the browser's print window, where it is saved as PDF with the bundled Persian font.
+
 ### Changed (login code entry)
 - The 6-digit login code (admin/staff two-factor sign-in and set-up, customer SMS code) is now six separate boxes: typing moves to the next box, Backspace on an empty box clears the previous one, pasting or SMS autofill spreads the code, Persian digits are accepted, and the form submits itself once all six digits are in.
 - A wrong code shakes the boxes, shows a red ✕ with «رمز ورود اشتباه است» / "The login code is incorrect" under them, clears them and focuses the first box.

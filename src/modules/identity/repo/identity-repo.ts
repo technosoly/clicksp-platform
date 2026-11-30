@@ -367,3 +367,15 @@ export async function countVerificationTokens(
 export async function isActiveUser(client: DbClient, userId: string): Promise<boolean> {
   return (await client.user.count({ where: { id: userId, status: "active" } })) === 1;
 }
+
+/** A customer's own profile fields (first and last name, gender). */
+export async function getProfile(client: DbClient, userId: string) {
+  return client.userProfile.findUnique({ where: { userId }, select: { firstName: true, lastName: true, gender: true } });
+}
+
+/** Saves the profile and the matching display name in one transaction. */
+export async function saveProfile(client: DbClient, userId: string, data: { firstName: string | null; lastName: string | null; gender: string | null; name: string }): Promise<void> {
+  const fields = { firstName: data.firstName, lastName: data.lastName, gender: data.gender };
+  await client.userProfile.upsert({ where: { userId }, create: { userId, ...fields }, update: fields });
+  await client.user.update({ where: { id: userId }, data: { name: data.name } });
+}

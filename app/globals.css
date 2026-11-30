@@ -127,3 +127,48 @@
 .otp-shake {
   animation: otp-shake 0.4s ease-in-out;
 }
+
+/* Printed invoice: an A4 sheet that keeps its colours (letterhead, totals). */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  .invoice-sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .invoice-sheet tr {
+    break-inside: avoid;
+  }
+}
+
+/* Account panel: the chosen section fades and rises in. */
+@keyframes account-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.account-panel-in:not([hidden]) {
+  animation: account-panel-in 0.25s ease-out;
+}
+
+/* Order popup: scales in when opened. */
+@keyframes order-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.order-dialog[open] {
+  animation: order-dialog-in 0.22s ease-out;
+}

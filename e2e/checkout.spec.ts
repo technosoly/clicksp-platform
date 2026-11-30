@@ -138,19 +138,25 @@ test("a Business Admin sets up delivery and a customer places an order", async (
   await expect(page.getByTestId("order-address")).toContainText("8134567890");
   await expect(page.getByTestId("header-cart-count")).toHaveCount(0);
 
-  await page.goto("/en/account");
+  await page.goto("/en/account#orders");
   await expect(page.getByTestId("account-order-row")).toHaveCount(1);
-  // The address was saved at checkout; the customer can name themselves and remove it.
-  await expect(page.getByTestId("account-address")).toHaveCount(1);
-  await expect(page.getByTestId("account-address")).toContainText("E2E test street 1");
-  await page.getByTestId("account-name").getByLabel("Your name").fill("E2E Rider");
-  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/en/account"));
-  await page.getByTestId("account-name").getByRole("button", { name: "Save" }).click();
-  await saved;
+  await expect(page.getByTestId("account-order-status")).toHaveText("Not paid");
+  // The popup shows a pro-forma for the unpaid order.
+  await page.getByTestId("account-order-details").click();
+  await expect(page.getByTestId("invoice-kind")).toHaveText("Pro-forma invoice");
+  await expect(page.getByTestId("invoice-total")).toHaveText("150,000 Toman");
+  await page.getByTestId("account-order-close").click();
+  // The address saved at checkout fills the profile; the customer names themselves.
+  await page.getByTestId("account-tab-profile").click();
+  const profile = page.getByTestId("account-profile");
+  await expect(profile.getByLabel("Full address")).toHaveValue("E2E test street 1");
+  await profile.getByLabel("First name").fill("E2E");
+  await profile.getByLabel("Last name").fill("Rider");
+  await profile.getByText("Male", { exact: true }).click();
+  await page.getByTestId("account-profile-save").click();
+  await expect(page.getByTestId("account-profile-result")).toHaveText("Your changes were saved.");
   await page.reload();
-  await expect(page.getByTestId("account-name").getByLabel("Your name")).toHaveValue("E2E Rider");
-  await page.getByTestId("account-address-remove").click();
-  await expect(page.getByTestId("account-address")).toHaveCount(0);
+  await expect(page.getByTestId("account-heading")).toHaveText("Hello, E2E Rider");
 
   // Paying online: the (test) bank sends the customer back, and the order is paid.
   await page.goto(orderUrl);

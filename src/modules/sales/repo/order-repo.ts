@@ -193,6 +193,7 @@ const orderSelect = {
   taxTotal: true,
   grandTotal: true,
   placedAt: true,
+  paidAt: true,
   customerNote: true,
   shippingMethod: { select: { translations: { select: { locale: true, name: true } } } },
   items: { orderBy: { createdAt: "asc" }, select: { id: true, sku: true, titleFa: true, titleEn: true, snapshot: true, quantity: true, unitPrice: true, lineTotal: true } },
