@@ -86,7 +86,7 @@ export default async function AboutPage({ params }: Props) {
             <section className="rounded-xl border bg-card p-5 shadow-sm">
               <h2 className="mb-3 font-bold">{t("rangeTitle")}</h2>
               <ul className="space-y-2 text-sm leading-7">
-                {(["engine", "brakes", "electrical", "consumables", "accessories"] as const).map((k) => (
+                {(["consumables", "body", "accessories"] as const).map((k) => (
                   <li key={k} className="flex items-start gap-2">
                     <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand-orange" aria-hidden="true" />
                     {t(`range.${k}`)}

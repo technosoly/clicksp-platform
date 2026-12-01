@@ -6,7 +6,22 @@ import type { ReactNode } from "react";
  * transmission, suspension), with a wrench for anything else. Used when the
  * owner has not uploaded a picture for the category.
  */
+const DROP = <path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11Z" />;
+const BODY = (
+  <>
+    <path d="M4 15c1.5-4 4.5-6.5 9-6.5h3l4 6.5v2.5H4Z" />
+    <circle cx="8.5" cy="17.5" r="2" />
+    <circle cx="16" cy="17.5" r="2" />
+  </>
+);
+const STAR = <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7Z" />;
+
 const ICONS: { words: string[]; draw: ReactNode }[] = [
+  // The three main categories come first: their names also contain «موتور»
+  // (motorcycle), which would otherwise pick the engine icon.
+  { words: ["مصرفی", "consumable"], draw: DROP },
+  { words: ["بدنه", "body"], draw: BODY },
+  { words: ["اکسسوری", "accessor"], draw: STAR },
   {
     words: ["ترمز", "لنت", "دیسک", "brake"],
     draw: (
@@ -33,7 +48,7 @@ const ICONS: { words: string[]; draw: ReactNode }[] = [
   },
   {
     words: ["روغن", "فیلتر", "oil", "filter", "lubric"],
-    draw: <path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11Z" />,
+    draw: DROP,
   },
   {
     words: ["زنجیر", "کلاچ", "گیربکس", "دنده", "استارتر", "chain", "clutch", "gear", "sprocket", "transmission"],
@@ -62,18 +77,12 @@ const ICONS: { words: string[]; draw: ReactNode }[] = [
     draw: <path d="M3.5 15.5a8.5 8.5 0 0 1 17 0v2h-9l-2-4H3.5ZM12 7.5c2.5 0 4.5 1.5 5.5 3.5" />,
   },
   {
-    words: ["بدنه", "قاب", "گلگیر", "زین", "باک", "آینه", "body", "fairing", "seat", "mirror", "tank"],
-    draw: (
-      <>
-        <path d="M4 15c1.5-4 4.5-6.5 9-6.5h3l4 6.5v2.5H4Z" />
-        <circle cx="8.5" cy="17.5" r="2" />
-        <circle cx="16" cy="17.5" r="2" />
-      </>
-    ),
+    words: ["قاب", "گلگیر", "زین", "باک", "آینه", "fairing", "seat", "mirror", "tank"],
+    draw: BODY,
   },
   {
-    words: ["جانبی", "اکسسوری", "تزئینی", "accessor"],
-    draw: <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7Z" />,
+    words: ["جانبی", "تزئینی"],
+    draw: STAR,
   },
 ];
 

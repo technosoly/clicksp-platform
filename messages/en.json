@@ -2661,11 +2661,9 @@
     },
     "rangeTitle": "What we sell",
     "range": {
-      "engine": "Engine and drivetrain parts",
-      "brakes": "Brake pads, discs and brake system parts",
-      "electrical": "Electrical parts, batteries and lighting",
-      "consumables": "Oil, filters, spark plugs and consumables",
-      "accessories": "Accessories and rider gear"
+      "consumables": "Motorcycle consumables",
+      "body": "Motorcycle body parts",
+      "accessories": "Accessories"
     },
     "ctaTitle": "Have a question?",
     "ctaText": "Get in touch and we'll help you find the right part for your bike.",

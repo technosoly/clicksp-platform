@@ -84,7 +84,11 @@ test("a Business Admin adds a banner, an article and a header link; visitors see
   const slide = visitor.getByTestId("home-slide").filter({ hasText: `TEST sale ${id}` });
   await expect(slide).toBeAttached();
   await expect(slide.getByRole("link")).toHaveAttribute("href", "/en/motorcycles");
-  if (testInfo.project.name === "desktop") await expect(visitor.getByTestId("header-menu-link").filter({ hasText: `TEST guides ${id}` })).toBeVisible();
+  // Owner header links live in the side menu; the desktop categories bar holds only the mega menu button.
+  if (testInfo.project.name === "desktop") {
+    await expect(visitor.getByTestId("mobile-menu-link").filter({ hasText: `TEST guides ${id}` })).toBeAttached();
+    await expect(visitor.getByTestId("header-menu-link")).toHaveCount(0);
+  }
 
   await visitor.getByTestId("footer-blog").click();
   await expect(visitor.getByTestId("blog-heading")).toBeVisible();
