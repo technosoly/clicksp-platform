@@ -58,7 +58,7 @@ export async function topCategories(client: DbClient, take?: number) {
   });
 }
 
-/** Active root categories with their active children, for the header mega menu (bounded). */
+/** Active root categories with their active children, for the phone categories sheet (bounded). */
 export async function menuCategories(client: DbClient) {
   return client.category.findMany({
     where: { parentId: null, isActive: true, deletedAt: null },

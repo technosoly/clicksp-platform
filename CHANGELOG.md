@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Removed (desktop mega menu)
+- The desktop categories bar under the header and its «دسته‌بندی محصولات» mega menu panel are gone, at the owner's request. On desktop the three main categories are reached from the large boxes on the home page (and the shop); phones keep the categories sheet in the bottom bar. The rest of the header (shop / about / contact, search, cart, account, language) is unchanged.
+
 ### Changed (three main product categories)
 - The catalogue restarts from three main categories: «لوازم مصرفی موتور سیکلت» (consumables), «لوازم بدنه موتور سیکلت» (body parts) and «اکسسوری ها» (accessories). They are data, created by the owner on the live site (not seeded); subcategories are added under them from the admin.
 - Desktop categories bar: the owner's header links beside the mega menu button are gone; the «دسته‌بندی محصولات» button is now one slim bar across the page width (orange gradient, hover shine and glow, press feedback, chevron turning while open). Owner header links still appear in the phone side menu.
