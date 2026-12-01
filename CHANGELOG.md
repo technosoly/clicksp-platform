@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Melipayamak SMS for customer sign-in)
+- `SMS_PROVIDER=melipayamak` sends customer sign-in codes with Melipayamak's REST API (`rest.payamak-panel.com`), written from Melipayamak's official REST samples. With `MELIPAYAMAK_BODY_ID` set it uses pattern send (`BaseServiceNumber`, the code is the pattern's `{0}`); without it, simple send from the dedicated line in `MELIPAYAMAK_FROM` with the site's own text. Username and password travel in the POST body only and are never logged; Melipayamak's error codes are written to the log with their meaning, and customers see the existing Persian "could not send the code" message. Send limits and code rules are unchanged.
+- `scripts/server/clicksp-set-melipayamak.sh`: sets the Melipayamak values on the server with hidden password input, sends one test code through Melipayamak first and changes nothing if it is refused, then writes `.env`, restarts the app and checks it (restoring the old `.env` if the app does not come back).
+
 ### Removed (SMS provider and web push)
 - The owner is moving to another SMS provider, so the previous provider is gone from the site: its SMS sign-in adapter and tests, its storefront web-push script, the web-push service worker file at the site root, its Content-Security-Policy exceptions, its environment variables (`.env.example`, Docker Compose) and its docs. The storefront CSP now allows only this origin (plus the Contact page's map frame).
 - SMS sending stays behind the generic `SmsSender` adapter (`src/modules/identity/sms/sms-adapter.ts`) with `none` and `console` only, ready for the new provider. Customer phone sign-in shows "not available yet" until one is added; admin sign-in (password and authenticator) is unchanged.

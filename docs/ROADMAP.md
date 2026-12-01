@@ -19,7 +19,7 @@ Each phase ends with a report (what was implemented, files, tests run and result
 ## Open decisions (owner)
 
 - Hosting provider and domain (Iranian VPS recommended). Pluggable; not needed until Phase 10.
-- SMS provider for customer OTP login: the owner is choosing a new provider; its adapter is written from that provider's official docs once credentials exist (`src/modules/identity/sms/sms-adapter.ts`). Phone sign-in stays off until then.
+- SMS provider for customer OTP login: Melipayamak is wired in (`src/modules/identity/sms/melipayamak.ts`); phone sign-in works once the owner sets the Melipayamak values on the server with `scripts/server/clicksp-set-melipayamak.sh`.
 - Payment gateway (Zarinpal, Zibal, ...) and merchant account. Real adapters only with real sandbox credentials.
 - Default storefront price unit. Seeded as the `store.display_currency_unit` setting = `toman`; storage is always Rial. Business Admin can change it.
 - Guest checkout: seeded off (`checkout.guest_checkout_enabled`).

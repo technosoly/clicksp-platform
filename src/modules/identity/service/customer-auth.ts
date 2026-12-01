@@ -41,10 +41,16 @@ export function smsSender(): SmsSender {
         provider: config.SMS_PROVIDER,
         nodeEnv: process.env.NODE_ENV,
         appEnv: config.APP_ENV,
+        melipayamak: {
+          username: config.MELIPAYAMAK_USERNAME,
+          password: config.MELIPAYAMAK_PASSWORD,
+          bodyId: config.MELIPAYAMAK_BODY_ID,
+          from: config.MELIPAYAMAK_FROM,
+        },
       });
     } catch (error) {
-      // e.g. SMS_PROVIDER=console on a production build: phone sign-in stays
-      // off and the store keeps running.
+      // e.g. SMS_PROVIDER=console on a production build, or melipayamak
+      // without its settings: phone sign-in stays off and the store keeps running.
       logger.error("SMS provider refused; phone sign-in is disabled", { error: String(error) });
       sender = disabledSmsSender;
     }

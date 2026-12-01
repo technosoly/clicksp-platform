@@ -60,6 +60,20 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv({ ...base, SMS_PROVIDER: "console" }).SMS_PROVIDER).toBe("console");
   });
 
+  it("accepts the Melipayamak provider with its settings", () => {
+    const env = parseServerEnv({
+      ...base,
+      SMS_PROVIDER: "melipayamak",
+      MELIPAYAMAK_USERNAME: "test-user",
+      MELIPAYAMAK_PASSWORD: "test-only",
+      MELIPAYAMAK_BODY_ID: "123456",
+      MELIPAYAMAK_FROM: "",
+    });
+    expect(env.SMS_PROVIDER).toBe("melipayamak");
+    expect(env.MELIPAYAMAK_BODY_ID).toBe("123456");
+    expect(env.MELIPAYAMAK_FROM).toBeUndefined();
+  });
+
   it("refuses the console SMS provider in production", () => {
     expect(() =>
       parseServerEnv({ ...base, APP_ENV: "production", AUTH_SECRET: SECRET, SMS_PROVIDER: "console" }),
