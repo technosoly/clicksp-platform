@@ -27,6 +27,7 @@ const TIMEOUT_MS = 8_000;
 
 export interface MelipayamakConfig {
   username: string;
+  /** The panel password, or the API key when the panel requires one (error -110). */
   password: string;
   /** Pattern (template) id from the panel; its text holds {0} for the code. */
   bodyId?: string;
@@ -39,6 +40,8 @@ export interface MelipayamakConfig {
 
 /** Error codes Melipayamak returns in Value (for the log; customers see a generic message). */
 export const MELIPAYAMAK_ERRORS: Record<string, string> = {
+  "-111": "this server's IP is not allowed for the API in the panel",
+  "-110": "the panel requires an API key instead of the password (set MELIPAYAMAK_PASSWORD to the API key)",
   "-10": "the variables contain a link",
   "-7": "sender line error, ask Melipayamak support",
   "-6": "Melipayamak internal error",

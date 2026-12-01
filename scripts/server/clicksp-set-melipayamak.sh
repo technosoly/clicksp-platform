@@ -122,6 +122,8 @@ urlencode() {
 
 explain() {
   case "$1" in
+    -111) say "this server's IP is not allowed for the API: add it in the panel's web service settings" ;;
+    -110) say "the panel requires an API key instead of the password: create one in the panel (web service / developers > API key) and enter it at the password prompt" ;;
     -10) say "the variables contain a link" ;;
     -7) say "sender line error; ask Melipayamak support" ;;
     -6) say "Melipayamak internal error; try again later" ;;
@@ -171,7 +173,7 @@ say "Melipayamak SMS setup for customer sign-in"
 read -r -p "Melipayamak panel username: " username
 username="$(printf '%s' "$username" | tr -d '[:space:]')"
 [[ "$username" =~ ^[A-Za-z0-9._@+-]{1,100}$ ]] || fail "the username is empty or has characters a Melipayamak username does not use. Nothing was changed."
-IFS= read -r -s -p "Melipayamak panel password (hidden), then Enter: " password
+IFS= read -r -s -p "Melipayamak API key from the panel (or the panel password if the panel allows it), hidden, then Enter: " password
 printf '\n'
 [[ -n "$password" ]] || fail "the password is empty. Nothing was changed."
 [[ "$password" != *"'"* && "$password" != *$'\n'* ]] || fail "the password contains a ' character, which the .env cannot hold safely. Change it in the panel. Nothing was changed."
