@@ -66,10 +66,16 @@ export const serverEnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   // Pluggable providers, chosen later by the owner. "none" keeps them disabled.
-  // No real SMS provider is wired in yet (see src/modules/identity/sms/sms-adapter.ts).
+  // SMS for customer sign-in (src/modules/identity/sms/sms-adapter.ts).
   // A name this build does not know (e.g. a retired provider still in a
   // server .env) turns phone sign-in off instead of stopping the whole site.
-  SMS_PROVIDER: z.enum(["none", "console"]).default("none").catch("none"),
+  SMS_PROVIDER: z.enum(["none", "console", "melipayamak"]).default("none").catch("none"),
+  // Melipayamak (SMS_PROVIDER=melipayamak): panel username and password, and
+  // either the approved pattern's bodyId (text holds {0}) or a dedicated line.
+  MELIPAYAMAK_USERNAME: z.string().optional(),
+  MELIPAYAMAK_PASSWORD: z.string().optional(),
+  MELIPAYAMAK_BODY_ID: z.string().optional(),
+  MELIPAYAMAK_FROM: z.string().optional(),
   // Gateway adapters this server may use, comma separated ("fake" only outside production).
   PAYMENT_PROVIDERS: z.string().default(""),
 });

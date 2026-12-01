@@ -3,15 +3,18 @@
  * - "none" (default): sending is refused, so phone sign-in shows a clear
  *   "not available yet" message;
  * - "console": development only, writes the message to the server log;
- *   refused when NODE_ENV or APP_ENV is production.
+ *   refused when NODE_ENV or APP_ENV is production;
+ * - "melipayamak": Melipayamak REST, pattern send (MELIPAYAMAK_BODY_ID) or
+ *   simple send from a dedicated line (MELIPAYAMAK_FROM); see melipayamak.ts.
  *
- * No real provider is wired in yet. To add one: write an adapter in this
- * folder that returns an SmsSender (from the provider's official docs, with
- * the owner's own credentials), add its name to SMS_PROVIDER in
- * src/lib/env/schema.ts and a case to createSmsSender below, with tests.
+ * To add another provider: write an adapter in this folder that returns an
+ * SmsSender (from the provider's official docs, with the owner's own
+ * credentials), add its name to SMS_PROVIDER in src/lib/env/schema.ts and a
+ * case to createSmsSender below, with tests.
  */
 import { logger } from "@/lib/logger";
 import { maskPhone } from "../domain/phone";
+import { createMelipayamakSmsSender } from "./melipayamak";
 
 export interface SmsMessage {
   /** E.164 phone number. */
@@ -73,13 +76,27 @@ export function createConsoleSmsSender(environment: { nodeEnv: string | undefine
 }
 
 export function createSmsSender(config: {
-  provider: "none" | "console";
+  provider: "none" | "console" | "melipayamak";
   nodeEnv: string | undefined;
   appEnv: string;
+  melipayamak?: {
+    username: string | undefined;
+    password: string | undefined;
+    bodyId: string | undefined;
+    from: string | undefined;
+  };
 }): SmsSender {
   switch (config.provider) {
     case "console":
       return createConsoleSmsSender({ nodeEnv: config.nodeEnv, appEnv: config.appEnv });
+    case "melipayamak":
+      // Throws (names the variable, never its value) when a setting is missing.
+      return createMelipayamakSmsSender({
+        username: config.melipayamak?.username ?? "",
+        password: config.melipayamak?.password ?? "",
+        bodyId: config.melipayamak?.bodyId,
+        from: config.melipayamak?.from,
+      });
     case "none":
       return disabledSmsSender;
   }
