@@ -17,20 +17,10 @@
  * (docs/DEPLOYMENT.md). It cannot be limited to the Contact page: a link from
  * another page navigates on the client, and the browser keeps enforcing the
  * policy of the page that was first loaded, so the map stayed blank until a
- * refresh. Nothing else may be framed. And, when
- * web push is on (src/lib/web-push/kavenegar.ts), Kavenegar's SDK on
- * storefront pages: scripts, styles and images from cdn.kavenegar.com and
- * requests to Kavenegar's own hosts. Strict pages never load it.
+ * refresh. Nothing else may be framed.
  */
 
 export type CspKind = "strict" | "static";
-
-/**
- * Request header the proxy sets on every page request (always overwritten,
- * never taken from the browser) so the root layout knows which policy the
- * page gets: it adds the web-push loader on "static" pages only.
- */
-export const CSP_KIND_HEADER = "x-clicksp-csp";
 
 /** Admin, the page builder preview, customer sign-in, account, cart and checkout pages: rendered per request, nonce policy. */
 export function needsStrictCsp(pathname: string): boolean {
@@ -46,34 +36,28 @@ export function createNonce(): string {
   return btoa(binary);
 }
 
-/** Kavenegar web push SDK (storefront pages only). */
-const KAVENEGAR_CDN = "https://cdn.kavenegar.com";
-const KAVENEGAR_HOSTS = "https://*.kavenegar.com";
-
 /** The only frames any page may load: our own and Google's map embed (Contact page). */
 export const MAP_FRAME_SRC = "frame-src 'self' https://www.google.com/maps/embed";
 
-export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean; webPush?: boolean }): string {
+export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean }): string {
   const devEval = options.dev ? " 'unsafe-eval'" : "";
-  const push = kind === "static" && options.webPush === true;
-  const pushCdn = push ? ` ${KAVENEGAR_CDN}` : "";
   const script =
     kind === "strict"
       ? `'self' 'nonce-${options.nonce ?? ""}' 'strict-dynamic'${devEval}`
-      : `'self' 'unsafe-inline'${pushCdn}${devEval}`;
+      : `'self' 'unsafe-inline'${devEval}`;
   // Inline style attributes (e.g. next/image) are allowed; style elements need the nonce on strict pages.
-  const style = kind === "strict" ? `'self' 'nonce-${options.nonce ?? ""}'` : `'self' 'unsafe-inline'${pushCdn}`;
+  const style = kind === "strict" ? `'self' 'nonce-${options.nonce ?? ""}'` : "'self' 'unsafe-inline'";
   const directives = [
     "default-src 'self'",
     `script-src ${script}`,
     `style-src ${style}`,
     "style-src-attr 'unsafe-inline'",
-    `img-src 'self' blob: data:${pushCdn}`,
+    "img-src 'self' blob: data:",
     "font-src 'self'",
     // Google's map embed on the Contact page. On every page, because client-side navigation keeps the first page's policy.
     MAP_FRAME_SRC,
     // Dev only: hot reload talks to the dev server over a WebSocket.
-    `connect-src 'self'${push ? ` ${KAVENEGAR_HOSTS}` : ""}${options.dev ? " ws: wss:" : ""}`,
+    `connect-src 'self'${options.dev ? " ws: wss:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

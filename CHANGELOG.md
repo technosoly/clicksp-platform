@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Removed (SMS provider and web push)
+- The owner is moving to another SMS provider, so the previous provider is gone from the site: its SMS sign-in adapter and tests, its storefront web-push script, the web-push service worker file at the site root, its Content-Security-Policy exceptions, its environment variables (`.env.example`, Docker Compose) and its docs. The storefront CSP now allows only this origin (plus the Contact page's map frame).
+- SMS sending stays behind the generic `SmsSender` adapter (`src/modules/identity/sms/sms-adapter.ts`) with `none` and `console` only, ready for the new provider. Customer phone sign-in shows "not available yet" until one is added; admin sign-in (password and authenticator) is unchanged.
+- An `SMS_PROVIDER` value this build does not know (for example a retired provider left in a server `.env`) now turns phone sign-in off instead of stopping the site.
+
 ### Changed (desktop top bar sizes)
 - The header search box is now the same height as the other top bar items; «فروشگاه», «درباره ما», «تماس با ما», the cart and the account icon are smaller boxes, and the language buttons are about half their previous size.
 
@@ -79,15 +84,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `rialToApiInteger` in `src/lib/money` for provider APIs that take a JSON integer amount.
 - Tests: `src/modules/payments/tests/zarinpal.test.ts` (request body, sandbox hosts, callback parsing, verify codes, unreachable and malformed answers), `tests/integration/payments-zarinpal.test.ts` (paid once for the order's own amount, replayed return, cancel, refused verify, Zarinpal down at start and at verify, wrong authority, Business Admin and Store Staff can't switch it on).
 
-### Added (Kavenegar web push on the storefront)
-- Storefront pages load Kavenegar's web-push SDK (`https://cdn.kavenegar.com/sdk/page.js?appId=…`, the owner's app id) as a `defer`, `charset="utf-8"` script in `<head>`. A few inline lines add the tag after the page's `load` event instead of writing it into the HTML, because a plain `defer` tag holds back DOMContentLoaded, which Next.js waits for to finish hydrating: with the CDN slow or filtered, the page would stay half working until the connection timed out. Now a missing CDN only means no push prompt.
-- Admin, page-builder preview, sign-in, account, cart and checkout pages never load it (the proxy marks each request with the policy it gets and the root layout checks that mark).
-- The storefront Content-Security-Policy allows `https://cdn.kavenegar.com` for scripts, styles and images and `https://*.kavenegar.com` for requests, only while web push is on; the strict policy is unchanged.
-- Switch: `KAVENEGAR_WEBPUSH_APP_ID` (unset = the owner's id, empty or `off` = off; anything but a UUID is refused). Tests: `src/lib/web-push/tests/kavenegar.test.ts`, `src/lib/security/tests/csp.test.ts`, `e2e/web-push.spec.ts`.
-
-### Added (Kavenegar web-push service worker file)
-- `public/kvn-push-sw.js` is served at `/kvn-push-sw.js` (the file Kavenegar's panel asks for to set up web push). It only imports `https://cdn.kavenegar.com/sdk/sw.js`; no page registers it, so it runs only if web push is set up later. The locale proxy skips it (files with an extension are not matched), tested in `src/lib/security/tests/public-root-files.test.ts`.
-
 ### Added (website: site appearance settings)
 - **Site appearance** (Admin > Website > Site appearance, `/admin/settings`, `settings.store`): the owner edits the site name and tagline (Persian and English), a one-line announcement bar above every page (text, optional store path or https link, orange / black / light), a short footer note, links to Instagram, Telegram, WhatsApp, Eitaa, Bale, Rubika, Aparat and YouTube, and the home page's search-engine title and description. Saved as the `store.site` store setting (not seeded). Every field is optional: an empty field keeps the built-in wording from the translation messages, which the form shows as the field's placeholder. Each save is audited (`settings.store.site_updated`).
 - Social links are accepted only over https on each network's own hosts; the announcement link follows the menu and banner link rules. Text is plain (control and bidi characters removed) and rendered as text.
@@ -113,10 +109,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - **The home page header slider always shows.** Before, it rendered nothing while no banner was live (a new store has none), so the home page had no slider. Now three built-in slides in the brand colours (parts search, choose your motorcycle, articles) show until the first banner from `/admin/banners` goes live; they need no picture download, and their text is in the translation messages.
 - **Slider redesign** in the style of large retail banner carousels: arrows on tablets and desktops (they wrap around from the last slide to the first), swipe on phones, dots whose active one fills while the slide shows, and a pause/play button. Autoplay stops while the visitor points at, focuses or touches the slider and never runs with reduced motion. Every slide keeps the same box (4:3 on phones, 21:9 on tablets, 3:1 on desktops), so nothing shifts while pictures load; RTL and LTR both scroll the right way.
 - Tests: unit (built-in slides: complete Persian and English text, store links only), E2E (slider visible on phones and desktops in both languages, arrows, wrap-around, dots, pause).
-
-### Added (SMS)
-- **Kavenegar SMS for customer sign-in codes**: `SMS_PROVIDER=kavenegar` sends the code with Kavenegar's Verify Lookup API and an approved template (`KAVENEGAR_API_KEY`, `KAVENEGAR_OTP_TEMPLATE`, server environment only, passed through Docker Compose). The key never appears in logs or errors; requests time out after 8 seconds without retrying and never follow redirects; a missing key or template leaves phone sign-in off instead of stopping the store. Setup steps in `docs/DEPLOYMENT.md`.
-- Tests: unit (request format, number conversion, success and error answers, timeout, refused numbers and codes, no key in errors, configuration checks, environment parsing).
 
 ### Fixed (deployment)
 - The image build no longer pulls the `docker/dockerfile` frontend from Docker Hub (the `# syntax=` line is removed; BuildKit's built-in frontend handles the secret mounts), so it works where Docker Hub is blocked.

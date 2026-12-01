@@ -41,11 +41,10 @@ export function smsSender(): SmsSender {
         provider: config.SMS_PROVIDER,
         nodeEnv: process.env.NODE_ENV,
         appEnv: config.APP_ENV,
-        kavenegar: { apiKey: config.KAVENEGAR_API_KEY, otpTemplate: config.KAVENEGAR_OTP_TEMPLATE },
       });
     } catch (error) {
-      // e.g. SMS_PROVIDER=console on a production build, or kavenegar without
-      // its key or template: phone sign-in stays off and the store keeps running.
+      // e.g. SMS_PROVIDER=console on a production build: phone sign-in stays
+      // off and the store keeps running.
       logger.error("SMS provider refused; phone sign-in is disabled", { error: String(error) });
       sender = disabledSmsSender;
     }

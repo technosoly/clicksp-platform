@@ -66,14 +66,10 @@ export const serverEnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
 
   // Pluggable providers, chosen later by the owner. "none" keeps them disabled.
-  SMS_PROVIDER: z.enum(["none", "console", "kavenegar"]).default("none"),
-  // Kavenegar (SMS_PROVIDER=kavenegar): API key from the panel, and the name
-  // of the approved Verify template whose text contains %token.
-  KAVENEGAR_API_KEY: z.string().optional(),
-  KAVENEGAR_OTP_TEMPLATE: z.string().optional(),
-  // Kavenegar web push on storefront pages (src/lib/web-push/kavenegar.ts):
-  // unset = the owner's app id, empty or "off" = off. A public id, not a secret.
-  KAVENEGAR_WEBPUSH_APP_ID: z.string().optional(),
+  // No real SMS provider is wired in yet (see src/modules/identity/sms/sms-adapter.ts).
+  // A name this build does not know (e.g. a retired provider still in a
+  // server .env) turns phone sign-in off instead of stopping the whole site.
+  SMS_PROVIDER: z.enum(["none", "console"]).default("none").catch("none"),
   // Gateway adapters this server may use, comma separated ("fake" only outside production).
   PAYMENT_PROVIDERS: z.string().default(""),
 });
