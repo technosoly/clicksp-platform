@@ -10,8 +10,7 @@ import { shopMenu } from "@/modules/content/service/menus";
 import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
 import { MegaMenu } from "./mega-menu";
-import { CategoryIcon } from "./category-icon";
-import { isCategoryLink, MenuLink, notFixedPage } from "./menu-link";
+import { notFixedPage } from "./menu-link";
 import { MobileCategories } from "./mobile-categories";
 import { MobileMenu } from "./mobile-menu";
 import { SearchToggle } from "./search-toggle";
@@ -22,9 +21,6 @@ const topItem =
   "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-brand-charcoal/15 bg-card px-2.5 text-[13px] font-medium shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange/10 hover:text-brand-orange-strong hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
 /** A language button: the same box at about half the size. */
 const langItem = cn(topItem, "h-7 gap-1 rounded-md px-1.5 text-[11px] [&_svg]:size-3");
-/** One link of the categories bar: a separate outlined box on the dark bar, filled orange on hover. */
-const barItem =
-  "inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-sm font-medium transition duration-200 hover:-translate-y-0.5 hover:border-brand-orange hover:bg-brand-orange-strong hover:text-white hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.97]";
 
 const icon = (d: React.ReactNode) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -34,14 +30,15 @@ const icon = (d: React.ReactNode) => (
 const SHOP_ICON = icon(<><path d="M4 9h16l-1.2 10.2a1.5 1.5 0 0 1-1.5 1.3H6.7a1.5 1.5 0 0 1-1.5-1.3Z" /><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></>);
 const ABOUT_ICON = icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.5v.01" /></>);
 const CONTACT_ICON = icon(<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4Z" />);
-const LINK_ICON = icon(<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />);
 
 /**
  * Store header, in reading order (right to left in Persian, mirrored in
  * English): logo and name, search, Shop / About / Contact, cart, and the
- * language switcher at the far end. Below it, the categories bar: the product
- * categories mega menu and any other links the owner added to the header menu
- * (links to Shop / About / Contact are left out, as the top bar has them).
+ * language switcher at the far end. Below it, the categories bar: one slim
+ * full-width "product categories" button that opens the mega menu with the
+ * main categories. Other links the owner adds to the header menu appear in
+ * the phone side menu (Shop / About / Contact are left out, as the top bar
+ * has them).
  *
  * Phones (below lg) get an app-style header instead: the menu button at the
  * reading start opens a side menu (Shop / About / Contact), then the logo, a
@@ -139,8 +136,8 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
         </div>
       </div>
       <div className="hidden border-t bg-secondary text-secondary-foreground lg:block">
-        {/* Scrolls sideways on phones instead of widening the page; the panel opens under the whole header. */}
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
+        {/* One slim bar across the page width; the panel opens under the whole header. */}
+        <div className="mx-auto flex max-w-6xl items-center px-4 py-1">
           <MegaMenu
             categories={categories}
             label={nav("categories")}
@@ -148,20 +145,6 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
             soon={nav("subcategoriesSoon")}
             allLabels={Object.fromEntries(categories.map((c) => [c.id, nav("allIn", { name: c.name })]))}
           />
-          {links.length > 0 ? (
-            <nav aria-label={nav("more")} className="border-s border-white/15 ps-2">
-              <ul className="flex items-center gap-2">
-                {links.map((l, i) => (
-                  <li key={i} className="shrink-0">
-                    <MenuLink link={l} className={barItem} testId="header-menu-link">
-                      {isCategoryLink(l) ? <CategoryIcon name={l.label} slug={l.href.kind === "internal" ? l.href.path : ""} className="size-4.5 shrink-0" /> : LINK_ICON}
-                      {l.label}
-                    </MenuLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
         </div>
       </div>
     </header>

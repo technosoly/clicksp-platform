@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (three main product categories)
+- The catalogue restarts from three main categories: «لوازم مصرفی موتور سیکلت» (consumables), «لوازم بدنه موتور سیکلت» (body parts) and «اکسسوری ها» (accessories). They are data, created by the owner on the live site (not seeded); subcategories are added under them from the admin.
+- Desktop categories bar: the owner's header links beside the mega menu button are gone; the «دسته‌بندی محصولات» button is now one slim bar across the page width (orange gradient, hover shine and glow, press feedback, chevron turning while open). Owner header links still appear in the phone side menu.
+- Category icons: the three main categories get the drop, body and star icons (their names also contain «موتور», which used to pick the engine icon).
+- About page: «چه چیزهایی عرضه می‌کنیم» lists the three main categories.
+
 ### Changed (Melipayamak API key)
 - The Melipayamak setup script asks for the panel's API key at the password prompt and explains errors `-110` (the panel requires an API key instead of the password) and `-111` (server IP not allowed); the adapter logs the same meanings.
 
