@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Melipayamak API key)
+- The Melipayamak setup script asks for the panel's API key at the password prompt and explains errors `-110` (the panel requires an API key instead of the password) and `-111` (server IP not allowed); the adapter logs the same meanings.
+
 ### Added (Melipayamak SMS for customer sign-in)
 - `SMS_PROVIDER=melipayamak` sends customer sign-in codes with Melipayamak's REST API (`rest.payamak-panel.com`), written from Melipayamak's official REST samples. With `MELIPAYAMAK_BODY_ID` set it uses pattern send (`BaseServiceNumber`, the code is the pattern's `{0}`); without it, simple send from the dedicated line in `MELIPAYAMAK_FROM` with the site's own text. Username and password travel in the POST body only and are never logged; Melipayamak's error codes are written to the log with their meaning, and customers see the existing Persian "could not send the code" message. Send limits and code rules are unchanged.
 - `scripts/server/clicksp-set-melipayamak.sh`: sets the Melipayamak values on the server with hidden password input, sends one test code through Melipayamak first and changes nothing if it is refused, then writes `.env`, restarts the app and checks it (restoring the old `.env` if the app does not come back).
