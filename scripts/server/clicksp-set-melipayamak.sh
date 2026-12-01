@@ -8,7 +8,8 @@
 #   ... clicksp-set-melipayamak.sh --status   # show the current settings (password hidden)
 #   ... clicksp-set-melipayamak.sh --off      # turn phone sign-in off (SMS_PROVIDER=none)
 # CLICKSP_DIR (default /opt/clicksp), ENV_FILE (default $CLICKSP_DIR/.env) and
-# RESTART_CMD (default: docker compose --profile app up -d app) can be overridden.
+# RESTART_CMD (default: docker compose --profile app up -d app) can be overridden
+# by the operator (trusted input: it runs as root).
 #
 # What it does:
 # 1. Asks for the Melipayamak panel username, password (hidden input), the
@@ -72,11 +73,22 @@ env_write() {
   mv -f "$tmp" "$ENV_FILE"
 }
 
+# A root-only copy of the .env; only the newest three copies are kept,
+# since each one holds the previous secrets.
 backup_env() {
-  local backup
+  local backup old
   backup="$ENV_FILE.bak-melipayamak-$(date -u +%Y%m%dT%H%M%SZ)"
   install -m 600 "$ENV_FILE" "$backup"
+  while IFS= read -r old; do rm -f -- "$old"; done < <(ls -1t "$ENV_FILE".bak-melipayamak-* 2>/dev/null | tail -n +4)
   printf '%s' "$backup"
+}
+
+# Puts the backup back, keeping the .env's owner.
+restore_env() {
+  local owner
+  owner="$(stat -c '%u:%g' "$ENV_FILE")"
+  install -m 600 "$1" "$ENV_FILE"
+  chown "$owner" "$ENV_FILE" 2>/dev/null || true
 }
 
 health_check() {
@@ -146,7 +158,7 @@ case "${1:-}" in
     declare -A NEW_VALUES=([SMS_PROVIDER]="none")
     env_write
     if restart_app; then say "DONE: phone sign-in is off. Backup: $backup"; exit 0; fi
-    install -m 600 "$backup" "$ENV_FILE"; restart_app || true
+    restore_env "$backup"; restart_app || true
     fail "the app did not come back; the previous .env was restored"
     ;;
   "") ;;
@@ -158,8 +170,8 @@ esac
 say "Melipayamak SMS setup for customer sign-in"
 read -r -p "Melipayamak panel username: " username
 username="$(printf '%s' "$username" | tr -d '[:space:]')"
-[[ -n "$username" ]] || fail "the username is empty. Nothing was changed."
-read -r -s -p "Melipayamak panel password (hidden), then Enter: " password
+[[ "$username" =~ ^[A-Za-z0-9._@+-]{1,100}$ ]] || fail "the username is empty or has characters a Melipayamak username does not use. Nothing was changed."
+IFS= read -r -s -p "Melipayamak panel password (hidden), then Enter: " password
 printf '\n'
 [[ -n "$password" ]] || fail "the password is empty. Nothing was changed."
 [[ "$password" != *"'"* && "$password" != *$'\n'* ]] || fail "the password contains a ' character, which the .env cannot hold safely. Change it in the panel. Nothing was changed."
@@ -223,7 +235,7 @@ if restart_app; then
   say "Check: open the site's /fa/login, enter your number and sign in with the code you receive."
   say "Backup of the previous settings: $backup"
 else
-  install -m 600 "$backup" "$ENV_FILE"
+  restore_env "$backup"
   restart_app || true
   fail "the app did not come back healthy; the previous .env was restored."
 fi
