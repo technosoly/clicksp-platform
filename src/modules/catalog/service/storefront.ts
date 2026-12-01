@@ -120,7 +120,7 @@ export interface MenuCategory {
   children: { id: string; name: string; slug: string }[];
 }
 
-/** Root categories and their children for the header mega menu; [] when the owner has added none. */
+/** Root categories and their children for the phone categories sheet; [] when the owner has added none. */
 export async function shopMenuCategories(locale: ShopLocale): Promise<MenuCategory[]> {
   const rows = await menuCategories(db());
   const named = (c: { id: string; translations: { locale: string; name: string; slug: string }[] }) => {

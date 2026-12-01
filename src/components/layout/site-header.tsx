@@ -9,7 +9,6 @@ import { shopMenuCategories } from "@/modules/catalog/service/storefront";
 import { shopMenu } from "@/modules/content/service/menus";
 import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
-import { MegaMenu } from "./mega-menu";
 import { notFixedPage } from "./menu-link";
 import { MobileCategories } from "./mobile-categories";
 import { MobileMenu } from "./mobile-menu";
@@ -34,11 +33,10 @@ const CONTACT_ICON = icon(<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l
 /**
  * Store header, in reading order (right to left in Persian, mirrored in
  * English): logo and name, search, Shop / About / Contact, cart, and the
- * language switcher at the far end. Below it, the categories bar: one slim
- * full-width "product categories" button that opens the mega menu with the
- * main categories. Other links the owner adds to the header menu appear in
- * the phone side menu (Shop / About / Contact are left out, as the top bar
- * has them).
+ * language switcher at the far end. There is no categories bar on desktop:
+ * the main categories are reached from the boxes on the home page and the
+ * shop. Other links the owner adds to the header menu appear in the phone
+ * side menu (Shop / About / Contact are left out, as the top bar has them).
  *
  * Phones (below lg) get an app-style header instead: the menu button at the
  * reading start opens a side menu (Shop / About / Contact), then the logo, a
@@ -51,7 +49,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
     shopMenuCategories(locale),
     getTranslations("Header"),
   ]);
-  // Shop / About / Contact live in the top bar only, never again in the categories bar.
+  // Shop / About / Contact live in the top bar only, never again in the side menu.
   const links = allLinks.filter(notFixedPage);
   const pages = (className: string, testPrefix: string) => (
     <>
@@ -133,18 +131,6 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           </div>
           <span aria-hidden="true" className="h-7 w-px bg-brand-charcoal/15" />
           <LanguageSwitcher boxed itemClassName={langItem} />
-        </div>
-      </div>
-      <div className="hidden border-t bg-secondary text-secondary-foreground lg:block">
-        {/* One slim bar across the page width; the panel opens under the whole header. */}
-        <div className="mx-auto flex max-w-6xl items-center px-4 py-1">
-          <MegaMenu
-            categories={categories}
-            label={nav("categories")}
-            empty={nav("categoriesEmpty")}
-            soon={nav("subcategoriesSoon")}
-            allLabels={Object.fromEntries(categories.map((c) => [c.id, nav("allIn", { name: c.name })]))}
-          />
         </div>
       </div>
     </header>
