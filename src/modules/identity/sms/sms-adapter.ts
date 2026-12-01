@@ -3,13 +3,15 @@
  * - "none" (default): sending is refused, so phone sign-in shows a clear
  *   "not available yet" message;
  * - "console": development only, writes the message to the server log;
- *   refused when NODE_ENV or APP_ENV is production;
- * - "kavenegar": Kavenegar Verify Lookup with an approved template
- *   (KAVENEGAR_API_KEY, KAVENEGAR_OTP_TEMPLATE; see kavenegar.ts).
+ *   refused when NODE_ENV or APP_ENV is production.
+ *
+ * No real provider is wired in yet. To add one: write an adapter in this
+ * folder that returns an SmsSender (from the provider's official docs, with
+ * the owner's own credentials), add its name to SMS_PROVIDER in
+ * src/lib/env/schema.ts and a case to createSmsSender below, with tests.
  */
 import { logger } from "@/lib/logger";
 import { maskPhone } from "../domain/phone";
-import { createKavenegarSmsSender } from "./kavenegar";
 
 export interface SmsMessage {
   /** E.164 phone number. */
@@ -71,20 +73,13 @@ export function createConsoleSmsSender(environment: { nodeEnv: string | undefine
 }
 
 export function createSmsSender(config: {
-  provider: "none" | "console" | "kavenegar";
+  provider: "none" | "console";
   nodeEnv: string | undefined;
   appEnv: string;
-  kavenegar?: { apiKey: string | undefined; otpTemplate: string | undefined };
 }): SmsSender {
   switch (config.provider) {
     case "console":
       return createConsoleSmsSender({ nodeEnv: config.nodeEnv, appEnv: config.appEnv });
-    case "kavenegar":
-      // Throws (names the variable, never its value) when either is missing.
-      return createKavenegarSmsSender({
-        apiKey: config.kavenegar?.apiKey ?? "",
-        otpTemplate: config.kavenegar?.otpTemplate ?? "",
-      });
     case "none":
       return disabledSmsSender;
   }

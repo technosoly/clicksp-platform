@@ -24,21 +24,10 @@ describe("Content-Security-Policy", () => {
   });
 
   it("every page may frame Google's map embed and nothing else, so the Contact map loads after client-side navigation", () => {
-    for (const csp of [buildCsp("static", { dev: false }), buildCsp("static", { dev: false, webPush: true }), buildCsp("strict", { nonce: "n", dev: false })]) {
+    for (const csp of [buildCsp("static", { dev: false }), buildCsp("strict", { nonce: "n", dev: false })]) {
       expect(csp).toContain("frame-src 'self' https://www.google.com/maps/embed;");
       expect(csp.match(/frame-src/g)).toHaveLength(1);
     }
-  });
-
-  it("web push adds Kavenegar's CDN to the storefront policy only", () => {
-    const csp = buildCsp("static", { dev: false, webPush: true });
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://cdn.kavenegar.com");
-    expect(csp).toContain("style-src 'self' 'unsafe-inline' https://cdn.kavenegar.com");
-    expect(csp).toContain("img-src 'self' blob: data: https://cdn.kavenegar.com");
-    expect(csp).toContain("connect-src 'self' https://*.kavenegar.com");
-    expect(csp).toContain("frame-ancestors 'none'");
-    const strict = buildCsp("strict", { nonce: "n", dev: false, webPush: true });
-    expect(strict).not.toContain("kavenegar");
   });
 
   it("development allows eval and the hot-reload socket", () => {
