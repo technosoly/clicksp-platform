@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added (Video to Website skill)
-- Vendored the third-party `video-to-website` Claude skill (owner-supplied zip v1.0.1, a single `SKILL.md`, no license file) into `.claude/skills/video-to-website/` after review. It is manual-only (`disable-model-invocation: true`). Its README records the zip hash, the review and where it conflicts with Clicksp rules (CDN scripts, GSAP/Lenis dependencies, vanilla HTML stack, frame-sequence weight on mobile, LTR CSS, hardcoded text). No change to the site itself.
+- Vendored the third-party `video-to-website` Claude skill (owner-supplied zip v1.0.1, a single `SKILL.md`, no license file) into `.claude/skills/video-to-website/` after review. Its front matter was adjusted so Claude can load it when asked (the original manual-only flag hid it from the Claude app and cloud sessions). Its README records the zip hash, the review and where it conflicts with Clicksp rules (CDN scripts, GSAP/Lenis dependencies, vanilla HTML stack, frame-sequence weight on mobile, LTR CSS, hardcoded text). No change to the site itself.
 
 ### Added (UI/UX Pro Max skill)
 - Vendored the third-party `ui-ux-pro-max` Claude skill (MIT, upstream commit `1edeab8`) into `.claude/skills/ui-ux-pro-max/` after a file-by-file review. Only `SKILL.md`, reference docs, CSV data and the stdlib-only offline search scripts are included; the npm installer, other upstream skills, validators, tests and settings files are left out. Its README lists the review, the exclusions and where it conflicts with Clicksp rules (brand colours, no Google Fonts, RTL, motion budget). No change to the site itself.
