@@ -19,15 +19,14 @@
     "scrollHero": {
       "label": "Welcome",
       "eyebrow": "Clicksp Spare Parts",
-      "title": "Every part your motorcycle needs",
-      "body": "From body panels and lights to engine parts and shocks: find the right part for your motorcycle in a few clicks.",
-      "cta": "Shop parts",
-      "eyebrowParts": "Part by part",
-      "titleParts": "Parts that fit your motorcycle",
-      "bodyParts": "Choose your motorcycle model to see the parts that fit it.",
-      "ctaParts": "Choose your motorcycle",
+      "title": "Motorcycle parts, from A to Z",
+      "body": "From body panels to consumables and accessories: find the right part for your motorcycle in a few simple clicks.",
+      "cta": "Go to the shop",
+      "eyebrowParts": "Top quality",
+      "titleParts": "Enjoy the ride with original parts",
+      "bodyParts": "We are proud to always bring you original products of the best quality.",
+      "ctaParts": "Go to the shop",
       "scroll": "Scroll to see the parts",
-      "marquee": "CLICKSP SPARE PARTS",
       "imageAlt": "Three scooters coming apart piece by piece to show their parts"
     },
     "slider": {

@@ -185,8 +185,8 @@
   --scroll-hero-p: 0;
   --scroll-hero-dir: 1; /* motion toward the inline end; flipped in RTL */
   position: relative;
-  height: 210svh;
-  background: linear-gradient(to bottom, #d8dfe3, #e5e9ea);
+  height: 170svh;
+  background: #d7dee1; /* the video's own background grey, so its edges need almost no fade */
   color: var(--brand-charcoal);
 }
 .scroll-hero:dir(rtl) {
@@ -199,23 +199,30 @@
   overflow: hidden;
   display: grid;
   grid-template-areas: "copy" "media";
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.5rem;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 1.5rem;
   /* Room for the phone bottom bar (fixed, about 4rem) under the stage. */
   padding-block: 1.25rem calc(4.5rem + env(safe-area-inset-bottom));
   padding-inline: 1.25rem;
 }
 @media (min-width: 1024px) {
   .scroll-hero {
-    height: 240vh;
+    height: 180vh;
   }
   .scroll-hero-stage {
+    /* Shorter than the screen and pinned in its middle: on the first screen
+       it sits right under the header, so it pins as soon as scrolling starts. */
+    --scroll-hero-h: min(calc(100svh - 8rem), 48rem);
+    height: var(--scroll-hero-h);
+    top: calc((100svh - var(--scroll-hero-h)) / 2);
     grid-template-areas: "copy media";
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
     align-items: center;
     gap: 2rem;
-    padding-block: 2rem 3rem;
+    padding-block: 1.5rem;
     padding-inline: max(2rem, calc((100vw - 90rem) / 2));
   }
 }
@@ -227,18 +234,17 @@
   align-self: center;
   width: 100%;
   max-height: 100%;
-  aspect-ratio: 720 / 644; /* the phone frames (centre crop) */
+  aspect-ratio: 1440 / 806; /* the whole picture, phones and desktop */
   margin-inline: -1.25rem; /* edge to edge on phones */
   width: calc(100% + 2.5rem);
-  /* Soft edges, so the video's grey blends into the section background. */
+  /* A very thin soft edge; the section background is the video's own grey. */
   mask-image:
-    linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
-    linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+    linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
+    linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent);
   mask-composite: intersect;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .scroll-hero-media {
-    aspect-ratio: 1440 / 806; /* the desktop frames */
     margin-inline: 0;
     width: 100%;
   }
@@ -353,21 +359,6 @@
   }
 }
 
-/* Oversized brand words drifting along the bottom as the visitor scrolls. */
-.scroll-hero-marquee {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0.5rem;
-  pointer-events: none;
-  white-space: nowrap;
-  font-size: clamp(3rem, 12vw, 11rem);
-  font-weight: 900;
-  line-height: 1;
-  color: rgb(23 25 28 / 0.05);
-  transform: translateX(calc(var(--scroll-hero-dir) * var(--scroll-hero-p) * -25%));
-  will-change: transform;
-}
-
 .scroll-hero-hint {
   position: absolute;
   inset-inline: 0;
@@ -403,7 +394,7 @@
   top: 0;
   height: min(100svh, 44rem);
 }
-.scroll-hero[data-static] :is(.scroll-hero-canvas, .scroll-hero-hint, .scroll-hero-marquee, [data-step="b"]) {
+.scroll-hero[data-static] :is(.scroll-hero-canvas, .scroll-hero-hint, [data-step="b"]) {
   display: none;
 }
 .scroll-hero[data-static] .scroll-hero-poster {
@@ -418,7 +409,7 @@
     top: 0;
     height: min(100svh, 44rem);
   }
-  .scroll-hero :is(.scroll-hero-canvas, .scroll-hero-hint, .scroll-hero-marquee, [data-step="b"]) {
+  .scroll-hero :is(.scroll-hero-canvas, .scroll-hero-hint, [data-step="b"]) {
     display: none;
   }
   .scroll-hero-poster {

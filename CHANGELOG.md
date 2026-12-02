@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home scroll hero)
+- Phones now see the whole picture with all three scooters (new 960 px frames, ≈ 1.8 MB) instead of a centre crop.
+- The soft fade around the video is down to a thin 2–3% edge; the section background is the video's own grey.
+- Desktop: the hero is shorter than the screen and pins in place right away, and the video moves from the first scroll (progress counts from the top of the page). Total scroll length is shorter (180vh desktop, 170svh phones).
+- New copy from the owner: «صفر تا صد قطعات موتورسیکلت» and «لذت موتورسواری با قطعات اوریجینال»; both buttons read «ورود به فروشگاه» and open the shop.
+- The faint drifting «کلیک لوازم یدکی» background words are removed.
+
 ### Added (home scroll hero)
 - The home page opens with a scroll-driven video: the owner's clip of three scooters coming apart plays as the visitor scrolls, with two text steps (shop parts, choose your motorcycle). Built from the `video-to-website` recipe but without GSAP, Lenis or any CDN: a canvas, native scroll and CSS. 64 desktop frames (≈ 4.4 MB) and 43 phone frames (≈ 1.5 MB), WebP, loaded only after the page has loaded; first paint is one ≈ 35–70 KB picture. Reduced motion and Save-Data get a static picture and no frame downloads. The page-builder slider and sections stay below it. See `docs/SCROLL-HERO.md`.
 
