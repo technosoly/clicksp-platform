@@ -145,3 +145,4 @@ At the end of every phase, report:
 | ecommerce-seo | metadata, sitemaps, hreflang, structured data |
 | performance-engineering | bundle size, caching, queries, Core Web Vitals |
 | quality-security-audit | test matrix, phase audits, security review |
+| ui-ux-pro-max | general UI/UX guidance and offline search (third-party, advisory; Clicksp rules, skills and brand palette win on any conflict, see its README.md) |

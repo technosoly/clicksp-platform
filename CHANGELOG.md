@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (UI/UX Pro Max skill)
+- Vendored the third-party `ui-ux-pro-max` Claude skill (MIT, upstream commit `1edeab8`) into `.claude/skills/ui-ux-pro-max/` after a file-by-file review. Only `SKILL.md`, reference docs, CSV data and the stdlib-only offline search scripts are included; the npm installer, other upstream skills, validators, tests and settings files are left out. Its README lists the review, the exclusions and where it conflicts with Clicksp rules (brand colours, no Google Fonts, RTL, motion budget). No change to the site itself.
+
 ### Removed (desktop mega menu)
 - The desktop categories bar under the header and its «دسته‌بندی محصولات» mega menu panel are gone, at the owner's request. On desktop the three main categories are reached from the large boxes on the home page (and the shop); phones keep the categories sheet in the bottom bar. The rest of the header (shop / about / contact, search, cart, account, language) is unchanged.
 
