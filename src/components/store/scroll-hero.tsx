@@ -10,9 +10,9 @@ const frame = (set: "d" | "m", n: number) => `${base}/${set}/${String(n).padStar
  * The home page header: a short video of three scooters coming apart, played
  * by scrolling. The stage stays pinned while the visitor scrolls through the
  * section and a canvas draws the still frame for that scroll position. Text
- * comes in two steps (shop, then choose your motorcycle).
+ * comes in two steps, each with a link to the shop.
  *
- * First paint is a single picture (the first frame, about 35 KB on phones and
+ * First paint is a single picture (the first frame, about 40 KB on phones and
  * 70 KB on desktop). The other frames load only after the page has loaded,
  * never with Save-Data, and never when the visitor prefers reduced motion:
  * then the section is a normal, unpinned block showing the last frame.
@@ -23,10 +23,6 @@ export async function ScrollHero() {
   return (
     <section className="scroll-hero" data-scroll-hero data-phase="a" aria-label={t("label")} data-testid="scroll-hero">
       <div className="scroll-hero-stage">
-        <div className="scroll-hero-marquee" aria-hidden>
-          <span>{t("marquee")}</span>
-        </div>
-
         <div className="scroll-hero-media">
           <picture>
             <source media={`(prefers-reduced-motion: reduce) and ${desktopMedia}`} srcSet={frame("d", desktop.count)} width={desktop.width} height={desktop.height} />
@@ -59,7 +55,7 @@ export async function ScrollHero() {
             <p className="scroll-hero-eyebrow">{t("eyebrowParts")}</p>
             <p className="scroll-hero-title">{t("titleParts")}</p>
             <p className="scroll-hero-body">{t("bodyParts")}</p>
-            <Link href="/motorcycles" className="scroll-hero-cta" data-testid="scroll-hero-cta-parts">
+            <Link href="/shop" className="scroll-hero-cta" data-testid="scroll-hero-cta-parts">
               {t("ctaParts")}
             </Link>
           </div>

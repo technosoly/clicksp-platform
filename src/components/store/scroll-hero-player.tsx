@@ -114,8 +114,11 @@ export function ScrollHeroPlayer() {
 
     const update = () => {
       raf = 0;
-      const travel = section.offsetHeight - stage.offsetHeight;
-      const p = travel > 0 ? clamp((top - section.getBoundingClientRect().top) / travel) : 0;
+      // 0 at the top of the page (so the first scroll already moves the video),
+      // 1 where the pinned stage lets go.
+      const pin = parseFloat(getComputedStyle(stage).top) || 0;
+      const end = section.getBoundingClientRect().top + window.scrollY - pin + section.offsetHeight - stage.offsetHeight;
+      const p = end > 0 ? clamp(window.scrollY / end) : 0;
       section.style.setProperty("--scroll-hero-p", p.toFixed(4));
       section.dataset.phase = p < STEP_B ? "a" : "b";
       section.toggleAttribute("data-moved", p > 0.02);
