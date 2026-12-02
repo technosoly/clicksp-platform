@@ -16,6 +16,20 @@
   "Home": {
     "heading": "Clicksp Spare Parts",
     "subheading": "Motorcycle spare parts and accessories, searchable by motorcycle model and part number.",
+    "scrollHero": {
+      "label": "Welcome",
+      "eyebrow": "Clicksp Spare Parts",
+      "title": "Every part your motorcycle needs",
+      "body": "From body panels and lights to engine parts and shocks: find the right part for your motorcycle in a few clicks.",
+      "cta": "Shop parts",
+      "eyebrowParts": "Part by part",
+      "titleParts": "Parts that fit your motorcycle",
+      "bodyParts": "Choose your motorcycle model to see the parts that fit it.",
+      "ctaParts": "Choose your motorcycle",
+      "scroll": "Scroll to see the parts",
+      "marquee": "CLICKSP SPARE PARTS",
+      "imageAlt": "Three scooters coming apart piece by piece to show their parts"
+    },
     "slider": {
       "label": "Featured",
       "position": "Slide {n} of {total}",

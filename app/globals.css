@@ -172,3 +172,256 @@
 .order-dialog[open] {
   animation: order-dialog-in 0.22s ease-out;
 }
+
+/*
+ * Home scroll hero (src/components/store/scroll-hero.tsx). The section is
+ * taller than the screen; its stage stays pinned while the visitor scrolls
+ * through it, and the client island sets --scroll-hero-p (0..1), data-phase,
+ * data-moved and data-ready. The background matches the video's light grey
+ * so the frames blend in. Reduced motion or Save-Data: a normal static block.
+ */
+.scroll-hero {
+  --scroll-hero-top: 0px;
+  --scroll-hero-p: 0;
+  --scroll-hero-dir: 1; /* motion toward the inline end; flipped in RTL */
+  position: relative;
+  height: 210svh;
+  background: linear-gradient(to bottom, #d8dfe3, #e5e9ea);
+  color: var(--brand-charcoal);
+}
+.scroll-hero:dir(rtl) {
+  --scroll-hero-dir: -1;
+}
+.scroll-hero-stage {
+  position: sticky;
+  top: var(--scroll-hero-top);
+  height: calc(100svh - var(--scroll-hero-top));
+  overflow: hidden;
+  display: grid;
+  grid-template-areas: "copy" "media";
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  /* Room for the phone bottom bar (fixed, about 4rem) under the stage. */
+  padding-block: 1.25rem calc(4.5rem + env(safe-area-inset-bottom));
+  padding-inline: 1.25rem;
+}
+@media (min-width: 1024px) {
+  .scroll-hero {
+    height: 240vh;
+  }
+  .scroll-hero-stage {
+    grid-template-areas: "copy media";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+    padding-block: 2rem 3rem;
+    padding-inline: max(2rem, calc((100vw - 90rem) / 2));
+  }
+}
+
+.scroll-hero-media {
+  grid-area: media;
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 720 / 644; /* the phone frames (centre crop) */
+  margin-inline: -1.25rem; /* edge to edge on phones */
+  width: calc(100% + 2.5rem);
+  /* Soft edges, so the video's grey blends into the section background. */
+  mask-image:
+    linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
+}
+@media (min-width: 768px) {
+  .scroll-hero-media {
+    aspect-ratio: 1440 / 806; /* the desktop frames */
+    margin-inline: 0;
+    width: 100%;
+  }
+}
+.scroll-hero-poster,
+.scroll-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scroll-hero-poster {
+  object-fit: contain;
+  transition: opacity 0.2s;
+}
+.scroll-hero-canvas {
+  opacity: 0;
+}
+.scroll-hero[data-ready] .scroll-hero-canvas {
+  opacity: 1;
+}
+.scroll-hero[data-ready] .scroll-hero-poster {
+  opacity: 0;
+}
+
+.scroll-hero-copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-items: center;
+}
+.scroll-hero-step {
+  grid-area: 1 / 1;
+}
+.scroll-hero-step > * {
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0.6s;
+}
+.scroll-hero-step > :nth-child(2) {
+  transition-delay: 0.08s;
+}
+.scroll-hero-step > :nth-child(3) {
+  transition-delay: 0.16s;
+}
+.scroll-hero-step > :nth-child(4) {
+  transition-delay: 0.24s;
+}
+/* First text leaves upward; second text slides in from the inline start. */
+.scroll-hero[data-phase="b"] [data-step="a"] > * {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-1.5rem);
+}
+.scroll-hero[data-phase="a"] [data-step="b"] > * {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(var(--scroll-hero-dir) * -2.5rem));
+}
+.scroll-hero-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--brand-orange-strong);
+}
+.scroll-hero-title {
+  margin-block-start: 0.25rem;
+  font-size: clamp(1.5rem, 1rem + 2.6vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.scroll-hero-body {
+  margin-block-start: 0.5rem;
+  max-width: 34rem;
+  font-size: clamp(0.875rem, 0.8rem + 0.4vw, 1.125rem);
+  line-height: 1.8;
+  color: #3d4247;
+}
+.scroll-hero-cta {
+  margin-block-start: 0.875rem;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 0.375rem;
+  background: var(--brand-orange-strong);
+  padding-inline: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.scroll-hero-cta:hover {
+  background: var(--brand-orange);
+}
+.scroll-hero-cta:focus-visible {
+  outline: 2px solid var(--brand-charcoal);
+  outline-offset: 2px;
+}
+@media (min-width: 1024px) {
+  .scroll-hero-hint {
+    bottom: 0.75rem;
+  }
+  .scroll-hero-eyebrow {
+    font-size: 0.9375rem;
+  }
+  .scroll-hero-cta {
+    margin-block-start: 1.5rem;
+    min-height: 3rem;
+    padding-inline: 1.75rem;
+    font-size: 1rem;
+  }
+}
+
+/* Oversized brand words drifting along the bottom as the visitor scrolls. */
+.scroll-hero-marquee {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.5rem;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: clamp(3rem, 12vw, 11rem);
+  font-weight: 900;
+  line-height: 1;
+  color: rgb(23 25 28 / 0.05);
+  transform: translateX(calc(var(--scroll-hero-dir) * var(--scroll-hero-p) * -25%));
+  will-change: transform;
+}
+
+.scroll-hero-hint {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.75rem;
+  color: #4a5056;
+  transition: opacity 0.3s;
+}
+.scroll-hero-hint svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  animation: scroll-hero-bob 1.6s ease-in-out infinite;
+}
+@keyframes scroll-hero-bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+.scroll-hero[data-moved] .scroll-hero-hint {
+  opacity: 0;
+}
+
+/* Static: reduced motion, Save-Data. One screen, no pinning, first text only. */
+.scroll-hero[data-static] {
+  height: auto;
+}
+.scroll-hero[data-static] .scroll-hero-stage {
+  position: relative;
+  top: 0;
+  height: min(100svh, 44rem);
+}
+.scroll-hero[data-static] :is(.scroll-hero-canvas, .scroll-hero-hint, .scroll-hero-marquee, [data-step="b"]) {
+  display: none;
+}
+.scroll-hero[data-static] .scroll-hero-poster {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hero {
+    height: auto;
+  }
+  .scroll-hero-stage {
+    position: relative;
+    top: 0;
+    height: min(100svh, 44rem);
+  }
+  .scroll-hero :is(.scroll-hero-canvas, .scroll-hero-hint, .scroll-hero-marquee, [data-step="b"]) {
+    display: none;
+  }
+  .scroll-hero-poster {
+    opacity: 1 !important;
+  }
+}

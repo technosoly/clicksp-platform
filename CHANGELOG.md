@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (home scroll hero)
+- The home page opens with a scroll-driven video: the owner's clip of three scooters coming apart plays as the visitor scrolls, with two text steps (shop parts, choose your motorcycle). Built from the `video-to-website` recipe but without GSAP, Lenis or any CDN: a canvas, native scroll and CSS. 64 desktop frames (≈ 4.4 MB) and 43 phone frames (≈ 1.5 MB), WebP, loaded only after the page has loaded; first paint is one ≈ 35–70 KB picture. Reduced motion and Save-Data get a static picture and no frame downloads. The page-builder slider and sections stay below it. See `docs/SCROLL-HERO.md`.
+
 ### Added (Video to Website skill)
 - Vendored the third-party `video-to-website` Claude skill (owner-supplied zip v1.0.1, a single `SKILL.md`, no license file) into `.claude/skills/video-to-website/` after review. It is manual-only (`disable-model-invocation: true`). Its README records the zip hash, the review and where it conflicts with Clicksp rules (CDN scripts, GSAP/Lenis dependencies, vanilla HTML stack, frame-sequence weight on mobile, LTR CSS, hardcoded text). No change to the site itself.
 
