@@ -146,3 +146,4 @@ At the end of every phase, report:
 | performance-engineering | bundle size, caching, queries, Core Web Vitals |
 | quality-security-audit | test matrix, phase audits, security review |
 | ui-ux-pro-max | general UI/UX guidance and offline search (third-party, advisory; Clicksp rules, skills and brand palette win on any conflict, see its README.md) |
+| video-to-website | scroll-driven video frame pages (third-party, manual `/video-to-website` only; uses CDN, GSAP/Lenis and LTR CSS that Clicksp rules forbid, see its README.md) |
