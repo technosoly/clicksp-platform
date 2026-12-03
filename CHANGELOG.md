@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (admin panel rework)
+- Brands, motorcycles and fitment, the stock and warehouse screens, and returns are gone from the admin panel and the shop. Their tables and data stay in the database; nothing was dropped.
+- Orders have four tabs: all, awaiting payment, paid, shipped. A paid order is marked shipped in one step.
+- Customers lists everyone who signed in with a phone number. Approvals are for Super Admins and Business Admins (price.update).
+- Products: English title auto-translated offline from Persian (editable); a product can sit in several categories; each row has a quick-edit accordion (titles, price before and after discount, categories) and publish/archive buttons; the SKU no longer overlaps the price.
+- Product media: up to 8 square (1:1) photos or videos (MP4/WebM, up to 10 MB) per product; the shop page has a gallery with thumbnails and video playback.
+- Variants by colour and model, each with its own price and stock; on the shop page the colour picks which models, price and stock are shown. Stock is a single number per variant on top of the existing inventory ledger.
+- Categories: drag-and-drop tree to nest and reorder, with buttons for phones.
+
 ### Changed (home scroll hero)
 - Phones now see the whole picture with all three scooters (new 960 px frames, ≈ 1.8 MB) instead of a centre crop.
 - The soft fade around the video is down to a thin 2–3% edge; the section background is the video's own grey.

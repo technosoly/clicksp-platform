@@ -41,10 +41,6 @@ export default async function AdminCategoryPage({ params }: { params: Promise<{ 
               <input type="checkbox" name="isActive" defaultChecked={category.isActive} />
               {t("fields.isActive")}
             </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" name="isVehicleSystem" defaultChecked={category.isVehicleSystem} />
-              {t("fields.isVehicleSystem")}
-            </label>
           </div>
         </ActionForm>
       </Card>

@@ -3,6 +3,9 @@ import { z } from "zod";
 import { db, transaction } from "@/lib/db";
 import { recordAudit } from "@/modules/audit/service/audit";
 import { imageRenditions, releaseImage, storeImage, type UploadedFile } from "@/modules/media/service/images";
+import { detectVideoFormat } from "@/modules/media/domain/video-rules";
+import { storeVideo } from "@/modules/media/service/videos";
+import { publicMediaKey } from "@/modules/media/service/media-info";
 import type { Rendition } from "@/modules/media/domain/image-rules";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize } from "@/modules/rbac/service/authorize";
@@ -20,8 +23,11 @@ import {
 } from "../repo/catalog-repo";
 import { adminId, IS_UUID } from "./catalog-access";
 
+/** At most this many photos and videos per product (the admin form shows this many square slots). */
+export const PRODUCT_MEDIA_LIMIT = 8;
+
 /**
- * Product photos: upload (checked and re-encoded by the media module), alt
+ * Product photos and videos: upload (checked and re-encoded by the media module), alt
  * text in both languages, order, the main photo, and removal. Needs
  * product.update on all the product's categories, and media.upload to add.
  */
@@ -32,7 +38,10 @@ export interface ProductImageView {
   id: string;
   alt: ImageAlt;
   isPrimary: boolean;
+  kind: "image" | "video";
   renditions: Rendition[];
+  /** Storage key of a video (served at /media/<key>). */
+  videoKey: string | null;
 }
 
 const altSchema = z.object({
@@ -55,7 +64,12 @@ async function scopeFor(actor: Actor, productId: string, permission: string, ste
 export async function listProductImagesForAdmin(actor: Actor, productId: string): Promise<ProductImageView[]> {
   if (!(await scopeFor(actor, productId, "product.view", false))) return [];
   const rows = await listProductImages(db(), productId);
-  return Promise.all(rows.map(async (r) => ({ id: r.id, alt: r.alt, isPrimary: r.isPrimary, renditions: await imageRenditions(r.mediaId) })));
+  return Promise.all(rows.map((r) => mediaView(r)));
+}
+
+async function mediaView(r: { id: string; mediaId: string; alt: ImageAlt; isPrimary: boolean; kind: string }): Promise<ProductImageView> {
+  if (r.kind === "video") return { id: r.id, alt: r.alt, isPrimary: false, kind: "video", renditions: [], videoKey: await publicMediaKey(r.mediaId) };
+  return { id: r.id, alt: r.alt, isPrimary: r.isPrimary, kind: "image", renditions: await imageRenditions(r.mediaId), videoKey: null };
 }
 
 export async function addProductImage(actor: Actor, productId: string, file: UploadedFile, altInput: { fa: string; en: string }): Promise<ImageResult> {
@@ -69,20 +83,27 @@ export async function addProductImage(actor: Actor, productId: string, file: Upl
   const alt = altSchema.safeParse({ fa: altInput.fa || title("fa"), en: altInput.en || title("en") });
   if (!alt.success) return { status: "invalid", field: alt.error.issues[0]?.message ?? "invalid_alt" };
 
-  const stored = await storeImage(actor, file, { categoryIds });
+  if ((await listProductImages(db(), productId)).length >= PRODUCT_MEDIA_LIMIT) return { status: "invalid", field: "media_full" };
+  const isVideo = detectVideoFormat(file.bytes) !== null;
+  const stored = isVideo ? await storeVideo(actor, file, { categoryIds }) : await storeImage(actor, file, { categoryIds }, new Date(), { square: true });
   if (stored.status !== "ok") return stored;
   try {
     const id = await transaction(async (tx) => {
-      const id = await insertProductImage(tx, productId, stored.mediaId, toAlt(alt.data));
+      const id = await insertProductImage(tx, productId, stored.mediaId, toAlt(alt.data), PRODUCT_MEDIA_LIMIT, isVideo);
+      if (!id) return null;
       await recordAudit(tx, actor.meta, {
         actorUserId: userId,
         action: "product.image_added",
         entityType: "product",
         entityId: productId,
-        after: { imageId: id, mediaId: stored.mediaId },
+        after: { imageId: id, mediaId: stored.mediaId, kind: isVideo ? "video" : "image" },
       });
       return id;
     });
+    if (!id) {
+      await releaseImage(stored.mediaId);
+      return { status: "invalid", field: "media_full" };
+    }
     return { status: "ok", id };
   } catch (error) {
     await releaseImage(stored.mediaId);

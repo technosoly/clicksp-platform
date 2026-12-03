@@ -4,7 +4,7 @@ import { redirect } from "@/lib/i18n/navigation";
 import { localeOf, runAdminAction, text, type ActionState } from "@/modules/identity/api/admin-action";
 import type { UploadedFile } from "@/modules/media/service/images";
 import { setCategoryImage, type PictureResult } from "../service/catalog-pictures";
-import { createCategory, updateCategory, type CatalogResult } from "../service/categories";
+import { createCategory, moveCategory, updateCategory, type CatalogResult } from "../service/categories";
 import {
   addProductImage,
   makePrimaryProductImage,
@@ -14,9 +14,15 @@ import {
   type ImageResult,
 } from "../service/product-images";
 import { cancelOwnPriceRequest, decidePriceRequest, type ApprovalResult } from "../service/price-approvals";
+import { setVariantStock } from "@/modules/inventory/service/stock";
+import { beforeAfterPrices, stockSchema } from "../domain/catalog-input";
 import {
   addIdentifier,
+  addOptionVariant,
   addVariant,
+  quickEditProduct,
+  removeVariant,
+  updateOptionVariant,
   changeCost,
   changePrice,
   createProduct,
@@ -102,7 +108,8 @@ const productDetails = (form: FormData) => ({
   enTitle: text(form, "enTitle"),
   enSlug: text(form, "enSlug"),
   enShort: text(form, "enShort"),
-  primaryCategoryId: text(form, "primaryCategoryId"),
+  // The main category stays while it is still ticked; otherwise the first ticked one takes over.
+  primaryCategoryId: form.getAll("categoryIds").includes(text(form, "currentPrimaryCategoryId")) ? text(form, "currentPrimaryCategoryId") : "",
   categoryIds: form.getAll("categoryIds").filter((v): v is string => typeof v === "string" && v !== ""),
   warrantyMonths: text(form, "warrantyMonths"),
 });
@@ -111,15 +118,15 @@ export async function createProductAction(_prev: ActionState, form: FormData): P
   let productId: string | null = null;
   let message = "productCreated";
   const state = await runAdminAction(form, async (actor) => {
-    const result = await createProduct(actor, {
-      ...productDetails(form),
-      sku: text(form, "sku"),
-      price: text(form, "price"),
-      compareAtPrice: text(form, "compareAtPrice"),
-    });
+    const prices = beforeAfterPrices({ priceBefore: text(form, "priceBefore"), priceAfter: text(form, "priceAfter") });
+    const result = await createProduct(actor, { ...productDetails(form), sku: text(form, "sku"), ...prices });
     if (result.status !== "ok") return productFailure(result);
     productId = result.id;
     if (result.priceStatus === "proposed") message = "productCreatedPriceProposed";
+    if (result.variantId) {
+      const stock = await applyStock(actor, form, result.id, result.variantId);
+      if (stock) message = "productCreatedStockFailed";
+    }
     return { ok: true, message };
   });
   if (productId) redirect({ href: `/admin/products/${productId}?created=${message}`, locale: localeOf(form) });
@@ -270,5 +277,92 @@ export async function categoryImageAction(_prev: ActionState, form: FormData): P
     const file = await pictureFile(form);
     if (file === "missing") return { error: "image_missing" };
     return pictureState(await setCategoryImage(actor, text(form, "categoryId"), file), file === null);
+  });
+}
+
+// Product list quick edit, models and colours ------------------------------------
+
+function quickPriceMessage(price: string): string {
+  return price === "proposed" ? "savedPriceProposed" : "saved";
+}
+
+export async function quickEditProductAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => {
+    const result = await quickEditProduct(actor, text(form, "productId"), {
+      faTitle: text(form, "faTitle"),
+      enTitle: text(form, "enTitle"),
+      categoryIds: form.getAll("categoryIds").filter((v): v is string => typeof v === "string" && v !== ""),
+      priceBefore: text(form, "priceBefore"),
+      priceAfter: text(form, "priceAfter"),
+    });
+    if (result.status === "ok") return { ok: true, message: quickPriceMessage(result.price) };
+    return result.status === "taken" ? { error: `${result.field}_taken` } : result.status === "invalid" ? { error: result.field } : result.status === "not_publishable" ? { error: "not_publishable" } : { error: result.status };
+  });
+}
+
+const optionFields = (form: FormData) => ({
+  modelFa: text(form, "modelFa"),
+  modelEn: text(form, "modelEn"),
+  colorFa: text(form, "colorFa"),
+  colorEn: text(form, "colorEn"),
+  colorHex: form.get("useColor") === "on" ? text(form, "colorHex") : "",
+});
+
+/** Sets the typed stock when the field was filled in (and the admin may adjust stock). */
+async function applyStock(actor: Parameters<typeof setVariantStock>[0], form: FormData, productId: string, variantId: string): Promise<string | null> {
+  const raw = text(form, "stock");
+  if (raw.trim() === "" || !actor.permissions.has("inventory.adjust")) return null;
+  const parsed = stockSchema.safeParse(raw);
+  if (!parsed.success) return "invalid_stock";
+  const result = await setVariantStock(actor, productId, variantId, parsed.data);
+  return result.status === "ok" ? null : result.status === "invalid" ? result.field : result.status;
+}
+
+export async function addOptionVariantAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => {
+    const productId = text(form, "productId");
+    const result = await addOptionVariant(actor, productId, { sku: text(form, "sku"), options: optionFields(form), priceBefore: text(form, "priceBefore"), priceAfter: text(form, "priceAfter") });
+    if (result.status !== "ok") return result.status === "taken" ? { error: `${result.field}_taken` } : result.status === "invalid" ? { error: result.field } : { error: result.status };
+    const stock = await applyStock(actor, form, productId, result.id);
+    if (stock) return { error: stock };
+    return { ok: true, message: result.price === "proposed" ? "variantAddedPriceProposed" : "variantAdded" };
+  });
+}
+
+export async function updateOptionVariantAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => {
+    const variantId = text(form, "variantId");
+    const result = await updateOptionVariant(actor, variantId, {
+      options: optionFields(form),
+      priceBefore: text(form, "priceBefore"),
+      priceAfter: text(form, "priceAfter"),
+      isActive: form.get("isActive") === "on",
+    });
+    if (result.status !== "ok") return result.status === "invalid" ? { error: result.field } : result.status === "taken" ? { error: `${result.field}_taken` } : { error: result.status };
+    const stock = await applyStock(actor, form, text(form, "productId"), variantId);
+    if (stock) return { error: stock };
+    return { ok: true, message: quickPriceMessage(result.price) };
+  });
+}
+
+export async function removeVariantAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => {
+    const result = await removeVariant(actor, text(form, "variantId"));
+    return result.status === "ok" ? { ok: true, message: "variantRemoved" } : productFailure(result);
+  });
+}
+
+/** Drag and drop on the category tree. */
+export async function moveCategoryAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => {
+    let order: string[] = [];
+    try {
+      const parsed: unknown = JSON.parse(text(form, "order") || "[]");
+      if (Array.isArray(parsed)) order = parsed.filter((x): x is string => typeof x === "string");
+    } catch {
+      return { error: "invalid" };
+    }
+    const result = await moveCategory(actor, text(form, "categoryId"), { parentId: text(form, "parentId") || null, order });
+    return result.status === "ok" ? { ok: true, message: "categoryMoved" } : catalogFailure(result);
   });
 }

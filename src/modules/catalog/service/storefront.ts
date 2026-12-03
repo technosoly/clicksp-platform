@@ -204,8 +204,24 @@ export async function productPage(locale: ShopLocale, slug: string) {
     alternates: Object.fromEntries(product.translations.map((t) => [t.locale, t.slug])) as Partial<Record<ShopLocale, string>>,
     warrantyMonths: product.warrantyMonths,
     category,
-    variants: product.variants.map((v) => ({ ...v, compareAtPrice: v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null })),
+    variants: product.variants.map(({ translations, ...v }) => {
+      const own = translations.find((x) => x.locale === locale);
+      const fa = translations.find((x) => x.locale === "fa");
+      return {
+        ...v,
+        compareAtPrice: v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null,
+        model: own?.modelName ?? fa?.modelName ?? null,
+        color: own?.colorName ?? fa?.colorName ?? null,
+      };
+    }),
     images: product.images.map((i) => ({ id: i.id, renditions: servableRenditions(i.media), alt: altText(i.alt, locale, text.title) })).filter((i) => i.renditions.length > 0),
+    /** Photos and videos in gallery order (the main photo first). */
+    media: product.images.flatMap((i): ({ id: string; kind: "image"; renditions: ReturnType<typeof servableRenditions>; alt: string } | { id: string; kind: "video"; src: string; type: string; alt: string })[] => {
+      const alt = altText(i.alt, locale, text.title);
+      if (i.media.kind === "video") return /^vid\//.test(i.media.storageKey) ? [{ id: i.id, kind: "video", src: `/media/${i.media.storageKey}`, type: i.media.mimeType, alt }] : [];
+      const renditions = servableRenditions(i.media);
+      return renditions.length ? [{ id: i.id, kind: "image", renditions, alt }] : [];
+    }),
     identifiers: product.identifiers,
   };
 }

@@ -5,7 +5,6 @@ import { ProductDetailsFields } from "@/components/admin/catalog-fields";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/lib/i18n/navigation";
 import { createProductAction } from "@/modules/catalog/api/catalog-actions";
-import { brandOptions } from "@/modules/catalog/service/brands";
 import { categoryOptions } from "@/modules/catalog/service/categories";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { authorizeAny } from "@/modules/rbac/service/authorize";
@@ -18,13 +17,14 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
     locale,
     async (actor) => {
       await authorizeAny(actor, ["product.create"], "products.new");
-      return { categories: await categoryOptions(actor, "product.create"), brands: await brandOptions(actor), unit: await getDisplayUnit() };
+      return { categories: await categoryOptions(actor, "product.create"), unit: await getDisplayUnit() };
     },
     "/admin/products/new",
   );
   const t = await getTranslations("AdminCatalog");
   const canPrice = actor.permissions.has("price.update") || actor.permissions.has("price.update.propose");
   const direct = actor.permissions.has("price.update");
+  const canStock = actor.permissions.has("inventory.adjust");
 
   return (
     <>
@@ -38,26 +38,26 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
       ) : (
         <Card>
           <ActionForm action={createProductAction} submitLabel={t("createProduct")} testId="admin-product-create" namespace="AdminCatalog">
-            <ProductDetailsFields categories={data.categories} brands={data.brands} locale={locale} />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={t("fields.sku")} htmlFor="sku" hint={t("fields.skuHint")}>
-                <Input id="sku" name="sku" required dir="ltr" maxLength={64} autoCapitalize="characters" spellCheck={false} />
+            <ProductDetailsFields categories={data.categories} locale={locale} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label={t("fields.sku")} htmlFor="sku" hint={t("fields.skuAutoHint")}>
+                <Input id="sku" name="sku" dir="ltr" maxLength={64} autoCapitalize="characters" spellCheck={false} />
               </Field>
               {canPrice ? (
                 <>
-                  <Field label={t("fields.priceIn", { unit: t(`units.${data.unit}`) })} htmlFor="price" hint={direct ? t("fields.priceHint") : t("fields.priceProposeHint")}>
-                    <Input id="price" name="price" inputMode="decimal" dir="ltr" />
+                  <Field label={t("fields.priceBeforeIn", { unit: t(`units.${data.unit}`) })} htmlFor="priceBefore" hint={direct ? t("fields.priceHint") : t("fields.priceProposeHint")}>
+                    <Input id="priceBefore" name="priceBefore" inputMode="decimal" dir="ltr" />
                   </Field>
-                  <Field label={t("fields.compareAtIn", { unit: t(`units.${data.unit}`) })} htmlFor="compareAtPrice" hint={t("fields.compareAtHint")}>
-                    <Input id="compareAtPrice" name="compareAtPrice" inputMode="decimal" dir="ltr" />
+                  <Field label={t("fields.priceAfterIn", { unit: t(`units.${data.unit}`) })} htmlFor="priceAfter" hint={t("fields.priceAfterHint")}>
+                    <Input id="priceAfter" name="priceAfter" inputMode="decimal" dir="ltr" />
                   </Field>
                 </>
-              ) : (
-                <>
-                  <input type="hidden" name="price" value="" />
-                  <input type="hidden" name="compareAtPrice" value="" />
-                </>
-              )}
+              ) : null}
+              {canStock ? (
+                <Field label={t("fields.stock")} htmlFor="stock" hint={t("fields.stockHint")}>
+                  <Input id="stock" name="stock" inputMode="numeric" dir="ltr" />
+                </Field>
+              ) : null}
             </div>
             <p className="text-xs text-muted-foreground">{t("draftNote")}</p>
           </ActionForm>

@@ -158,12 +158,26 @@ export async function productForShop(client: DbClient, id: string) {
       variants: {
         where: { isActive: true, deletedAt: null, price: { gt: 0n } },
         orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }, { sku: "asc" }],
-        select: { id: true, sku: true, isDefault: true, price: true, compareAtPrice: true, minOrderQty: true, maxOrderQty: true, weightGrams: true },
+        select: {
+          id: true,
+          sku: true,
+          isDefault: true,
+          price: true,
+          compareAtPrice: true,
+          minOrderQty: true,
+          maxOrderQty: true,
+          weightGrams: true,
+          colorHex: true,
+          translations: { select: { locale: true, modelName: true, colorName: true } },
+        },
       },
       images: {
-        where: { media: publicImage.where, OR: [{ variantId: null }, { variant: { isActive: true, deletedAt: null } }] },
+        where: {
+          media: { kind: { in: ["image", "video"] }, visibility: "public", status: "ready", deletedAt: null },
+          OR: [{ variantId: null }, { variant: { isActive: true, deletedAt: null } }],
+        },
         orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
-        select: { id: true, alt: true, media: mediaSelect },
+        select: { id: true, alt: true, media: { select: { ...mediaSelect.select, storageKey: true, mimeType: true } } },
       },
       identifiers: {
         where: { type: { in: ["oem", "manufacturer_pn", "alternative_pn", "superseded_pn"] }, OR: [{ variantId: null }, { variant: { isActive: true, deletedAt: null } }] },

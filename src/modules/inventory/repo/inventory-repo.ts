@@ -368,3 +368,53 @@ export async function consumeOrderHolds(tx: Tx, orderId: string, actorUserId: st
   }
   return holds.map((h) => ({ variantId: h.variantId, warehouseId: h.balance.warehouseId, quantity: h.quantity }));
 }
+
+// Single-stock mode -----------------------------------------------------------------
+
+/**
+ * The location where stock typed on a product is kept: the default location
+ * of the preferred active warehouse. Created on first use (code MAIN) when
+ * the store has no warehouse, since warehouses are no longer managed on
+ * screen. Serialized by an advisory lock so two first uses can't both create.
+ */
+export async function ensureMainLocation(tx: Tx): Promise<{ id: string; warehouseId: string }> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('clicksp.main_location'))`;
+  const found = await tx.warehouseLocation.findFirst({
+    where: { isActive: true, warehouse: { isActive: true } },
+    orderBy: [{ warehouse: { priority: "asc" } }, { warehouse: { code: "asc" } }, { isDefault: "desc" }, { code: "asc" }],
+    select: { id: true, warehouseId: true },
+  });
+  if (found) return found;
+  const existing = await tx.warehouse.findUnique({ where: { code: DEFAULT_LOCATION_CODE }, select: { id: true } });
+  const warehouseId = existing
+    ? (await tx.warehouse.update({ where: { id: existing.id }, data: { isActive: true }, select: { id: true } })).id
+    : (await tx.warehouse.create({ data: { code: DEFAULT_LOCATION_CODE, name: DEFAULT_LOCATION_CODE, priority: 1, isActive: true }, select: { id: true } })).id;
+  const location =
+    (await tx.warehouseLocation.findFirst({ where: { warehouseId, isDefault: true }, select: { id: true } })) ??
+    (await tx.warehouseLocation.create({ data: { warehouseId, code: DEFAULT_LOCATION_CODE, isDefault: true }, select: { id: true } }));
+  await tx.warehouseLocation.update({ where: { id: location.id }, data: { isActive: true } });
+  return { id: location.id, warehouseId };
+}
+
+/** Units on the shelf and held for open orders per variant, across active locations. */
+export async function stockByVariant(client: DbClient, variantIds: readonly string[]): Promise<Map<string, { onHand: number; reserved: number }>> {
+  if (variantIds.length === 0) return new Map();
+  const rows = await client.inventoryBalance.groupBy({
+    by: ["variantId"],
+    where: { variantId: { in: [...variantIds] }, location: { isActive: true }, warehouse: { isActive: true } },
+    _sum: { onHand: true, reserved: true },
+  });
+  return new Map(rows.map((r) => [r.variantId, { onHand: r._sum.onHand ?? 0, reserved: r._sum.reserved ?? 0 }]));
+}
+
+/** Locks a variant's balance rows and returns its on-hand at one location. */
+export async function lockedOnHand(tx: Tx, variantId: string, locationId: string): Promise<{ total: number; atLocation: number }> {
+  await tx.$queryRaw`SELECT 1 FROM inventory_balances WHERE variant_id = ${variantId}::uuid ORDER BY location_id FOR UPDATE`;
+  const rows = await tx.$queryRaw<{ location_id: string; on_hand: number }[]>`
+    SELECT b.location_id::text, b.on_hand
+      FROM inventory_balances b
+      JOIN warehouse_locations l ON l.id = b.location_id
+      JOIN warehouses w ON w.id = b.warehouse_id
+     WHERE b.variant_id = ${variantId}::uuid AND l.is_active AND w.is_active`;
+  return { total: rows.reduce((n, r) => n + r.on_hand, 0), atLocation: rows.find((r) => r.location_id === locationId)?.on_hand ?? 0 };
+}
