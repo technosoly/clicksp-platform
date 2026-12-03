@@ -42,7 +42,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
 
   return (
     <>
-      <PageHeader title={title} description={`${s(order.status)} · ${date.format(order.placedAt)}`} testId="admin-order-heading" actions={<Link href="/admin/orders" className="text-sm underline">{t("back")}</Link>} />
+      <PageHeader title={title} description={`${s(order.status === "processing" ? "paid" : order.status === "delivered" ? "shipped" : order.status)} · ${date.format(order.placedAt)}`} testId="admin-order-heading" actions={<Link href="/admin/orders" className="text-sm underline">{t("back")}</Link>} />
       <Card title={t("customer")}>
         <p className="text-sm">
           {order.customerName} ·{" "}
@@ -165,7 +165,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
           <ActionForm action={fulfilOrderAction} submitLabel={t(`fulfil.${fulfilStep}.submit`)} testId={`admin-order-${fulfilStep}`} namespace="AdminOrders">
             <input type="hidden" name="orderNumber" value={order.orderNumber.toString()} />
             <input type="hidden" name="step" value={fulfilStep} />
-            {fulfilStep === "ship" ? (
+            {fulfilStep ? (
               <Field label={t("fulfil.trackingCode")} htmlFor="tracking-code" hint={t("fulfil.trackingHint")}>
                 <Input id="tracking-code" name="trackingCode" dir="ltr" maxLength={40} />
               </Field>

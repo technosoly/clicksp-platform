@@ -34,7 +34,7 @@ export interface UploadedFile {
   bytes: Uint8Array;
 }
 
-async function encode(bytes: Uint8Array): Promise<{ width: number; height: number; outputs: { width: number; height: number; data: Buffer }[] } | ImageProblem> {
+async function encode(bytes: Uint8Array, square: boolean): Promise<{ width: number; height: number; outputs: { width: number; height: number; data: Buffer }[] } | ImageProblem> {
   let pixels: { data: Buffer; info: OutputInfo };
   try {
     // Decoded once (first frame only, under the pixel limit), with the EXIF
@@ -46,8 +46,16 @@ async function encode(bytes: Uint8Array): Promise<{ width: number; height: numbe
   } catch {
     return "image_type";
   }
+  if (Math.min(pixels.info.width, pixels.info.height) < MIN_IMAGE_SIDE) return "image_too_small";
+  if (square && pixels.info.width !== pixels.info.height) {
+    // Product photos are square (1:1): the centre of a non-square upload is kept.
+    const side = Math.min(pixels.info.width, pixels.info.height);
+    pixels = await sharp(pixels.data, { raw: { width: pixels.info.width, height: pixels.info.height, channels: pixels.info.channels } })
+      .extract({ left: Math.floor((pixels.info.width - side) / 2), top: Math.floor((pixels.info.height - side) / 2), width: side, height: side })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+  }
   const { width, height, channels } = pixels.info;
-  if (Math.min(width, height) < MIN_IMAGE_SIDE) return "image_too_small";
   const outputs = [];
   for (const w of renditionWidths(width)) {
     const { data, info } = await sharp(pixels.data, { raw: { width, height, channels } })
@@ -60,12 +68,12 @@ async function encode(bytes: Uint8Array): Promise<{ width: number; height: numbe
 }
 
 /** Checks, re-encodes and stores an image; returns its media id. */
-export async function storeImage(actor: Actor, file: UploadedFile, scope: { categoryIds: string[] }, now = new Date()): Promise<StoreImageResult> {
+export async function storeImage(actor: Actor, file: UploadedFile, scope: { categoryIds: string[] }, now = new Date(), options: { square?: boolean } = {}): Promise<StoreImageResult> {
   if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("media.upload", "not_admin");
   await authorize(actor, "media.upload", { type: "media", categoryIds: scope.categoryIds });
   const problem = precheckImage(file.bytes);
   if (problem) return { status: "invalid", field: problem };
-  const encoded = await encode(file.bytes);
+  const encoded = await encode(file.bytes, options.square === true);
   if (typeof encoded === "string") return { status: "invalid", field: encoded };
 
   const mediaId = randomUUID();

@@ -11,6 +11,7 @@ import {
   getCategory,
   insertCategory,
   isUniqueViolation,
+  moveCategoryRow,
   listCategories as listCategoryRows,
   updateCategoryRow,
   type CategoryRow,
@@ -150,4 +151,39 @@ function summary(data: CategoryData) {
     sortOrder: data.sortOrder,
     names: Object.fromEntries(data.names.map((n) => [n.locale, { name: n.name, slug: n.slug }])),
   };
+}
+
+/**
+ * Drag and drop on the category screen: puts a category under a new parent
+ * (or at the top level) at a position among its new siblings. Moving changes
+ * which staff see its products (scopes cover descendants), so it needs
+ * category.manage for every category, as moving on the edit form does.
+ */
+export async function moveCategory(actor: Actor, id: string, input: { parentId: string | null; order: string[] }): Promise<CatalogResult> {
+  const userId = adminId(actor, "category.manage");
+  if (!IS_UUID.test(id)) return { status: "not_found" };
+  await authorize(actor, "category.manage", { type: "category", id });
+  const current = await getCategory(db(), id);
+  if (!current) return { status: "not_found" };
+  const parentId = input.parentId && IS_UUID.test(input.parentId) ? input.parentId : null;
+  if (input.parentId && !parentId) return { status: "invalid", field: "invalid_parent" };
+  if (parentId === id) return { status: "invalid", field: "invalid_parent" };
+  if (parentId && !(await getCategory(db(), parentId))) return { status: "invalid", field: "invalid_parent" };
+  const order = input.order.filter((x) => IS_UUID.test(x)).slice(0, 500);
+  try {
+    await transaction(async (tx) => {
+      await moveCategoryRow(tx, id, parentId, order);
+      await recordAudit(tx, actor.meta, {
+        actorUserId: userId,
+        action: "category.moved",
+        entityType: "category",
+        entityId: id,
+        before: { parentId: current.parentId, sortOrder: current.sortOrder },
+        after: { parentId, position: order.indexOf(id) },
+      });
+    });
+    return { status: "ok", id };
+  } catch (error) {
+    return failure(error);
+  }
 }

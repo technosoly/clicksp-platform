@@ -27,7 +27,7 @@ import {
 /**
  * The public catalog for the storefront. These reads need no actor: they
  * return only what any visitor may see (published products, active
- * categories and brands, public images), never costs or internal fields.
+ * categories, public images), never costs or internal fields.
  * Anything that changes data or shows a customer's own data takes an actor.
  */
 
@@ -52,7 +52,6 @@ export interface ProductCard {
   id: string;
   title: string;
   slug: string;
-  brand: string | null;
   sku: string;
   variantId: string;
   price: bigint;
@@ -69,7 +68,6 @@ function toCard(row: ProductCardRow, locale: ShopLocale): ProductCard | null {
     id: row.id,
     title: text.title,
     slug: text.slug,
-    brand: row.brand?.isActive && !row.brand.deletedAt ? (pick(row.brand.translations, locale)?.name ?? null) : null,
     sku: variant.sku,
     variantId: variant.id,
     price: variant.price,
@@ -204,11 +202,26 @@ export async function productPage(locale: ShopLocale, slug: string) {
     slug: text.slug,
     shortDescription: text.shortDescription,
     alternates: Object.fromEntries(product.translations.map((t) => [t.locale, t.slug])) as Partial<Record<ShopLocale, string>>,
-    brand: product.brand?.isActive && !product.brand.deletedAt ? { name: pick(product.brand.translations, locale)?.name ?? "", isGenuine: product.brand.isGenuine } : null,
     warrantyMonths: product.warrantyMonths,
     category,
-    variants: product.variants.map((v) => ({ ...v, compareAtPrice: v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null })),
+    variants: product.variants.map(({ translations, ...v }) => {
+      const own = translations.find((x) => x.locale === locale);
+      const fa = translations.find((x) => x.locale === "fa");
+      return {
+        ...v,
+        compareAtPrice: v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null,
+        model: own?.modelName ?? fa?.modelName ?? null,
+        color: own?.colorName ?? fa?.colorName ?? null,
+      };
+    }),
     images: product.images.map((i) => ({ id: i.id, renditions: servableRenditions(i.media), alt: altText(i.alt, locale, text.title) })).filter((i) => i.renditions.length > 0),
+    /** Photos and videos in gallery order (the main photo first). */
+    media: product.images.flatMap((i): ({ id: string; kind: "image"; renditions: ReturnType<typeof servableRenditions>; alt: string } | { id: string; kind: "video"; src: string; type: string; alt: string })[] => {
+      const alt = altText(i.alt, locale, text.title);
+      if (i.media.kind === "video") return /^vid\//.test(i.media.storageKey) ? [{ id: i.id, kind: "video", src: `/media/${i.media.storageKey}`, type: i.media.mimeType, alt }] : [];
+      const renditions = servableRenditions(i.media);
+      return renditions.length ? [{ id: i.id, kind: "image", renditions, alt }] : [];
+    }),
     identifiers: product.identifiers,
   };
 }
@@ -248,12 +261,11 @@ export async function searchFeed(query: { ids: readonly string[] } | { after: st
       : await productsForSearch(db(), query.after ? { id: { gt: query.after } } : {}, query.take);
   return rows.map((r) => {
     const t = (locale: "fa" | "en") => r.translations.find((x) => x.locale === locale);
-    const brand = r.brand && r.brand.isActive && !r.brand.deletedAt ? r.brand.translations : [];
     return {
       id: r.id,
       publishedAt: r.publishedAt,
-      fa: { title: t("fa")?.title ?? null, searchTitle: t("fa")?.searchTitle ?? null, brand: brand.find((b) => b.locale === "fa")?.name ?? null },
-      en: { title: t("en")?.title ?? null, searchTitle: t("en")?.searchTitle ?? null, brand: brand.find((b) => b.locale === "en")?.name ?? null },
+      fa: { title: t("fa")?.title ?? null, searchTitle: t("fa")?.searchTitle ?? null, brand: null },
+      en: { title: t("en")?.title ?? null, searchTitle: t("en")?.searchTitle ?? null, brand: null },
       // As written and as normalized, so "AB-12 3" and "AB123" both find it.
       skus: r.variants.flatMap((v) => [v.sku, v.skuNormalized]),
       identifiers: r.identifiers.flatMap((i) => [i.value, i.normalizedValue]),

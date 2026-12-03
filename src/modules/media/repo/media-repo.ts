@@ -116,3 +116,35 @@ export async function insertPrivateFileRow(
 export async function getPrivateFileRow(client: DbClient, id: string) {
   return client.mediaAsset.findFirst({ where: { id, kind: "document", visibility: "private", deletedAt: null }, select: { storageKey: true, sizeBytes: true } });
 }
+
+/** A product video stored as uploaded; its one file is listed in renditions so removal deletes it. */
+export async function insertVideoRow(
+  tx: Tx,
+  row: { id: string; storageKey: string; bucket: string; originalFilename: string; mimeType: string; sizeBytes: number; sha256: string; uploadedById: string },
+): Promise<void> {
+  await tx.mediaAsset.create({
+    data: {
+      ...row,
+      kind: "video",
+      visibility: "public",
+      status: "ready",
+      sizeBytes: BigInt(row.sizeBytes),
+      renditions: [{ key: row.storageKey, width: 0, height: 0, bytes: row.sizeBytes }] as unknown as Prisma.InputJsonValue,
+    },
+  });
+}
+
+export async function servableVideo(client: DbClient, key: string) {
+  return client.mediaAsset.findFirst({
+    where: { storageKey: key, kind: "video", visibility: "public", status: "ready", deletedAt: null },
+    select: { mimeType: true, sizeBytes: true },
+  });
+}
+
+/** Storage key and type of public, ready media by id (images give their largest rendition key). */
+export async function publicMediaInfo(client: DbClient, ids: readonly string[]) {
+  return client.mediaAsset.findMany({
+    where: { id: { in: [...ids] }, visibility: "public", status: "ready", deletedAt: null },
+    select: { id: true, kind: true, storageKey: true, mimeType: true, renditions: true },
+  });
+}

@@ -28,20 +28,15 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       item("/admin/products", "products", ["product.view"], true),
       item("/admin/categories", "categories", ["category.manage"], true),
-      item("/admin/brands", "brands", ["brand.manage"], true),
-      item("/admin/motorcycles", "motorcycles", ["vehicle.manage"], true),
       item("/admin/imports", "imports", ["import.run"], true),
     ],
   },
   {
     labelKey: "operations",
     items: [
-      item("/admin/inventory", "inventory", ["inventory.view"], true),
-      item("/admin/warehouses", "warehouses", ["warehouse.manage"], true),
       item("/admin/orders", "orders", ["order.view"], true),
-      item("/admin/returns", "returns", ["return.manage"], true),
-      item("/admin/customers", "customers", ["customer.view"]),
-      item("/admin/approvals", "approvals", ["price.update", "price.update.propose", "inventory.adjust"], true),
+      item("/admin/customers", "customers", ["customer.view"], true),
+      item("/admin/approvals", "approvals", ["price.update"], true),
     ],
   },
   {

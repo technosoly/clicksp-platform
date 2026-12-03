@@ -25,6 +25,9 @@ import {
   stockOverview,
   usableLocation,
   variantOfProduct,
+  ensureMainLocation,
+  lockedOnHand,
+  stockByVariant,
 } from "../repo/inventory-repo";
 
 /**
@@ -279,4 +282,69 @@ export async function restockReturn(
     });
   }
   return true;
+}
+
+// Single-stock mode: one number per product variant ---------------------------------
+
+export type SetStockResult = { status: "ok"; onHand: number } | { status: "not_found" } | { status: "invalid"; field: string } | { status: "insufficient_stock" };
+
+/**
+ * Units on the shelf per variant, for the admin product screens (the caller
+ * authorizes the product view). `available` subtracts what open orders hold.
+ */
+export async function stockForAdmin(variantIds: readonly string[]): Promise<Map<string, { onHand: number; available: number }>> {
+  const ids = variantIds.filter((id) => UUID.test(id)).slice(0, 500);
+  const rows = await stockByVariant(db(), ids);
+  return new Map(ids.map((id) => {
+    const r = rows.get(id) ?? { onHand: 0, reserved: 0 };
+    return [id, { onHand: r.onHand, available: Math.max(0, r.onHand - r.reserved) }];
+  }));
+}
+
+/**
+ * Sets how many units of a variant are on the shelf, as typed on the product
+ * form (warehouses are no longer managed on screen). The difference is
+ * recorded as an applied adjustment in the main location (inventory.adjust on
+ * its warehouse; Super and Business Admin), so the stock ledger stays
+ * append-only and every change is audited. Going below what open orders hold
+ * is refused by the database.
+ */
+export async function setVariantStock(actor: Actor, productId: string, variantId: string, target: number, now = new Date()): Promise<SetStockResult> {
+  const userId = adminId(actor, "inventory.adjust");
+  if (!Number.isInteger(target) || target < 0 || target > 1_000_000) return { status: "invalid", field: "invalid_stock" };
+  const categoryIds = UUID.test(productId) ? await productCategoriesForAuthorization(productId) : null;
+  if (!categoryIds) return { status: "not_found" };
+  await authorize(actor, "product.update", { type: "product", id: productId, categoryIds });
+  const variant = UUID.test(variantId) ? await variantOfProduct(db(), variantId) : null;
+  if (!variant || variant.productId !== productId) return { status: "not_found" };
+  try {
+    return await transaction(async (tx) => {
+      const location = await ensureMainLocation(tx);
+      await authorize(actor, "inventory.adjust", { type: "warehouse", id: location.warehouseId, warehouseIds: [location.warehouseId] });
+      const current = await lockedOnHand(tx, variantId, location.id);
+      const delta = target - current.total;
+      if (delta === 0) return { status: "ok" as const, onHand: target };
+      // Lowering takes units from the main location only; stock elsewhere (older warehouses) is left alone.
+      if (delta < 0 && -delta > current.atLocation) return { status: "insufficient_stock" as const };
+      const adjustment = await insertAppliedAdjustment(tx, { warehouseId: location.warehouseId, locationId: location.id, variantId, delta, reason: "correction", note: null, actorUserId: userId, at: now });
+      await recordAudit(tx, actor.meta, {
+        actorUserId: userId,
+        action: "inventory.stock_set",
+        entityType: "inventory_movement",
+        entityId: adjustment.movementId,
+        before: { onHand: current.total },
+        after: { productId, variantId, onHand: target, delta },
+      });
+      return { status: "ok" as const, onHand: target };
+    });
+  } catch (error) {
+    const result = failure(error);
+    return result.status === "insufficient_stock" ? result : { status: "invalid", field: "invalid_stock" };
+  }
+}
+
+/** Units a shopper may buy now per variant (on hand minus held), for the product page. */
+export async function shopStockCounts(variantIds: readonly string[]): Promise<Map<string, number>> {
+  const ids = variantIds.filter((id) => UUID.test(id)).slice(0, 200);
+  return availableByVariant(db(), ids);
 }

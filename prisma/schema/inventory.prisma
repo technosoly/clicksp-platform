@@ -86,29 +86,29 @@ enum StockAlertStatus {
 }
 
 model Warehouse {
-  id          String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  code        String   @unique @db.VarChar(32)
-  name        String   @db.VarChar(120)
-  provinceCode String? @map("province_code") @db.VarChar(8)
-  city        String?  @db.VarChar(100)
-  address     String?  @db.VarChar(500)
-  phone       String?  @db.VarChar(20)
+  id           String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  code         String   @unique @db.VarChar(32)
+  name         String   @db.VarChar(120)
+  provinceCode String?  @map("province_code") @db.VarChar(8)
+  city         String?  @db.VarChar(100)
+  address      String?  @db.VarChar(500)
+  phone        String?  @db.VarChar(20)
   /// Lower number = preferred when choosing where to fulfil from.
-  priority    Int      @default(100) @db.SmallInt
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  priority     Int      @default(100) @db.SmallInt
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  locations       WarehouseLocation[]
-  balances        InventoryBalance[]
-  movements       InventoryMovement[]
-  adjustments     StockAdjustment[]
-  counts          InventoryCount[]
-  transfersOut    StockTransfer[]     @relation("TransferFrom")
-  transfersIn     StockTransfer[]     @relation("TransferTo")
-  stockAlerts     StockAlert[]
-  roleScopes      UserRoleScope[]
-  shipments       Shipment[]
+  locations    WarehouseLocation[]
+  balances     InventoryBalance[]
+  movements    InventoryMovement[]
+  adjustments  StockAdjustment[]
+  counts       InventoryCount[]
+  transfersOut StockTransfer[]     @relation("TransferFrom")
+  transfersIn  StockTransfer[]     @relation("TransferTo")
+  stockAlerts  StockAlert[]
+  roleScopes   UserRoleScope[]
+  shipments    Shipment[]
 
   @@map("warehouses")
 }
@@ -205,17 +205,17 @@ model InventoryMovement {
 /// Checkout holds. Inserting an active reservation increases `reserved`
 /// (fails when not enough is available); leaving `active` releases it.
 model StockReservation {
-  id          String            @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  variantId   String            @map("variant_id") @db.Uuid
-  locationId  String            @map("location_id") @db.Uuid
-  orderId     String?           @map("order_id") @db.Uuid
-  cartId      String?           @map("cart_id") @db.Uuid
-  quantity    Int
-  status      ReservationStatus @default(active)
-  expiresAt   DateTime          @map("expires_at") @db.Timestamptz(6)
-  closedAt    DateTime?         @map("closed_at") @db.Timestamptz(6)
-  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id         String            @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  variantId  String            @map("variant_id") @db.Uuid
+  locationId String            @map("location_id") @db.Uuid
+  orderId    String?           @map("order_id") @db.Uuid
+  cartId     String?           @map("cart_id") @db.Uuid
+  quantity   Int
+  status     ReservationStatus @default(active)
+  expiresAt  DateTime          @map("expires_at") @db.Timestamptz(6)
+  closedAt   DateTime?         @map("closed_at") @db.Timestamptz(6)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   balance InventoryBalance @relation(fields: [variantId, locationId], references: [variantId, locationId], onDelete: Restrict)
   variant ProductVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)

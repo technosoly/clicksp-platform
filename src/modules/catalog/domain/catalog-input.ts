@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MoneyError, parseMoneyInput, type DisplayUnit, type Rial } from "@/lib/money";
 import { cleanText, namesSchema, requiredText, slugInput, SLUG_PATTERN, slugify, type LocalizedName } from "@/lib/i18n/names";
 import { normalizeForSearch, normalizeForStorage, normalizeIdentifier, toEnDigits } from "@/lib/persian-text";
+import { translateFaToEn } from "@/lib/translate/fa-to-en";
 
 export { slugify, SLUG_PATTERN, type LocalizedName };
 
@@ -46,20 +47,6 @@ export const categoryInputSchema = z
 export type CategoryInput = z.input<typeof categoryInputSchema>;
 export type CategoryData = z.output<typeof categoryInputSchema>;
 
-export const brandInputSchema = z
-  .object({ isGenuine: checkbox, isActive: checkbox, sortOrder })
-  .and(z.object({ faName: z.string(), faSlug: z.string(), enName: z.string(), enSlug: z.string() }))
-  .transform((v, ctx) => {
-    const names = namesSchema.safeParse(v);
-    if (!names.success) {
-      ctx.addIssue({ code: "custom", message: names.error.issues[0]?.message ?? "invalid" });
-      return z.NEVER;
-    }
-    return { isGenuine: v.isGenuine, isActive: v.isActive, sortOrder: v.sortOrder, names: names.data };
-  });
-export type BrandInput = z.input<typeof brandInputSchema>;
-export type BrandData = z.output<typeof brandInputSchema>;
-
 // ---------------------------------------------------------------------------
 // Products
 // ---------------------------------------------------------------------------
@@ -82,32 +69,40 @@ const optionalInt = (min: number, max: number, message: string) =>
 export const productDetailsSchema = z
   .object({
     faTitle: requiredText(250, "fa_title_required"),
-    faSlug: slugInput,
-    faShort: cleanText(1000, "invalid_short"),
-    enTitle: cleanText(250, "invalid_title"),
-    enSlug: slugInput,
-    enShort: cleanText(1000, "invalid_short"),
-    brandId: optionalUuid("invalid_brand"),
-    primaryCategoryId: z.uuid("category_required"),
+    faSlug: slugInput.optional().default(""),
+    faShort: cleanText(1000, "invalid_short").optional().default(""),
+    enTitle: cleanText(250, "invalid_title").optional().default(""),
+    enSlug: slugInput.optional().default(""),
+    enShort: cleanText(1000, "invalid_short").optional().default(""),
+    /** Optional: the first ticked category is the main one when it's left out. */
+    primaryCategoryId: z
+      .string()
+      .optional()
+      .transform((v) => (v ? v : null))
+      .pipe(z.uuid("category_required").nullable()),
     categoryIds: z.array(z.uuid("invalid_category")).max(20, "invalid_category"),
-    warrantyMonths: optionalInt(0, 240, "invalid_warranty"),
+    warrantyMonths: optionalInt(0, 240, "invalid_warranty").optional().default(null),
   })
   .transform((v, ctx) => {
+    // The English name is translated from the Persian one when left empty; admins correct it by hand.
+    const enTitle = v.enTitle || translateFaToEn(v.faTitle).slice(0, 250);
     const texts: LocalizedProductText[] = [
       { locale: "fa", title: v.faTitle, slug: v.faSlug || slugify(v.faTitle), shortDescription: v.faShort || null, searchTitle: normalizeForSearch(v.faTitle) },
     ];
-    if (v.enTitle) {
-      texts.push({ locale: "en", title: v.enTitle, slug: v.enSlug || slugify(v.enTitle), shortDescription: v.enShort || null, searchTitle: normalizeForSearch(v.enTitle) });
-    } else if (v.enShort) {
-      ctx.addIssue({ code: "custom", message: "en_title_required" });
-      return z.NEVER;
+    if (enTitle) {
+      texts.push({ locale: "en", title: enTitle, slug: v.enSlug || slugify(enTitle), shortDescription: v.enShort || null, searchTitle: normalizeForSearch(enTitle) });
     }
     if (texts.some((t) => t.slug === "" || !SLUG_PATTERN.test(t.slug))) {
       ctx.addIssue({ code: "custom", message: "invalid_slug" });
       return z.NEVER;
     }
-    const categoryIds = [...new Set([v.primaryCategoryId, ...v.categoryIds])];
-    return { texts, brandId: v.brandId, primaryCategoryId: v.primaryCategoryId, categoryIds, warrantyMonths: v.warrantyMonths };
+    const categoryIds = [...new Set([...(v.primaryCategoryId ? [v.primaryCategoryId] : []), ...v.categoryIds])];
+    const primaryCategoryId = categoryIds[0];
+    if (!primaryCategoryId) {
+      ctx.addIssue({ code: "custom", message: "category_required" });
+      return z.NEVER;
+    }
+    return { texts, primaryCategoryId, categoryIds, warrantyMonths: v.warrantyMonths };
   });
 export type ProductDetailsInput = z.input<typeof productDetailsSchema>;
 export type ProductDetails = z.output<typeof productDetailsSchema>;
@@ -139,6 +134,54 @@ export const variantDetailsSchema = z.object({
 export type VariantDetailsInput = z.input<typeof variantDetailsSchema>;
 export type VariantDetails = z.output<typeof variantDetailsSchema>;
 
+const optionText = (max: number) =>
+  z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => normalizeForStorage(v).replace(/\s+/g, " ").trim())
+    .pipe(z.string().max(max, "invalid_option"));
+
+/**
+ * The model and colour a customer picks for a variant. English names are
+ * translated from the Persian ones when left empty. A variant may have only a
+ * model or only a colour.
+ */
+export const variantOptionsSchema = z
+  .object({
+    modelFa: optionText(100),
+    modelEn: optionText(100),
+    colorFa: optionText(60),
+    colorEn: optionText(60),
+    colorHex: z
+      .string()
+      .optional()
+      .default("")
+      .transform((v) => v.trim().toLowerCase())
+      .pipe(z.union([z.literal(""), z.string().regex(/^#[0-9a-f]{6}$/, "invalid_color")])),
+  })
+  .transform((v) => {
+    const modelEn = v.modelFa ? v.modelEn || translateFaToEn(v.modelFa).slice(0, 100) : "";
+    const colorEn = v.colorFa ? v.colorEn || translateFaToEn(v.colorFa).slice(0, 60) : "";
+    return {
+      colorHex: v.colorFa && v.colorHex ? v.colorHex : null,
+      names: {
+        fa: { modelName: v.modelFa || null, colorName: v.colorFa || null },
+        en: { modelName: modelEn || null, colorName: colorEn || null },
+      },
+    };
+  });
+export type VariantOptionsInput = z.input<typeof variantOptionsSchema>;
+export type VariantOptions = z.output<typeof variantOptionsSchema>;
+
+/** Stock on hand typed by an admin (a whole number, 0 to 1,000,000). */
+export const stockSchema = z
+  .string()
+  .transform((v) => toEnDigits(v).replace(/[,٬\s]/g, "").trim())
+  .pipe(z.string().regex(/^\d{1,7}$/, "invalid_stock"))
+  .transform(Number)
+  .pipe(z.number().int().min(0, "invalid_stock").max(1_000_000, "invalid_stock"));
+
 /** Prices typed in the store's display unit, stored as integer Rial. */
 export interface PriceChange {
   price: Rial;
@@ -155,6 +198,18 @@ function parsePrice(input: string, unit: DisplayUnit): Rial | "invalid" {
     if (error instanceof MoneyError) return "invalid";
     throw error;
   }
+}
+
+/**
+ * "Price before discount" and "price after discount" as the admin screens
+ * ask for them, as a price form: with only one of them filled, that is the
+ * price and there is no discount.
+ */
+export function beforeAfterPrices(input: { priceBefore: string; priceAfter: string }): { price: string; compareAtPrice: string } {
+  const before = input.priceBefore.trim();
+  const after = input.priceAfter.trim();
+  if (before && after) return { price: after, compareAtPrice: before };
+  return { price: after || before, compareAtPrice: "" };
 }
 
 /** Parses a price form: price required (> 0), compare-at optional and above the price. */
@@ -177,7 +232,6 @@ export const identifierInputSchema = z
       .string()
       .transform((v) => normalizeForStorage(toEnDigits(v)))
       .pipe(z.string().min(1, "invalid_identifier").max(100, "invalid_identifier")),
-    brandId: optionalUuid("invalid_brand"),
   })
   .transform((v, ctx) => {
     const normalizedValue = normalizeIdentifier(v.value);
@@ -190,7 +244,7 @@ export const identifierInputSchema = z
       ctx.addIssue({ code: "custom", message: "invalid_barcode" });
       return z.NEVER;
     }
-    return { ...v, normalizedValue };
+    return { ...v, brandId: null, normalizedValue };
   });
 export type IdentifierInput = z.input<typeof identifierInputSchema>;
 

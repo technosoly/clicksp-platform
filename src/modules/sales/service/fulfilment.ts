@@ -5,24 +5,22 @@ import { recordAudit } from "@/modules/audit/service/audit";
 import { takeOrderStock } from "@/modules/inventory/service/stock";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
-import { markShipmentsDelivered, recordShipments } from "@/modules/shipping/service/shipments";
+import { recordShipments } from "@/modules/shipping/service/shipments";
 import { adminOrder, insertOutboxEvent, lockOrderForFulfilment, setActingUser, setOrderStatus } from "../repo/order-repo";
 
 /**
- * Packing and shipping paid orders (order.fulfil; Store Staff only for orders
- * whose stock is all in their warehouses). Each step locks the order, moves
- * it one step along the state machine the database enforces, and is audited:
- * - pack:    paid -> processing
- * - ship:    processing -> shipped. The held stock leaves the shelves as
- *            'sale' movements and a shipment per warehouse is recorded, with
- *            the carrier's tracking code when there is one.
- * - deliver: shipped -> delivered.
- * Shipping and delivery are written to the outbox for customer messages.
+ * Marking a paid order as shipped (order.fulfil; Store Staff only for orders
+ * whose stock is all in their warehouses). One step: the order is locked,
+ * moved paid -> processing -> shipped along the state machine the database
+ * enforces (an order left in processing by the earlier two-step flow ships
+ * from there), the held stock leaves the shelves as 'sale' movements, a
+ * shipment is recorded with the carrier's tracking code when there is one,
+ * and the change is audited and written to the outbox for customer messages.
  */
 
-export const FULFIL_STEPS = { pack: "paid", ship: "processing", deliver: "shipped" } as const;
+export const FULFIL_STEPS = { ship: ["paid", "processing"] } as const;
 export type FulfilStep = keyof typeof FULFIL_STEPS;
-const NEXT = { pack: "processing", ship: "shipped", deliver: "delivered" } as const;
+const NEXT = { ship: "shipped" } as const;
 
 export type FulfilResult = { status: "ok" } | { status: "not_found" } | { status: "wrong_status" } | { status: "stock_mismatch" } | { status: "invalid"; field: string };
 
@@ -61,16 +59,16 @@ export async function fulfilOrder(actor: Actor, orderNumber: string, step: Fulfi
     throw error;
   }
   if (!order) return { status: "not_found" };
-  const code = step === "ship" ? trackingCode(input.trackingCode ?? "") : null;
+  const code = trackingCode(input.trackingCode ?? "");
   if (code === "invalid") return { status: "invalid", field: "invalid_tracking" };
 
   class StockMismatch extends Error {}
   const done = await transaction(async (tx) => {
     const locked = await lockOrderForFulfilment(tx, order.id);
-    if (!locked || locked.status !== FULFIL_STEPS[step]) return false;
+    if (!locked || !(FULFIL_STEPS[step] as readonly string[]).includes(locked.status)) return false;
     await setActingUser(tx, userId);
     const at = new Date();
-    if (step === "ship") {
+    {
       const taken = await takeOrderStock(tx, order.id, userId, locked.orderNumber.toString(), locked.items);
       // Rolls the whole step back: nothing ships when the held stock doesn't match the lines.
       if (!taken) throw new StockMismatch();
@@ -86,25 +84,23 @@ export async function fulfilOrder(actor: Actor, orderNumber: string, step: Fulfi
       }
       if (locked.shippingMethodId && byWarehouse.size > 0) await recordShipments(tx, { orderId: order.id, methodId: locked.shippingMethodId, trackingCode: code, at, byWarehouse });
     }
-    if (step === "deliver") await markShipmentsDelivered(tx, order.id, at);
+    if (locked.status === "paid") await setOrderStatus(tx, order.id, "processing", null);
     await setOrderStatus(tx, order.id, NEXT[step], null);
     await recordAudit(tx, actor.meta, {
       actorUserId: userId,
       action: `order.${NEXT[step]}`,
       entityType: "order",
       entityId: order.id,
-      before: { status: FULFIL_STEPS[step] },
+      before: { status: locked.status },
       after: { status: NEXT[step], ...(code ? { trackingCode: code } : {}) },
     });
-    if (step !== "pack") {
-      await insertOutboxEvent(tx, {
-        topic: `order.${NEXT[step]}`,
-        aggregateType: "order",
-        aggregateId: order.id,
-        payload: { orderNumber: locked.orderNumber.toString(), ...(code ? { trackingCode: code } : {}) },
-        dedupeKey: `order.${NEXT[step]}:${order.id}`,
-      });
-    }
+    await insertOutboxEvent(tx, {
+      topic: `order.${NEXT[step]}`,
+      aggregateType: "order",
+      aggregateId: order.id,
+      payload: { orderNumber: locked.orderNumber.toString(), ...(code ? { trackingCode: code } : {}) },
+      dedupeKey: `order.${NEXT[step]}:${order.id}`,
+    });
     return true;
   }).catch((error: unknown) => {
     if (error instanceof StockMismatch) return "stock_mismatch" as const;

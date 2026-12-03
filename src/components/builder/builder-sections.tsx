@@ -15,7 +15,6 @@ import { shopBanners } from "@/modules/content/service/banners";
 import { mediaUrl, pickRendition, srcSet } from "@/modules/media/domain/image-rules";
 import type { BuilderDocument, BuilderSection, Visibility } from "@/modules/pagebuilder/domain/registry";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
-import { shopMotorcycleBrands } from "@/modules/vehicles/service/shop";
 
 type ShopLocale = "fa" | "en";
 
@@ -58,9 +57,8 @@ async function loadData(sections: readonly BuilderSection[], locale: ShopLocale)
   const has = (type: BuilderSection["type"]) => sections.some((s) => s.type === type);
   const categories = max("categories");
   const latest = max("latestProducts");
-  const [home, brands, unit, banners, articles] = await Promise.all([
+  const [home, unit, banners, articles] = await Promise.all([
     categories || latest ? shopHome(locale, { categories, latest }) : { categories: [], latest: [] },
-    has("motorcycles") ? shopMotorcycleBrands(locale) : [],
     latest ? getDisplayUnit() : null,
     has("bannerSlider") ? shopBanners(locale) : [],
     has("latestArticles") ? shopArticles(locale, 1) : { items: [] },
@@ -70,8 +68,7 @@ async function loadData(sections: readonly BuilderSection[], locale: ShopLocale)
     if (!main) return [];
     return [{ ...b, kind: "image" as const, desktop: { src: mediaUrl(main.key), srcSet: srcSet(b.desktop), width: main.width, height: main.height }, mobile: b.mobile.length ? { srcSet: srcSet(b.mobile) } : null }];
   });
-  const models = brands.flatMap((b) => b.models.map((m) => ({ id: m.id, slug: m.slug, name: `${b.name} ${m.name}` })));
-  return { home, models, unit, slides: slides.length ? slides : await defaultSlides(locale), articles: articles.items };
+  return { home, unit, slides: slides.length ? slides : await defaultSlides(locale), articles: articles.items };
 }
 
 /** The built-in brand slides shown while no banner is live, so the slider is never empty. */
@@ -147,34 +144,8 @@ function render(s: BuilderSection, data: Data, locale: ShopLocale, ctx: { t: Tr;
       );
     }
 
-    case "motorcycles": {
-      const models = data.models.slice(0, s.props.limit);
-      return (
-        <section aria-labelledby={hid} className={wrap}>
-          <div className="flex items-baseline justify-between gap-2">
-            <Heading id={hid} value={s.props.heading} fallback={ts("byMotorcycle")} locale={locale} />
-            <Link href="/motorcycles" className="text-sm text-brand-orange-strong underline">
-              {ts("allMotorcycles")}
-            </Link>
-          </div>
-          {models.length === 0 ? (
-            <p className="text-muted-foreground" data-testid="home-bikes-empty">
-              {ts("motorcyclesEmpty")}
-            </p>
-          ) : (
-            <ul className="flex flex-wrap gap-2" data-testid="home-bikes">
-              {models.map((m) => (
-                <li key={m.id}>
-                  <Link href={`/motorcycles/${m.slug}`} className="inline-flex min-h-11 items-center rounded-full border bg-card px-4 text-sm hover:border-brand-orange">
-                    {m.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      );
-    }
+    case "motorcycles":
+      return null; // retired: motorcycles were removed from the shop
 
     case "categories": {
       const categories = data.home.categories.slice(0, Math.min(s.props.limit, 3)); // the three main categories only

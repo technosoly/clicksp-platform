@@ -37,10 +37,11 @@ export default async function AdminApprovalsPage({
   const { data } = await adminPage(
     locale,
     async (actor) => {
-      await authorizeAny(actor, ["price.update", "price.update.propose", "inventory.adjust"], "approvals");
+      // Only Super Admins and Business Admins (the store owner) see approvals.
+      await authorizeAny(actor, ["price.update"], "approvals");
       return {
         inbox: actor.permissions.has("price.update") ? await listApprovalInbox(actor, view) : null,
-        mine: actor.permissions.has("price.update.propose") ? await listOwnApprovalRequests(actor) : null,
+        mine: null as Awaited<ReturnType<typeof listOwnApprovalRequests>> | null,
         unit: await getDisplayUnit(),
       };
     },

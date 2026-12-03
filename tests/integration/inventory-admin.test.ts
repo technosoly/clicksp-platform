@@ -46,7 +46,6 @@ async function product(actor: Actor) {
       enTitle: "",
       enSlug: "",
       enShort: "",
-      brandId: "",
       primaryCategoryId: category.id,
       categoryIds: [],
       warrantyMonths: "",

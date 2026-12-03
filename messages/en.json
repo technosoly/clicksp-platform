@@ -677,7 +677,26 @@
       "imageHint": "JPEG, PNG, WebP or AVIF, up to 10 MB, at least 200 pixels on each side.",
       "altFa": "Photo description (Persian)",
       "altEn": "Photo description (English)",
-      "altHint": "Read aloud to blind visitors and used by search engines. Left empty, the product name is used."
+      "altHint": "Read aloud to blind visitors and used by search engines. Left empty, the product name is used.",
+      "autoEnHint": "Translated from Persian automatically; fix it if it is wrong.",
+      "categories": "Categories",
+      "categoriesHint": "A product can be in several categories.",
+      "slugEn": "English URL",
+      "priceBeforeIn": "Price before discount ({unit})",
+      "priceAfterIn": "Price after discount ({unit})",
+      "priceAfterHint": "Leave empty if there is no discount.",
+      "mainVariantPriceHint": "Price of the main colour/model; set the others in full edit.",
+      "model": "Model",
+      "modelHint": "For example \"200cc\" or \"Size L\"; optional.",
+      "modelEn": "Model (English)",
+      "color": "Colour",
+      "colorHint": "For example \"Red\"; optional.",
+      "colorEn": "Colour (English)",
+      "colorSwatch": "Show a colour swatch",
+      "stock": "Stock",
+      "stockHint": "How many can be sold.",
+      "skuAutoHint": "Created automatically if left empty.",
+      "onSale": "On sale"
     },
     "categoriesTitle": "Categories",
     "categoriesIntro": "The category tree customers browse. Categories are switched off, never deleted.",
@@ -745,7 +764,12 @@
       "imageAdded": "Photo uploaded.",
       "imagePrimary": "Main photo changed.",
       "imageMoved": "Order changed.",
-      "imageRemoved": "Photo removed."
+      "imageRemoved": "Photo removed.",
+      "savedPriceProposed": "Saved; the new price is waiting for approval.",
+      "variantAddedPriceProposed": "Added; its price is waiting for approval.",
+      "variantRemoved": "Removed.",
+      "categoryMoved": "Moved.",
+      "productCreatedStockFailed": "Product created but stock was not saved; enter it again in full edit."
     },
     "publish": "Publish",
     "unpublish": "Back to draft",
@@ -803,7 +827,7 @@
       "invalid_short": "The short description is too long.",
       "en_title_required": "Add an English name for the English description.",
       "invalid_brand": "Choose a brand from the list.",
-      "category_required": "Choose a category.",
+      "category_required": "Choose at least one category.",
       "invalid_category": "Choose categories from the list.",
       "invalid_warranty": "Warranty must be 0 to 240 months.",
       "sku_required": "Enter a SKU.",
@@ -832,7 +856,17 @@
       "image_too_small": "The photo is too small (at least 200 pixels on each side).",
       "alt_fa_required": "Enter a Persian description.",
       "invalid_alt": "The description is too long.",
-      "invalid": "That action isn't possible."
+      "invalid": "That action isn't possible.",
+      "media_full": "No free slot; at most 8 photos or videos.",
+      "video_too_large": "The video is larger than 10 MB.",
+      "video_type": "Only MP4 or WebM video.",
+      "video_missing": "No file chosen.",
+      "invalid_stock": "Stock must be a whole number, zero or more.",
+      "insufficient_stock": "That is less than what orders have reserved.",
+      "option_required": "Enter a colour or a model.",
+      "invalid_option": "The colour or model name is too long.",
+      "invalid_color": "Invalid colour code.",
+      "main_variant": "The product's main row can't be removed."
     },
     "imagesTitle": "Photos",
     "imagesHelp": "The main photo is shown in lists and first on the product page. Photos are resized for phones automatically; location data and anything else hidden in the file is removed.",
@@ -849,7 +883,30 @@
     "categoryImageTitle": "Category picture",
     "categoryImageHelp": "Shown on the category's card in the shop. Until you add one, a placeholder is shown.",
     "brandLogoTitle": "Brand logo",
-    "brandLogoHelp": "Shown next to the brand's products and on its page. Until you add one, a placeholder is shown."
+    "brandLogoHelp": "Shown next to the brand's products and on its page. Until you add one, a placeholder is shown.",
+    "translate": "Translate",
+    "translateAgain": "Translate again from Persian",
+    "moreDetails": "More details (descriptions, URL, warranty)",
+    "noCategories": "No categories yet; create one first.",
+    "actions": "Actions",
+    "readOnly": "View only",
+    "fullEdit": "Full edit",
+    "galleryTitle": "Photos and video",
+    "galleryHelp": "Up to {count} items. Photos are cropped square (1:1). Video: MP4 or WebM up to 10 MB. The first photo is the main one.",
+    "addMedia": "Add photo or video",
+    "video": "Video",
+    "variantsHelp": "Add one row per colour and model, each with its own price and stock. Customers pick a colour and see only that colour's models, price and stock.",
+    "stockLine": "Stock: {onHand} · Sellable: {available}",
+    "removeVariant": "Remove",
+    "removeVariantConfirm": "Remove this colour/model?",
+    "treeHelp": "Drag a category onto the middle of another to make it a subcategory, or onto its top or bottom edge to reorder. On phones, use the buttons on each row.",
+    "treeDropTop": "Drop here to move to the top level",
+    "treeMove": {
+      "up": "Up",
+      "down": "Down",
+      "in": "Into the category above",
+      "out": "Out one level"
+    }
   },
   "AdminApprovals": {
     "title": "Approvals",
@@ -1350,7 +1407,8 @@
     "availability": {
       "in_stock": "In stock",
       "low": "Only a few left",
-      "out": "Out of stock"
+      "out": "Out of stock",
+      "left": "Only {count} left"
     },
     "sku": "Code",
     "warranty": "Warranty",
@@ -1393,7 +1451,14 @@
     "verifiedPartsCount": "{count} verified parts",
     "motorcyclePartsEmpty": "No verified parts for this choice yet. Ask us, we may still have the part.",
     "yearPlaceholder": "2019",
-    "persianOnly": "This page hasn't been written in English yet, so it is shown in Persian."
+    "persianOnly": "This page hasn't been written in English yet, so it is shown in Persian.",
+    "galleryPrevious": "Previous",
+    "galleryNext": "Next",
+    "galleryThumbnails": "Product images",
+    "galleryVideo": "Video {n}",
+    "galleryPhoto": "Photo {n}",
+    "color": "Colour",
+    "model": "Model"
   },
   "Cart": {
     "title": "Your cart",
@@ -1668,7 +1733,7 @@
   },
   "AdminOrders": {
     "title": "Orders",
-    "intro": "Orders placed in the shop, newest first.",
+    "intro": "Orders: a confirmed cart awaits payment, a settled one is paid, and you mark it shipped when the parcel leaves.",
     "filter": "Filter by status",
     "all": "All",
     "empty": "No orders here.",
@@ -1703,7 +1768,7 @@
     "messages": {
       "cancelled": "Order cancelled; stock released.",
       "pack": "Marked as being packed.",
-      "ship": "Marked shipped; stock updated.",
+      "ship": "The order is marked shipped.",
       "deliver": "Marked delivered."
     },
     "onlinePaymentReason": "paid online",
@@ -1727,7 +1792,7 @@
       },
       "ship": {
         "title": "Ship the order",
-        "help": "When the parcel leaves, the parts come off the stock and the customer can see the tracking code.",
+        "help": "Press this once the parcel has left; the order becomes Shipped and the customer sees the tracking code.",
         "submit": "Mark shipped"
       },
       "deliver": {
@@ -2928,5 +2993,24 @@
       "cancel": "Cancel",
       "leaving": "Signing out…"
     }
+  },
+  "AdminCustomers": {
+    "title": "Customers",
+    "intro": "Everyone who signs in to the shop with a mobile number is added here automatically ({count}).",
+    "search": "Search by mobile number or name",
+    "searchButton": "Search",
+    "empty": "No customer has signed in yet.",
+    "name": "Name",
+    "phone": "Mobile",
+    "joined": "First sign-in",
+    "lastLogin": "Last sign-in",
+    "status": "Status",
+    "noName": "No name",
+    "statuses": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "previous": "Previous",
+    "next": "Next"
   }
 }

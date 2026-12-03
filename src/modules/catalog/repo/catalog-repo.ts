@@ -1,11 +1,11 @@
 /**
- * Database access for the catalog admin (Phase 6): categories, brands,
+ * Database access for the catalog admin (Phase 6): categories,
  * products, variants, prices, part numbers and price approvals. Every
  * function takes a client so services can run it inside a transaction.
  */
 import { Prisma } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
-import type { BrandData, CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails } from "../domain/catalog-input";
+import type { CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails, VariantOptions } from "../domain/catalog-input";
 
 type Tx = Prisma.TransactionClient;
 
@@ -125,15 +125,15 @@ export async function categoryWithDescendants(client: DbClient, id: string): Pro
 
 async function writeNames(
   tx: Tx,
-  model: "categoryTranslation" | "brandTranslation",
-  owner: { categoryId: string } | { brandId: string },
+  model: "categoryTranslation",
+  owner: { categoryId: string },
   names: LocalizedName[],
 ): Promise<void> {
   const delegate = tx[model] as unknown as {
     upsert(args: unknown): Promise<unknown>;
     deleteMany(args: unknown): Promise<unknown>;
   };
-  const ownerKey = Object.keys(owner)[0] as "categoryId" | "brandId";
+  const ownerKey = Object.keys(owner)[0] as "categoryId";
   const ownerId = Object.values(owner)[0] as string;
   for (const n of names) {
     await delegate.upsert({
@@ -163,59 +163,20 @@ export async function updateCategoryRow(tx: Tx, id: string, data: CategoryData):
   await writeNames(tx, "categoryTranslation", { categoryId: id }, data.names);
 }
 
-// ---------------------------------------------------------------------------
-// Brands
-// ---------------------------------------------------------------------------
-
-export interface BrandRow {
-  id: string;
-  isGenuine: boolean;
-  isActive: boolean;
-  sortOrder: number;
-  names: Names;
-  productCount: number;
-}
-
-export async function listBrands(client: DbClient): Promise<BrandRow[]> {
-  const rows = await client.brand.findMany({
-    where: { deletedAt: null },
-    select: {
-      id: true,
-      isGenuine: true,
-      isActive: true,
-      sortOrder: true,
-      translations: { select: { locale: true, name: true, slug: true } },
-      _count: { select: { products: true } },
-    },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
-  return rows.map((r) => ({
-    id: r.id,
-    isGenuine: r.isGenuine,
-    isActive: r.isActive,
-    sortOrder: r.sortOrder,
-    names: namesOf(r.translations),
-    productCount: r._count.products,
-  }));
-}
-
-export async function getBrand(client: DbClient, id: string) {
-  const row = await client.brand.findFirst({
-    where: { id, deletedAt: null },
-    select: { id: true, isGenuine: true, isActive: true, sortOrder: true, logoMediaId: true, translations: { select: { locale: true, name: true, slug: true } } },
-  });
-  return row ? { ...row, names: namesOf(row.translations) } : null;
-}
-
-export async function insertBrand(tx: Tx, data: BrandData): Promise<string> {
-  const row = await tx.brand.create({ data: { isGenuine: data.isGenuine, isActive: data.isActive, sortOrder: data.sortOrder }, select: { id: true } });
-  await writeNames(tx, "brandTranslation", { brandId: row.id }, data.names);
-  return row.id;
-}
-
-export async function updateBrandRow(tx: Tx, id: string, data: BrandData): Promise<void> {
-  await tx.brand.update({ where: { id }, data: { isGenuine: data.isGenuine, isActive: data.isActive, sortOrder: data.sortOrder } });
-  await writeNames(tx, "brandTranslation", { brandId: id }, data.names);
+/**
+ * Moves a category under another parent (null = top level) and numbers the
+ * new parent's children in the given order. Ids that aren't children of
+ * that parent are ignored; children not listed keep their place after them.
+ * The database refuses cycles and trees deeper than allowed.
+ */
+export async function moveCategoryRow(tx: Tx, id: string, parentId: string | null, order: readonly string[]): Promise<void> {
+  await tx.category.update({ where: { id }, data: { parentId } });
+  const siblings = await tx.category.findMany({ where: { parentId, deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
+  const ids = new Set(siblings.map((s) => s.id));
+  const ordered = [...order.filter((x) => ids.has(x)), ...siblings.map((s) => s.id).filter((x) => !order.includes(x))];
+  for (const [index, sibling] of [...new Set(ordered)].entries()) {
+    await tx.category.update({ where: { id: sibling }, data: { sortOrder: index * 10 } });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -227,10 +188,14 @@ export interface ProductListRow {
   status: ProductStatusKey;
   faTitle: string | null;
   enTitle: string | null;
+  variantId: string | null;
   sku: string | null;
   price: bigint | null;
-  brandName: string | null;
-  categoryName: string | null;
+  compareAtPrice: bigint | null;
+  variantCount: number;
+  categoryIds: string[];
+  /** Renditions of the main photo (public, ready), for a thumbnail. */
+  thumbnail: unknown;
   updatedAt: Date;
 }
 
@@ -267,14 +232,30 @@ export async function listProducts(
   }
   const offset = (filter.page - 1) * PRODUCT_PAGE_SIZE;
   const rows = await client.$queryRaw<
-    { id: string; status: ProductStatusKey; fa_title: string | null; en_title: string | null; sku: string | null; price: bigint | null; brand_name: string | null; category_name: string | null; updated_at: Date }[]
+    {
+      id: string;
+      status: ProductStatusKey;
+      fa_title: string | null;
+      en_title: string | null;
+      variant_id: string | null;
+      sku: string | null;
+      price: bigint | null;
+      compare_at_price: bigint | null;
+      variant_count: number;
+      category_ids: string[] | null;
+      thumbnail: unknown;
+      updated_at: Date;
+    }[]
   >`
     SELECT p.id::text, p.status::text AS status,
            (SELECT title FROM product_translations WHERE product_id = p.id AND locale = 'fa') AS fa_title,
            (SELECT title FROM product_translations WHERE product_id = p.id AND locale = 'en') AS en_title,
-           v.sku, v.price,
-           (SELECT name FROM brand_translations WHERE brand_id = p.brand_id AND locale = 'fa') AS brand_name,
-           (SELECT name FROM category_translations WHERE category_id = p.primary_category_id AND locale = 'fa') AS category_name,
+           v.id::text AS variant_id, v.sku, v.price, v.compare_at_price,
+           (SELECT count(*)::int FROM product_variants x WHERE x.product_id = p.id AND x.deleted_at IS NULL) AS variant_count,
+           ARRAY(SELECT pc.category_id::text FROM product_categories pc WHERE pc.product_id = p.id ORDER BY pc.sort_order) AS category_ids,
+           (SELECT m.renditions FROM product_images i JOIN media_library m ON m.id = i.media_id
+             WHERE i.product_id = p.id AND m.kind = 'image' AND m.status = 'ready' AND m.visibility = 'public' AND m.deleted_at IS NULL
+             ORDER BY i.is_primary DESC, i.sort_order LIMIT 1) AS thumbnail,
            p.updated_at
       FROM products p
       LEFT JOIN product_variants v ON v.product_id = p.id AND v.is_default AND v.deleted_at IS NULL
@@ -287,10 +268,13 @@ export async function listProducts(
       status: r.status,
       faTitle: r.fa_title,
       enTitle: r.en_title,
+      variantId: r.variant_id,
       sku: r.sku,
       price: r.price,
-      brandName: r.brand_name,
-      categoryName: r.category_name,
+      compareAtPrice: r.compare_at_price,
+      variantCount: r.variant_count,
+      categoryIds: r.category_ids ?? [],
+      thumbnail: r.thumbnail,
       updatedAt: r.updated_at,
     })),
     hasMore: rows.length > PRODUCT_PAGE_SIZE,
@@ -313,7 +297,6 @@ export async function getProductDetail(client: DbClient, productId: string) {
     select: {
       id: true,
       status: true,
-      brandId: true,
       primaryCategoryId: true,
       warrantyMonths: true,
       publishedAt: true,
@@ -338,6 +321,9 @@ export async function getProductDetail(client: DbClient, productId: string) {
           minOrderQty: true,
           maxOrderQty: true,
           isActive: true,
+          colorHex: true,
+          sortOrder: true,
+          translations: { select: { locale: true, modelName: true, colorName: true } },
         },
       },
       identifiers: {
@@ -375,7 +361,6 @@ export async function insertProduct(
   const product = await tx.product.create({
     data: {
       status: "draft",
-      brandId: input.details.brandId,
       primaryCategoryId: input.details.primaryCategoryId,
       warrantyMonths: input.details.warrantyMonths,
       createdById: input.actorId,
@@ -401,7 +386,7 @@ export async function insertProduct(
 export async function updateProductRow(tx: Tx, productId: string, details: ProductDetails, actorId: string): Promise<void> {
   await tx.product.update({
     where: { id: productId },
-    data: { brandId: details.brandId, primaryCategoryId: details.primaryCategoryId, warrantyMonths: details.warrantyMonths, updatedById: actorId },
+    data: { primaryCategoryId: details.primaryCategoryId, warrantyMonths: details.warrantyMonths, updatedById: actorId },
   });
   await writeProductTexts(tx, productId, details);
 }
@@ -450,6 +435,58 @@ export async function updateVariantRow(tx: Tx, variantId: string, details: Varia
       isActive: details.isActive,
     },
   });
+}
+
+/** Writes a variant's model / colour (both languages) and swatch. */
+export async function writeVariantOptions(tx: Tx, variantId: string, options: VariantOptions): Promise<void> {
+  await tx.productVariant.update({ where: { id: variantId }, data: { colorHex: options.colorHex } });
+  for (const locale of ["fa", "en"] as const) {
+    const n = options.names[locale];
+    if (n.modelName || n.colorName) {
+      await tx.productVariantTranslation.upsert({
+        where: { variantId_locale: { variantId, locale } },
+        create: { variantId, locale, modelName: n.modelName, colorName: n.colorName },
+        update: { modelName: n.modelName, colorName: n.colorName },
+      });
+    } else {
+      await tx.productVariantTranslation.deleteMany({ where: { variantId, locale } });
+    }
+  }
+}
+
+/** A new variant with its price (0 = not priced yet) after the product's others. */
+export async function insertOptionVariant(tx: Tx, productId: string, input: { sku: { sku: string; skuNormalized: string }; price: bigint; compareAtPrice: bigint | null; isActive: boolean }): Promise<string> {
+  const agg = await tx.productVariant.aggregate({ where: { productId }, _max: { sortOrder: true } });
+  const row = await tx.productVariant.create({
+    data: {
+      productId,
+      sku: input.sku.sku,
+      skuNormalized: input.sku.skuNormalized,
+      isDefault: false,
+      price: input.price,
+      compareAtPrice: input.compareAtPrice,
+      isActive: input.isActive,
+      sortOrder: (agg._max.sortOrder ?? 0) + 1,
+    },
+    select: { id: true },
+  });
+  return row.id;
+}
+
+export async function setVariantActiveRow(tx: Tx, variantId: string, isActive: boolean): Promise<void> {
+  await tx.productVariant.update({ where: { id: variantId }, data: { isActive } });
+}
+
+/** Soft-deletes a variant that isn't the product's main one (orders keep their snapshot). */
+export async function softDeleteVariantRow(tx: Tx, variantId: string): Promise<boolean> {
+  const { count } = await tx.productVariant.updateMany({ where: { id: variantId, isDefault: false, deletedAt: null }, data: { deletedAt: new Date(), isActive: false } });
+  return count === 1;
+}
+
+/** SKUs (normalized) already used, to suggest the next free one. */
+export async function skusTaken(client: DbClient, normalized: readonly string[]): Promise<Set<string>> {
+  const rows = await client.productVariant.findMany({ where: { skuNormalized: { in: [...normalized] }, deletedAt: null }, select: { skuNormalized: true } });
+  return new Set(rows.map((r) => r.skuNormalized));
 }
 
 export async function getVariant(client: DbClient, variantId: string) {
@@ -673,30 +710,32 @@ export async function listProductImages(client: DbClient, productId: string) {
   const rows = await client.productImage.findMany({
     where: { productId },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, variantId: true },
+    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, variantId: true, media: { select: { kind: true } } },
   });
-  return rows.map((r) => ({ ...r, alt: r.alt as unknown as ImageAlt }));
+  return rows.map((r) => ({ id: r.id, mediaId: r.mediaId, isPrimary: r.isPrimary, sortOrder: r.sortOrder, variantId: r.variantId, kind: r.media.kind, alt: r.alt as unknown as ImageAlt }));
 }
 
 export async function getProductImage(client: DbClient, productId: string, imageId: string) {
   const row = await client.productImage.findFirst({
     where: { id: imageId, productId },
-    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true },
+    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, media: { select: { kind: true } } },
   });
-  return row ? { ...row, alt: row.alt as unknown as ImageAlt } : null;
+  return row ? { id: row.id, mediaId: row.mediaId, isPrimary: row.isPrimary, sortOrder: row.sortOrder, kind: row.media.kind, alt: row.alt as unknown as ImageAlt } : null;
 }
 
 /** Adds an image at the end; the first image of a product becomes its main one. */
-export async function insertProductImage(tx: Tx, productId: string, mediaId: string, alt: ImageAlt): Promise<string> {
-  // Serialize additions for this product so order and the main image stay consistent.
+export async function insertProductImage(tx: Tx, productId: string, mediaId: string, alt: ImageAlt, limit: number, isVideo = false): Promise<string | null> {
+  // Serialize additions for this product so order, the limit and the main image stay consistent.
   await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
   const agg = await tx.productImage.aggregate({ where: { productId }, _max: { sortOrder: true }, _count: { _all: true } });
+  if (agg._count._all >= limit) return null;
   const row = await tx.productImage.create({
     data: {
       productId,
       mediaId,
       alt: alt as unknown as Prisma.InputJsonValue,
-      isPrimary: agg._count._all === 0,
+      // The main photo is always a photo: a video never takes that place.
+      isPrimary: !isVideo && (await tx.productImage.count({ where: { productId, isPrimary: true } })) === 0,
       sortOrder: (agg._max.sortOrder ?? -1) + 1,
     },
     select: { id: true },
@@ -738,22 +777,16 @@ export async function deleteProductImage(tx: Tx, productId: string, imageId: str
   if (!row) return null;
   await tx.productImage.delete({ where: { id: imageId } });
   if (row.isPrimary) {
-    const next = await tx.productImage.findFirst({ where: { productId }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
+    const next = await tx.productImage.findFirst({ where: { productId, media: { kind: "image" } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true } });
     if (next) await tx.productImage.update({ where: { id: next.id }, data: { isPrimary: true } });
   }
   return row.mediaId;
 }
 
 // ---------------------------------------------------------------------------
-// Brand logos and category pictures
+// Category pictures
 // ---------------------------------------------------------------------------
 
-/** Sets (or clears) a brand's logo; returns the previous media id. */
-export async function setBrandLogoRow(tx: Tx, brandId: string, mediaId: string | null): Promise<string | null> {
-  const [row] = await tx.$queryRaw<{ logo_media_id: string | null }[]>`SELECT logo_media_id FROM brands WHERE id = ${brandId}::uuid FOR UPDATE`;
-  await tx.brand.update({ where: { id: brandId }, data: { logoMediaId: mediaId } });
-  return row?.logo_media_id ?? null;
-}
 
 /** Sets (or clears) a category's picture; returns the previous media id. */
 export async function setCategoryImageRow(tx: Tx, categoryId: string, mediaId: string | null): Promise<string | null> {

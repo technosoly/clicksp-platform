@@ -53,7 +53,6 @@ describe("category and product input", () => {
       enTitle: "Pads",
       enSlug: "",
       enShort: "",
-      brandId: "",
       primaryCategoryId: UUID,
       categoryIds: [UUID2, UUID],
       warrantyMonths: "۶",
@@ -61,10 +60,11 @@ describe("category and product input", () => {
     expect(parsed.categoryIds).toEqual([UUID, UUID2]);
     expect(parsed.warrantyMonths).toBe(6);
     expect(parsed.texts.map((t) => t.slug)).toEqual(["لنت", "pads"]);
-    expect(
-      productDetailsSchema.safeParse({ faTitle: "x", faSlug: "", faShort: "", enTitle: "", enSlug: "", enShort: "only english text", brandId: "", primaryCategoryId: UUID, categoryIds: [], warrantyMonths: "" }).error
-        ?.issues[0]?.message,
-    ).toBe("en_title_required");
+    // An empty English name is translated from the Persian one.
+    const auto = productDetailsSchema.parse({ faTitle: "لنت ترمز جلو", categoryIds: [UUID] });
+    expect(auto.texts.find((t) => t.locale === "en")?.title).toBe("Front Brake Pad");
+    expect(auto.primaryCategoryId).toBe(UUID);
+    expect(productDetailsSchema.safeParse({ faTitle: "x", categoryIds: [] }).error?.issues[0]?.message).toBe("category_required");
   });
 });
 
@@ -86,9 +86,9 @@ describe("SKU, prices, identifiers", () => {
   });
 
   it("normalizes part numbers and checks barcodes", () => {
-    expect(identifierInputSchema.parse({ type: "oem", value: "۱۲۳-ab 45", brandId: "" })).toEqual({ type: "oem", value: "123-ab 45", normalizedValue: "123AB45", brandId: null });
-    expect(identifierInputSchema.safeParse({ type: "barcode", value: "12AB", brandId: "" }).error?.issues[0]?.message).toBe("invalid_barcode");
-    expect(identifierInputSchema.safeParse({ type: "sku", value: "1", brandId: "" }).success).toBe(false);
+    expect(identifierInputSchema.parse({ type: "oem", value: "۱۲۳-ab 45" })).toEqual({ type: "oem", value: "123-ab 45", normalizedValue: "123AB45" });
+    expect(identifierInputSchema.safeParse({ type: "barcode", value: "12AB" }).error?.issues[0]?.message).toBe("invalid_barcode");
+    expect(identifierInputSchema.safeParse({ type: "sku", value: "1" }).success).toBe(false);
   });
 
   it("a product can be published only with an active, priced main variant", () => {

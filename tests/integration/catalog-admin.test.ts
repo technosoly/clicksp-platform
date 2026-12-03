@@ -19,8 +19,7 @@ import {
   updateProductImage,
 } from "@/modules/catalog/service/product-images";
 import { imageRenditions, openPublicImage } from "@/modules/media/service/images";
-import { setBrandLogo, setCategoryImage } from "@/modules/catalog/service/catalog-pictures";
-import { createBrand, updateBrand } from "@/modules/catalog/service/brands";
+import { setCategoryImage } from "@/modules/catalog/service/catalog-pictures";
 import { createCategory, listCategoriesForAdmin, updateCategory } from "@/modules/catalog/service/categories";
 import { cancelOwnPriceRequest, decidePriceRequest, listApprovalInbox, listOwnApprovalRequests } from "@/modules/catalog/service/price-approvals";
 import {
@@ -98,7 +97,6 @@ const productInput = (categoryId: string, extra: Partial<Record<string, unknown>
   enTitle: "",
   enSlug: "",
   enShort: "",
-  brandId: "",
   primaryCategoryId: categoryId,
   categoryIds: [] as string[],
   warrantyMonths: "",
@@ -187,19 +185,6 @@ describe("categories", () => {
     );
     expect(row!.slug).toMatch(/^test-لنت-ترمز-12-[a-z0-9]+$/);
     expect(row!.sort_order).toBe(3);
-  });
-});
-
-describe("brands", () => {
-  it("every admin level may manage brands; a customer-like actor may not", async () => {
-    const staff = await actorFor("store_staff");
-    const created = await createBrand(staff, { ...names("برند"), isGenuine: true, isActive: true, sortOrder: "" });
-    if (created.status !== "ok") throw new Error(created.status);
-    expect(await updateBrand(staff, created.id, { faName: "TEST برند ویرایش", faSlug: "", enName: "TEST Brand", enSlug: "", isGenuine: false, isActive: false, sortOrder: "1" })).toMatchObject({
-      status: "ok",
-    });
-    const customer: Actor = { ...staff, kind: "customer", level: null, permissions: new Map() };
-    await expect(createBrand(customer, { ...names("x"), isGenuine: false, isActive: true, sortOrder: "" })).rejects.toBeInstanceOf(AuthzError);
   });
 });
 
@@ -379,12 +364,12 @@ describe("products and prices", () => {
       field: "invalid_quantity",
     });
 
-    const added = await addIdentifier(ba, productId, { type: "oem", value: "۱۲۳-ab 45", brandId: "" });
+    const added = await addIdentifier(ba, productId, { type: "oem", value: "۱۲۳-ab 45" });
     if (added.status !== "ok") throw new Error(added.status);
     const [identifier] = await q<{ value: string; normalized_value: string }>("SELECT value, normalized_value FROM product_identifiers WHERE id = $1", [added.id]);
     expect(identifier).toEqual({ value: "123-ab 45", normalized_value: "123AB45" });
-    expect(await addIdentifier(ba, productId, { type: "oem", value: "123AB45", brandId: "" })).toEqual({ status: "taken", field: "identifier" });
-    expect(await addIdentifier(ba, productId, { type: "barcode", value: "12AB", brandId: "" })).toEqual({ status: "invalid", field: "invalid_barcode" });
+    expect(await addIdentifier(ba, productId, { type: "oem", value: "123AB45" })).toEqual({ status: "taken", field: "identifier" });
+    expect(await addIdentifier(ba, productId, { type: "barcode", value: "12AB" })).toEqual({ status: "invalid", field: "invalid_barcode" });
     // Found by part number in the list, whatever the separators.
     expect((await listProductsForAdmin(ba, { q: "123 ab-45" })).rows.map((r) => r.id)).toContain(productId);
     expect(await removeIdentifier(ba, productId, added.id)).toMatchObject({ status: "ok" });
@@ -566,38 +551,16 @@ describe("product photos", () => {
     expect(await openPublicImage(key)).toBeNull();
   });
 
-  it("brand logos and category pictures can be set, replaced and removed", async () => {
+  it("category pictures can be set and removed", async () => {
     const ba = await actorFor("business_admin");
-    const brand = await createBrand(ba, { ...names("برند"), isGenuine: false, isActive: true, sortOrder: "0" });
-    if (brand.status !== "ok") throw new Error(brand.status);
-    const logo = async () => (await q<{ logo_media_id: string | null }>("SELECT logo_media_id FROM brands WHERE id = $1", [brand.id]))[0]!.logo_media_id;
-
-    expect(await setBrandLogo(ba, brand.id, await file())).toEqual({ status: "ok" });
-    const firstMedia = (await logo())!;
-    const firstKey = (await imageRenditions(firstMedia))[0]!.key;
-    expect(await openPublicImage(firstKey)).not.toBeNull();
-    expect(await setBrandLogo(ba, brand.id, await file(600, 600))).toEqual({ status: "ok" });
-    expect(await logo()).not.toBe(firstMedia);
-    // The replaced logo's files are gone.
-    expect(await openPublicImage(firstKey)).toBeNull();
-    expect(await setBrandLogo(ba, brand.id, null)).toEqual({ status: "ok" });
-    expect(await logo()).toBeNull();
-
     const category = await newCategory(ba);
     const other = await newCategory(ba);
     const staff = await actorFor("store_staff", [category]);
-    // Store Staff may picture their categories, but not brands (a brand has no category) or other categories.
+    // Store Staff may picture their categories, but not other categories.
     expect(await setCategoryImage(staff, category, await file())).toEqual({ status: "ok" });
     await expect(setCategoryImage(staff, other, await file())).rejects.toBeInstanceOf(AuthzError);
-    await expect(setBrandLogo(staff, brand.id, await file())).rejects.toBeInstanceOf(AuthzError);
-    // ...nor remove them.
-    expect(await setBrandLogo(ba, brand.id, await file())).toEqual({ status: "ok" });
-    await expect(setBrandLogo(staff, brand.id, null)).rejects.toBeInstanceOf(AuthzError);
-    expect(await logo()).not.toBeNull();
     expect(await setCategoryImage(ba, other, await file())).toEqual({ status: "ok" });
     await expect(setCategoryImage(staff, other, null)).rejects.toBeInstanceOf(AuthzError);
     expect(await setCategoryImage(ba, category, { name: "x", bytes: new TextEncoder().encode("not an image at all") })).toEqual({ status: "invalid", field: "image_type" });
-    const actions = (await q<{ action: string }>("SELECT action FROM audit_logs WHERE entity_id = $1 ORDER BY seq", [brand.id])).map((a) => a.action);
-    expect(actions.filter((a) => a === "brand.logo_changed").length).toBe(4);
   });
 });

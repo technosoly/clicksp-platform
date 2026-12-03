@@ -49,6 +49,9 @@ export const SECTION_PROPS = {
 
 export type SectionType = keyof typeof SECTION_PROPS;
 export const SECTION_TYPES = Object.keys(SECTION_PROPS) as SectionType[];
+/** Kept only so stored documents that still hold it stay valid; it renders nothing and the editor no longer offers it. */
+export const RETIRED_SECTION_TYPES: readonly SectionType[] = ["motorcycles"];
+export const ADDABLE_SECTION_TYPES = SECTION_TYPES.filter((t) => !RETIRED_SECTION_TYPES.includes(t));
 export const isSectionType = (t: string): t is SectionType => (SECTION_TYPES as string[]).includes(t);
 export type SectionProps<T extends SectionType> = z.infer<(typeof SECTION_PROPS)[T]>;
 
@@ -110,7 +113,6 @@ export const DEFAULT_HOME: BuilderDocument = {
   sections: [
     { id: "slider01", type: "bannerSlider", visibility: ALL_VISIBLE, props: {} },
     { id: "hero0001", type: "hero", visibility: ALL_VISIBLE, props: defaultProps("hero") },
-    { id: "bikes001", type: "motorcycles", visibility: ALL_VISIBLE, props: defaultProps("motorcycles") },
     { id: "cats0001", type: "categories", visibility: ALL_VISIBLE, props: defaultProps("categories") },
     { id: "latest01", type: "latestProducts", visibility: ALL_VISIBLE, props: defaultProps("latestProducts") },
   ],

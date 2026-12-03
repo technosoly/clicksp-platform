@@ -7,6 +7,7 @@ import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize } from "@/modules/rbac/service/authorize";
 import { getApprovalTtlHours, getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 import {
+  beforeAfterPrices,
   firstIssue,
   identifierInputSchema,
   parsePriceChange,
@@ -15,7 +16,9 @@ import {
   publishProblems,
   skuSchema,
   variantDetailsSchema,
+  variantOptionsSchema,
   type IdentifierInput,
+  type VariantOptionsInput,
   type PriceChange,
   type ProductDetailsInput,
   type ProductStatusKey,
@@ -24,15 +27,19 @@ import {
 import {
   databaseMessage,
   deleteIdentifierRow,
-  getBrand,
   getCategory,
   getProductDetail,
   getVariant,
   insertIdentifier,
   insertPriceApproval,
   insertProduct,
+  insertOptionVariant,
   insertVariant,
   isUniqueViolation,
+  skusTaken,
+  setVariantActiveRow,
+  softDeleteVariantRow,
+  writeVariantOptions,
   listProducts,
   pendingApprovalFor,
   priceHistory,
@@ -115,7 +122,16 @@ export async function listProductsForAdmin(actor: Actor, query: { q?: string; st
     allowedCategoryIds: allowed,
     page,
   });
-  return { ...result, page, canCreate: actor.permissions.has("product.create") };
+  const rows = result.rows.map((r) => ({
+    ...r,
+    can: {
+      edit: allows(actor, "product.update", r.categoryIds),
+      setPrice: allows(actor, "price.update", r.categoryIds),
+      proposePrice: allows(actor, "price.update.propose", r.categoryIds),
+      archive: allows(actor, "product.archive", r.categoryIds),
+    },
+  }));
+  return { ...result, rows, page, canCreate: actor.permissions.has("product.create"), unit: await getDisplayUnit() };
 }
 
 export async function getProductForAdmin(actor: Actor, productId: string) {
@@ -152,8 +168,7 @@ export async function getProductForAdmin(actor: Actor, productId: string) {
 // Products
 // ---------------------------------------------------------------------------
 
-async function validateReferences(details: { brandId: string | null; categoryIds: string[] }): Promise<string | null> {
-  if (details.brandId && !(await getBrand(db(), details.brandId))) return "invalid_brand";
+async function validateReferences(details: { categoryIds: string[] }): Promise<string | null> {
   for (const id of details.categoryIds) if (!(await getCategory(db(), id))) return "invalid_category";
   return null;
 }
@@ -167,7 +182,7 @@ async function validateReferences(details: { brandId: string | null; categoryIds
 export async function createProduct(
   actor: Actor,
   input: ProductDetailsInput & { sku: string; price: string; compareAtPrice: string },
-): Promise<ProductResult & { priceStatus?: "applied" | "proposed" | "none" }> {
+): Promise<ProductResult & { priceStatus?: "applied" | "proposed" | "none"; variantId?: string }> {
   const userId = adminId(actor, "product.create");
   const parsed = productDetailsSchema.safeParse(input);
   if (!parsed.success) {
@@ -178,7 +193,7 @@ export async function createProduct(
   await authorize(actor, "product.create", { type: "product", categoryIds: details.categoryIds });
   const reference = await validateReferences(details);
   if (reference) return { status: "invalid", field: reference };
-  const sku = skuSchema.safeParse(input.sku);
+  const sku = skuSchema.safeParse(input.sku.trim() === "" ? await freeSku(`CS${Date.now().toString(36).toUpperCase()}`) : input.sku);
   if (!sku.success) return { status: "invalid", field: firstIssue(sku.error) };
 
   let price: PriceChange | null = null;
@@ -210,7 +225,6 @@ export async function createProduct(
           titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])),
           sku: sku.data.sku,
           categoryIds: details.categoryIds,
-          brandId: details.brandId,
           price: direct && price ? price.price.toString() : null,
         },
       });
@@ -228,7 +242,7 @@ export async function createProduct(
       }
       return ids;
     });
-    return { status: "ok", id: ids.productId, priceStatus: price ? (direct ? "applied" : "proposed") : "none" };
+    return { status: "ok", id: ids.productId, variantId: ids.variantId, priceStatus: price ? (direct ? "applied" : "proposed") : "none" };
   } catch (error) {
     const taken = takenField(error);
     if (taken) return taken;
@@ -237,7 +251,7 @@ export async function createProduct(
   }
 }
 
-/** Edits titles, categories, brand and warranty. Moving to another category needs the permission there too. */
+/** Edits titles, categories and warranty. Moving to another category needs the permission there too. */
 export async function updateProduct(actor: Actor, productId: string, input: ProductDetailsInput): Promise<ProductResult> {
   const userId = adminId(actor, "product.update");
   const current = await loadScope(actor, productId, "product.update");
@@ -258,9 +272,9 @@ export async function updateProduct(actor: Actor, productId: string, input: Prod
         entityType: "product",
         entityId: productId,
         before: before
-          ? { titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])), categoryIds: current, brandId: before.brandId, warrantyMonths: before.warrantyMonths }
+          ? { titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])), categoryIds: current, warrantyMonths: before.warrantyMonths }
           : null,
-        after: { titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])), categoryIds: details.categoryIds, brandId: details.brandId, warrantyMonths: details.warrantyMonths },
+        after: { titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])), categoryIds: details.categoryIds, warrantyMonths: details.warrantyMonths },
       });
     });
     return { status: "ok", id: productId };
@@ -457,7 +471,6 @@ export async function addIdentifier(actor: Actor, productId: string, input: Iden
   if (!(await loadScope(actor, productId, "product.update"))) return { status: "not_found" };
   const parsed = identifierInputSchema.safeParse(input);
   if (!parsed.success) return { status: "invalid", field: firstIssue(parsed.error) };
-  if (parsed.data.brandId && !(await getBrand(db(), parsed.data.brandId))) return { status: "invalid", field: "invalid_brand" };
   try {
     const id = await transaction(async (tx) => {
       const id = await insertIdentifier(tx, productId, parsed.data);
@@ -513,4 +526,170 @@ export async function variantBySkuForAuthorization(skuInput: string): Promise<{ 
   if (!variant) return null;
   const categoryIds = await productCategoryIds(db(), variant.productId);
   return categoryIds ? { variantId: variant.id, productId: variant.productId, sku: variant.sku, categoryIds } : null;
+}
+
+// ---------------------------------------------------------------------------
+// Admin screens: quick edit, models and colours
+// ---------------------------------------------------------------------------
+
+/** The first of `base`, `base-2`, `base-3`... that no variant uses yet. */
+async function freeSku(base: string): Promise<string> {
+  const candidates = [base, ...Array.from({ length: 40 }, (_, i) => `${base}-${i + 2}`)];
+  const parsed = candidates.map((c) => ({ c, n: skuSchema.safeParse(c) })).filter((x) => x.n.success);
+  const taken = await skusTaken(db(), parsed.map((x) => x.n.data!.skuNormalized));
+  return parsed.find((x) => !taken.has(x.n.data!.skuNormalized))?.c ?? `${base}-${Date.now().toString(36).toUpperCase()}`;
+}
+
+export type QuickEditResult = { status: "ok"; price: PriceResult["status"] | "none" } | Exclude<ProductResult, { status: "ok" }> | Exclude<PriceResult, { status: "applied" | "proposed" | "unchanged" }>;
+
+/**
+ * The accordion on the product list: names, categories and the main
+ * variant's price before and after discount. Other details (slugs,
+ * descriptions, warranty) are kept. Each part is authorized as on the full
+ * form; the price goes for approval when the actor may only propose it.
+ */
+export async function quickEditProduct(
+  actor: Actor,
+  productId: string,
+  input: { faTitle: string; enTitle: string; categoryIds: string[]; priceBefore: string; priceAfter: string },
+): Promise<QuickEditResult> {
+  adminId(actor, "product.update");
+  if (!IS_UUID.test(productId)) return { status: "not_found" };
+  const current = await getProductDetail(db(), productId);
+  if (!current) {
+    await loadScope(actor, productId, "product.update");
+    return { status: "not_found" };
+  }
+  const fa = current.translations.find((t) => t.locale === "fa");
+  const en = current.translations.find((t) => t.locale === "en");
+  const titleChanged = (old: string | undefined, next: string) => (old ?? "") !== next;
+  const updated = await updateProduct(actor, productId, {
+    faTitle: input.faTitle,
+    faSlug: titleChanged(fa?.title, input.faTitle.trim()) ? "" : (fa?.slug ?? ""),
+    faShort: fa?.shortDescription ?? "",
+    enTitle: input.enTitle,
+    enSlug: input.enTitle.trim() && !titleChanged(en?.title, input.enTitle.trim()) ? (en?.slug ?? "") : "",
+    enShort: en?.shortDescription ?? "",
+    primaryCategoryId: input.categoryIds.includes(current.primaryCategoryId ?? "") ? (current.primaryCategoryId ?? "") : "",
+    categoryIds: input.categoryIds,
+    warrantyMonths: current.warrantyMonths?.toString() ?? "",
+  });
+  if (updated.status !== "ok") return updated;
+  const main = current.variants.find((v) => v.isDefault);
+  if (!main || (input.priceBefore.trim() === "" && input.priceAfter.trim() === "")) return { status: "ok", price: "none" };
+  const price = await changePrice(actor, main.id, beforeAfterPrices(input));
+  if (price.status === "applied" || price.status === "proposed" || price.status === "unchanged") return { status: "ok", price: price.status };
+  return price;
+}
+
+export type OptionVariantResult = { status: "ok"; id: string; price: PriceResult["status"] | "none" } | Exclude<ProductResult, { status: "ok" }> | Exclude<PriceResult, { status: "applied" | "proposed" | "unchanged" }>;
+
+/**
+ * Adds a model / colour of a product with its own price. Priced at once
+ * with price.update; with only price.update.propose it starts unpriced and
+ * switched off, and the price goes for approval. The SKU is made from the
+ * main one when left empty. Stock is set separately (inventory module).
+ */
+export async function addOptionVariant(
+  actor: Actor,
+  productId: string,
+  input: { sku: string; options: VariantOptionsInput; priceBefore: string; priceAfter: string },
+): Promise<OptionVariantResult> {
+  const userId = adminId(actor, "product.update");
+  const categoryIds = await loadScope(actor, productId, "product.update");
+  if (!categoryIds) return { status: "not_found" };
+  const options = variantOptionsSchema.safeParse(input.options);
+  if (!options.success) return { status: "invalid", field: firstIssue(options.error) };
+  if (!options.data.names.fa.modelName && !options.data.names.fa.colorName) return { status: "invalid", field: "option_required" };
+  const product = await getProductDetail(db(), productId);
+  if (!product) return { status: "not_found" };
+  const mainSku = product.variants.find((v) => v.isDefault)?.sku ?? "CS";
+  const sku = skuSchema.safeParse(input.sku.trim() === "" ? await freeSku(`${mainSku}-${product.variants.length + 1}`) : input.sku);
+  if (!sku.success) return { status: "invalid", field: firstIssue(sku.error) };
+  const hasPrice = input.priceBefore.trim() !== "" || input.priceAfter.trim() !== "";
+  if (!hasPrice) return { status: "invalid", field: "invalid_price" };
+  const parsedPrice = parsePriceChange(beforeAfterPrices(input), await getDisplayUnit());
+  if ("error" in parsedPrice) return { status: "invalid", field: parsedPrice.error };
+  const direct = allows(actor, "price.update", categoryIds);
+  try {
+    const id = await transaction(async (tx) => {
+      await setTransactionActor(tx, userId);
+      const id = await insertOptionVariant(tx, productId, {
+        sku: sku.data,
+        price: direct ? parsedPrice.price : 0n,
+        compareAtPrice: direct ? parsedPrice.compareAtPrice : null,
+        isActive: direct,
+      });
+      await writeVariantOptions(tx, id, options.data);
+      await recordAudit(tx, actor.meta, {
+        actorUserId: userId,
+        action: "product.variant_created",
+        entityType: "product_variant",
+        entityId: id,
+        after: { productId, sku: sku.data.sku, options: options.data, price: direct ? parsedPrice.price.toString() : null },
+      });
+      return id;
+    });
+    if (direct) return { status: "ok", id, price: "applied" };
+    const proposed = await changePrice(actor, id, beforeAfterPrices(input));
+    if (proposed.status === "applied" || proposed.status === "proposed" || proposed.status === "unchanged") return { status: "ok", id, price: proposed.status };
+    return proposed;
+  } catch (error) {
+    const taken = takenField(error);
+    if (taken) return taken as Exclude<ProductResult, { status: "ok" }>;
+    throw error;
+  }
+}
+
+/** Saves a variant's model / colour, price before and after discount, and whether it is on sale. */
+export async function updateOptionVariant(
+  actor: Actor,
+  variantId: string,
+  input: { options: VariantOptionsInput; priceBefore: string; priceAfter: string; isActive: boolean },
+): Promise<OptionVariantResult> {
+  const userId = adminId(actor, "product.update");
+  if (!IS_UUID.test(variantId)) return { status: "not_found" };
+  const variant = await getVariant(db(), variantId);
+  if (!variant || !(await loadScope(actor, variant.productId, "product.update"))) return { status: "not_found" };
+  const options = variantOptionsSchema.safeParse(input.options);
+  if (!options.success) return { status: "invalid", field: firstIssue(options.error) };
+  if (!variant.isDefault && !options.data.names.fa.modelName && !options.data.names.fa.colorName) return { status: "invalid", field: "option_required" };
+  let price: PriceResult["status"] | "none" = "none";
+  if (input.priceBefore.trim() !== "" || input.priceAfter.trim() !== "") {
+    const changed = await changePrice(actor, variantId, beforeAfterPrices(input));
+    if (changed.status !== "applied" && changed.status !== "proposed" && changed.status !== "unchanged") return changed;
+    price = changed.status;
+  }
+  const fresh = await getVariant(db(), variantId);
+  if (input.isActive && fresh && fresh.price <= 0n) return { status: "invalid", field: "variant_unpriced" };
+  // The main variant can't be switched off here: the product would have nothing to sell.
+  const isActive = variant.isDefault ? true : input.isActive;
+  await transaction(async (tx) => {
+    await writeVariantOptions(tx, variantId, options.data);
+    if (isActive !== variant.isActive) await setVariantActiveRow(tx, variantId, isActive);
+    await recordAudit(tx, actor.meta, {
+      actorUserId: userId,
+      action: "product.variant_updated",
+      entityType: "product_variant",
+      entityId: variantId,
+      before: { isActive: variant.isActive },
+      after: { isActive, options: options.data },
+    });
+  });
+  return { status: "ok", id: variantId, price };
+}
+
+/** Removes a model / colour (never the main variant). Past orders keep their own copy of it. */
+export async function removeVariant(actor: Actor, variantId: string): Promise<ProductResult> {
+  const userId = adminId(actor, "product.update");
+  if (!IS_UUID.test(variantId)) return { status: "not_found" };
+  const variant = await getVariant(db(), variantId);
+  if (!variant || !(await loadScope(actor, variant.productId, "product.update"))) return { status: "not_found" };
+  if (variant.isDefault) return { status: "invalid", field: "main_variant" };
+  const removed = await transaction(async (tx) => {
+    const ok = await softDeleteVariantRow(tx, variantId);
+    if (ok) await recordAudit(tx, actor.meta, { actorUserId: userId, action: "product.variant_removed", entityType: "product_variant", entityId: variantId, before: { sku: variant.sku } });
+    return ok;
+  });
+  return removed ? { status: "ok", id: variantId } : { status: "not_found" };
 }

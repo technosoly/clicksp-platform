@@ -15,8 +15,8 @@ import { env } from "@/lib/env";
 export interface ObjectStorage {
   readonly name: string;
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
-  /** A stream of the object, or null when it doesn't exist. */
-  get(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>;
+  /** A stream of the object (or of one byte range of it), or null when it doesn't exist. `size` is the whole object's size. */
+  get(key: string, range?: { start: number; end: number }): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -46,12 +46,13 @@ export class LocalDiskStorage implements ObjectStorage {
     await rename(temp, full);
   }
 
-  async get(key: string) {
+  async get(key: string, range?: { start: number; end: number }) {
     const full = this.resolve(key);
     try {
       const info = await stat(full);
       if (!info.isFile()) return null;
-      return { body: Readable.toWeb(createReadStream(full)) as ReadableStream<Uint8Array>, size: info.size };
+      const stream = range ? createReadStream(full, { start: range.start, end: range.end }) : createReadStream(full);
+      return { body: Readable.toWeb(stream) as ReadableStream<Uint8Array>, size: info.size };
     } catch {
       return null;
     }

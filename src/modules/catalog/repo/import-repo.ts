@@ -176,16 +176,10 @@ export async function withJobLock<T>(client: PrismaClient, jobId: string, fn: ()
 
 // Catalog lookups -------------------------------------------------------------
 
-/** Slug (either language) -> id for categories and brands that are not deleted. */
-export async function slugIds(client: DbClient): Promise<{ categories: { slug: string; id: string }[]; brands: { slug: string; id: string }[] }> {
-  const [categories, brands] = await Promise.all([
-    client.categoryTranslation.findMany({ where: { category: { deletedAt: null } }, select: { slug: true, categoryId: true } }),
-    client.brandTranslation.findMany({ where: { brand: { deletedAt: null } }, select: { slug: true, brandId: true } }),
-  ]);
-  return {
-    categories: categories.map((c) => ({ slug: c.slug, id: c.categoryId })),
-    brands: brands.map((b) => ({ slug: b.slug, id: b.brandId })),
-  };
+/** Slug (either language) -> id for categories that are not deleted. */
+export async function slugIds(client: DbClient): Promise<{ categories: { slug: string; id: string }[] }> {
+  const categories = await client.categoryTranslation.findMany({ where: { category: { deletedAt: null } }, select: { slug: true, categoryId: true } });
+  return { categories: categories.map((c) => ({ slug: c.slug, id: c.categoryId })) };
 }
 
 /** Existing variants by normalized SKU. */

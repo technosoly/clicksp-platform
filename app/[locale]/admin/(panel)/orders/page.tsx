@@ -7,6 +7,9 @@ import { adminPage } from "@/modules/identity/api/admin-page";
 import { ORDER_STATUSES, ordersForAdmin } from "@/modules/sales/service/orders-admin";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
+/** Only four states are used now: an order left in processing reads as paid, a delivered one as shipped. */
+const shownStatus = (status: string) => (status === "processing" ? "paid" : status === "delivered" ? "shipped" : status);
+
 export default async function AdminOrdersPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ status?: string }> }) {
   const { locale: raw } = await params;
   setRequestLocale(raw);
@@ -45,7 +48,7 @@ export default async function AdminOrdersPage({ params, searchParams }: { params
                 <span>{o.customerName}</span>
                 <span className="text-muted-foreground">{date.format(o.placedAt)}</span>
                 <span>{formatMoney(o.grandTotal, { locale, unit })}</span>
-                <Badge tone={o.status === "cancelled" ? "danger" : "neutral"}>{s(o.status)}</Badge>
+                <Badge tone={o.status === "cancelled" ? "danger" : o.status === "pending_payment" ? "orange" : o.status === "paid" || o.status === "processing" ? "brand" : "success"}>{s(shownStatus(o.status))}</Badge>
               </li>
             ))}
           </ul>

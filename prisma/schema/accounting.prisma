@@ -124,15 +124,15 @@ model FinancialAccount {
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  children         FinancialAccount[]  @relation("AccountTree")
-  parentAccount    FinancialAccount?   @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
-  currency         Currency            @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  children         FinancialAccount[]        @relation("AccountTree")
+  parentAccount    FinancialAccount?         @relation("AccountTree", fields: [parentId], references: [id], onDelete: Restrict)
+  currency         Currency                  @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
   entries          AccountingEntry[]
   mappings         AccountMapping[]
-  expensesCharged  Expense[]           @relation("ExpenseAccount")
-  expensesPaidFrom Expense[]           @relation("ExpensePaymentAccount")
-  incomeCredited   IncomeRecord[]      @relation("IncomeAccount")
-  incomeDeposited  IncomeRecord[]      @relation("IncomeDepositAccount")
+  expensesCharged  Expense[]                 @relation("ExpenseAccount")
+  expensesPaidFrom Expense[]                 @relation("ExpensePaymentAccount")
+  incomeCredited   IncomeRecord[]            @relation("IncomeAccount")
+  incomeDeposited  IncomeRecord[]            @relation("IncomeDepositAccount")
   cashRegisters    CashRegister[]
   reconciliations  ReconciliationStatement[]
 
@@ -181,22 +181,22 @@ model FinancialPeriod {
 /// immutable. (source_type, source_id, source_event) is unique, so an outbox
 /// handler that runs twice posts once.
 model AccountingTransaction {
-  id                String            @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  journalNumber     BigInt            @unique @default(autoincrement()) @map("journal_number")
-  entryDate         DateTime          @map("entry_date") @db.Date
-  periodId          String            @map("period_id") @db.Uuid
-  description       String            @db.VarChar(500)
-  status            JournalStatus     @default(draft)
-  currencyCode      String            @default("IRR") @map("currency_code") @db.Char(3)
-  sourceType        JournalSourceType @map("source_type")
-  sourceId          String?           @map("source_id") @db.Uuid
-  sourceEvent       String?           @map("source_event") @db.VarChar(64)
-  reversesId        String?           @unique @map("reverses_id") @db.Uuid
-  createdById       String?           @map("created_by") @db.Uuid
-  postedById        String?           @map("posted_by") @db.Uuid
-  postedAt          DateTime?         @map("posted_at") @db.Timestamptz(6)
-  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id            String            @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  journalNumber BigInt            @unique @default(autoincrement()) @map("journal_number")
+  entryDate     DateTime          @map("entry_date") @db.Date
+  periodId      String            @map("period_id") @db.Uuid
+  description   String            @db.VarChar(500)
+  status        JournalStatus     @default(draft)
+  currencyCode  String            @default("IRR") @map("currency_code") @db.Char(3)
+  sourceType    JournalSourceType @map("source_type")
+  sourceId      String?           @map("source_id") @db.Uuid
+  sourceEvent   String?           @map("source_event") @db.VarChar(64)
+  reversesId    String?           @unique @map("reverses_id") @db.Uuid
+  createdById   String?           @map("created_by") @db.Uuid
+  postedById    String?           @map("posted_by") @db.Uuid
+  postedAt      DateTime?         @map("posted_at") @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   period              FinancialPeriod        @relation(fields: [periodId], references: [id], onDelete: Restrict)
   currency            Currency               @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
@@ -229,8 +229,8 @@ model AccountingEntry {
   memo          String?  @db.VarChar(500)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  transaction AccountingTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
-  account     FinancialAccount      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  transaction         AccountingTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account             FinancialAccount      @relation(fields: [accountId], references: [id], onDelete: Restrict)
   reconciliationLines ReconciliationLine[]
 
   @@unique([transactionId, lineNo])
@@ -239,21 +239,21 @@ model AccountingEntry {
 }
 
 model Expense {
-  id                       String       @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  expenseNumber            BigInt       @unique @default(autoincrement()) @map("expense_number")
-  expenseDate              DateTime     @map("expense_date") @db.Date
-  expenseAccountId         String       @map("expense_account_id") @db.Uuid
-  paymentAccountId         String       @map("payment_account_id") @db.Uuid
-  amount                   BigInt
-  currencyCode             String       @default("IRR") @map("currency_code") @db.Char(3)
-  vendorName               String?      @map("vendor_name") @db.VarChar(200)
-  description              String       @db.VarChar(500)
-  receiptMediaId           String?      @map("receipt_media_id") @db.Uuid
-  status                   RecordStatus @default(draft)
-  accountingTransactionId  String?      @map("accounting_transaction_id") @db.Uuid
-  createdById              String       @map("created_by") @db.Uuid
-  createdAt                DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt                DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                      String       @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  expenseNumber           BigInt       @unique @default(autoincrement()) @map("expense_number")
+  expenseDate             DateTime     @map("expense_date") @db.Date
+  expenseAccountId        String       @map("expense_account_id") @db.Uuid
+  paymentAccountId        String       @map("payment_account_id") @db.Uuid
+  amount                  BigInt
+  currencyCode            String       @default("IRR") @map("currency_code") @db.Char(3)
+  vendorName              String?      @map("vendor_name") @db.VarChar(200)
+  description             String       @db.VarChar(500)
+  receiptMediaId          String?      @map("receipt_media_id") @db.Uuid
+  status                  RecordStatus @default(draft)
+  accountingTransactionId String?      @map("accounting_transaction_id") @db.Uuid
+  createdById             String       @map("created_by") @db.Uuid
+  createdAt               DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   expenseAccount        FinancialAccount       @relation("ExpenseAccount", fields: [expenseAccountId], references: [id], onDelete: Restrict)
   paymentAccount        FinancialAccount       @relation("ExpensePaymentAccount", fields: [paymentAccountId], references: [id], onDelete: Restrict)
@@ -425,13 +425,13 @@ model PaymentCallbackLog {
 
 /// Imported bank / gateway statement (CSV) for reconciliation.
 model ReconciliationStatement {
-  id          String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  accountId   String   @map("account_id") @db.Uuid
-  periodStart DateTime @map("period_start") @db.Date
-  periodEnd   DateTime @map("period_end") @db.Date
-  fileMediaId String?  @map("file_media_id") @db.Uuid
-  importedById String  @map("imported_by") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id           String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  accountId    String   @map("account_id") @db.Uuid
+  periodStart  DateTime @map("period_start") @db.Date
+  periodEnd    DateTime @map("period_end") @db.Date
+  fileMediaId  String?  @map("file_media_id") @db.Uuid
+  importedById String   @map("imported_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   account FinancialAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
   file    MediaAsset?          @relation(fields: [fileMediaId], references: [id], onDelete: Restrict)

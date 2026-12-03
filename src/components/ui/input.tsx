@@ -2,7 +2,7 @@ import type * as React from "react";
 import { cn } from "@/lib/utils/cn";
 
 // shadcn/ui Input, adapted to Clicksp tokens.
-export function Input({ className, type, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}

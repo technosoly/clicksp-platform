@@ -40,7 +40,6 @@ export async function part(stock: number, weightGrams = 600) {
       enTitle: `TEST order ${uid()}`,
       enSlug: "",
       enShort: "",
-      brandId: "",
       primaryCategoryId: categoryId,
       categoryIds: [],
       warrantyMonths: "",

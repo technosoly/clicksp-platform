@@ -97,12 +97,12 @@ model MotorcycleManufacturer {
 }
 
 model MotorcycleManufacturerTranslation {
-  id             String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  manufacturerId String   @map("manufacturer_id") @db.Uuid
-  locale         String   @db.VarChar(10)
-  name           String   @db.VarChar(150)
-  slug           String   @db.VarChar(160)
-  searchName     String   @map("search_name") @db.VarChar(300)
+  id             String @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  manufacturerId String @map("manufacturer_id") @db.Uuid
+  locale         String @db.VarChar(10)
+  name           String @db.VarChar(150)
+  slug           String @db.VarChar(160)
+  searchName     String @map("search_name") @db.VarChar(300)
 
   manufacturer MotorcycleManufacturer @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
   localeRef    Locale                 @relation(fields: [locale], references: [code], onDelete: Restrict)
@@ -150,15 +150,15 @@ model MotorcycleBrandTranslation {
 }
 
 model MotorcycleModel {
-  id          String             @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  brandId     String             @map("brand_id") @db.Uuid
-  segment     MotorcycleSegment?
-  imageMediaId String?           @map("image_media_id") @db.Uuid
-  isActive    Boolean            @default(true) @map("is_active")
-  sortOrder   Int                @default(0) @map("sort_order")
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt   DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  id           String             @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  brandId      String             @map("brand_id") @db.Uuid
+  segment      MotorcycleSegment?
+  imageMediaId String?            @map("image_media_id") @db.Uuid
+  isActive     Boolean            @default(true) @map("is_active")
+  sortOrder    Int                @default(0) @map("sort_order")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?          @map("deleted_at") @db.Timestamptz(6)
 
   brand        MotorcycleBrand              @relation(fields: [brandId], references: [id], onDelete: Restrict)
   image        MediaAsset?                  @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
@@ -209,21 +209,21 @@ model MotorcycleGeneration {
 /// Concrete version of a generation: engine, market, trim. Optional year
 /// range narrows the generation's years (checked by trigger).
 model MotorcycleVariant {
-  id                  String         @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  generationId        String         @map("generation_id") @db.Uuid
-  code                String?        @db.VarChar(50)
-  engineDisplacementCc Int?          @map("engine_displacement_cc")
-  engineStroke        EngineStroke?  @map("engine_stroke")
-  cylinders           Int?           @db.SmallInt
-  cooling             EngineCooling?
-  fuelSystem          FuelSystem?    @map("fuel_system")
-  marketCode          String?        @map("market_code") @db.VarChar(10)
-  yearFrom            Int?           @map("year_from") @db.SmallInt
-  yearTo              Int?           @map("year_to") @db.SmallInt
-  isActive            Boolean        @default(true) @map("is_active")
-  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt           DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  id                   String         @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  generationId         String         @map("generation_id") @db.Uuid
+  code                 String?        @db.VarChar(50)
+  engineDisplacementCc Int?           @map("engine_displacement_cc")
+  engineStroke         EngineStroke?  @map("engine_stroke")
+  cylinders            Int?           @db.SmallInt
+  cooling              EngineCooling?
+  fuelSystem           FuelSystem?    @map("fuel_system")
+  marketCode           String?        @map("market_code") @db.VarChar(10)
+  yearFrom             Int?           @map("year_from") @db.SmallInt
+  yearTo               Int?           @map("year_to") @db.SmallInt
+  isActive             Boolean        @default(true) @map("is_active")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?      @map("deleted_at") @db.Timestamptz(6)
 
   generation       MotorcycleGeneration           @relation(fields: [generationId], references: [id], onDelete: Restrict)
   translations     MotorcycleVariantTranslation[]
@@ -268,16 +268,16 @@ model MotorcycleSpecification {
 
 /// Where a fitment claim comes from. Required on every compatibility row.
 model CompatibilitySource {
-  id               String                  @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  type             CompatibilitySourceType
-  title            String                  @db.VarChar(200)
-  reference        String?                 @db.VarChar(200)
-  url              String?                 @db.VarChar(500)
-  documentMediaId  String?                 @map("document_media_id") @db.Uuid
-  notes            String?
-  createdById      String?                 @map("created_by") @db.Uuid
-  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id              String                  @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  type            CompatibilitySourceType
+  title           String                  @db.VarChar(200)
+  reference       String?                 @db.VarChar(200)
+  url             String?                 @db.VarChar(500)
+  documentMediaId String?                 @map("document_media_id") @db.Uuid
+  notes           String?
+  createdById     String?                 @map("created_by") @db.Uuid
+  createdAt       DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   document        MediaAsset?            @relation(fields: [documentMediaId], references: [id], onDelete: Restrict)
   compatibilities ProductCompatibility[]

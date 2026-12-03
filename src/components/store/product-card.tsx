@@ -17,7 +17,6 @@ export function ProductCard({ product, locale, unit, availability, labels }: {
       <Link href={`/p/${product.slug}`} className="flex flex-1 flex-col">
         <CatalogImage renditions={product.image.renditions} alt={product.image.alt} sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw" width={320} className="aspect-square" />
         <div className="flex flex-1 flex-col gap-1 p-3">
-          {product.brand ? <span className="text-xs text-muted-foreground">{product.brand}</span> : null}
           <h3 className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-brand-orange-strong" data-testid="product-card-title">
             {product.title}
           </h3>

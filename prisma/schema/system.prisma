@@ -159,29 +159,30 @@ model Locale {
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  userProfiles                      UserProfile[]
-  productTranslations               ProductTranslation[]
-  categoryTranslations              CategoryTranslation[]
-  brandTranslations                 BrandTranslation[]
-  manufacturerTranslations          ManufacturerTranslation[]
-  attributeDefinitionTranslations   AttributeDefinitionTranslation[]
-  attributeOptionTranslations       AttributeOptionTranslation[]
-  productDocuments                  ProductDocument[]
+  userProfiles                       UserProfile[]
+  productTranslations                ProductTranslation[]
+  productVariantTranslations         ProductVariantTranslation[]
+  categoryTranslations               CategoryTranslation[]
+  brandTranslations                  BrandTranslation[]
+  manufacturerTranslations           ManufacturerTranslation[]
+  attributeDefinitionTranslations    AttributeDefinitionTranslation[]
+  attributeOptionTranslations        AttributeOptionTranslation[]
+  productDocuments                   ProductDocument[]
   motorcycleManufacturerTranslations MotorcycleManufacturerTranslation[]
-  motorcycleBrandTranslations       MotorcycleBrandTranslation[]
-  motorcycleModelTranslations       MotorcycleModelTranslation[]
-  motorcycleVariantTranslations     MotorcycleVariantTranslation[]
-  orders                            Order[]
-  paymentProviderTranslations       PaymentProviderTranslation[]
-  shippingProviderTranslations      ShippingProviderTranslation[]
-  shippingMethodTranslations        ShippingMethodTranslation[]
-  shippingZoneTranslations          ShippingZoneTranslation[]
-  articleTranslations               ArticleTranslation[]
-  articleCategoryTranslations       ArticleCategoryTranslation[]
-  articleTagTranslations            ArticleTagTranslation[]
-  pageTranslations                  PageTranslation[]
-  bannerTranslations                BannerTranslation[]
-  seoMetadata                       SeoMetadata[]
+  motorcycleBrandTranslations        MotorcycleBrandTranslation[]
+  motorcycleModelTranslations        MotorcycleModelTranslation[]
+  motorcycleVariantTranslations      MotorcycleVariantTranslation[]
+  orders                             Order[]
+  paymentProviderTranslations        PaymentProviderTranslation[]
+  shippingProviderTranslations       ShippingProviderTranslation[]
+  shippingMethodTranslations         ShippingMethodTranslation[]
+  shippingZoneTranslations           ShippingZoneTranslation[]
+  articleTranslations                ArticleTranslation[]
+  articleCategoryTranslations        ArticleCategoryTranslation[]
+  articleTagTranslations             ArticleTagTranslation[]
+  pageTranslations                   PageTranslation[]
+  bannerTranslations                 BannerTranslation[]
+  seoMetadata                        SeoMetadata[]
 
   @@unique([isDefault], map: "locales_single_default", where: raw("is_default"))
   @@map("locales")
@@ -252,19 +253,19 @@ model StoreSetting {
 /// Tax rules in basis points (1000 = 10%). None are seeded: rates are a
 /// business/legal decision that needs an Iranian accountant's confirmation.
 model TaxRule {
-  id          String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  code        String    @unique @db.VarChar(50)
-  name        String    @db.VarChar(120)
-  rateBp      Int       @map("rate_bp")
-  isInclusive Boolean   @default(false) @map("is_inclusive")
-  appliesToShipping Boolean @default(false) @map("applies_to_shipping")
-  categoryId  String?   @map("category_id") @db.Uuid
-  priority    Int       @default(0) @db.SmallInt
-  isActive    Boolean   @default(true) @map("is_active")
-  startsAt    DateTime? @map("starts_at") @db.Timestamptz(6)
-  endsAt      DateTime? @map("ends_at") @db.Timestamptz(6)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  code              String    @unique @db.VarChar(50)
+  name              String    @db.VarChar(120)
+  rateBp            Int       @map("rate_bp")
+  isInclusive       Boolean   @default(false) @map("is_inclusive")
+  appliesToShipping Boolean   @default(false) @map("applies_to_shipping")
+  categoryId        String?   @map("category_id") @db.Uuid
+  priority          Int       @default(0) @db.SmallInt
+  isActive          Boolean   @default(true) @map("is_active")
+  startsAt          DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime? @map("ends_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   products Product[]
@@ -275,20 +276,20 @@ model TaxRule {
 
 /// Per-entity, per-locale SEO overrides (polymorphic by entity_type/entity_id).
 model SeoMetadata {
-  id               String        @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  entityType       SeoEntityType @map("entity_type")
-  entityId         String        @map("entity_id") @db.Uuid
-  locale           String        @db.VarChar(10)
-  title            String?       @db.VarChar(160)
-  description      String?       @db.VarChar(320)
-  canonicalPath    String?       @map("canonical_path") @db.VarChar(500)
-  ogImageMediaId   String?       @map("og_image_media_id") @db.Uuid
-  noindex          Boolean       @default(false)
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String        @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  entityType     SeoEntityType @map("entity_type")
+  entityId       String        @map("entity_id") @db.Uuid
+  locale         String        @db.VarChar(10)
+  title          String?       @db.VarChar(160)
+  description    String?       @db.VarChar(320)
+  canonicalPath  String?       @map("canonical_path") @db.VarChar(500)
+  ogImageMediaId String?       @map("og_image_media_id") @db.Uuid
+  noindex        Boolean       @default(false)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  localeRef    Locale      @relation(fields: [locale], references: [code], onDelete: Restrict)
-  ogImage      MediaAsset? @relation(fields: [ogImageMediaId], references: [id], onDelete: Restrict)
+  localeRef Locale      @relation(fields: [locale], references: [code], onDelete: Restrict)
+  ogImage   MediaAsset? @relation(fields: [ogImageMediaId], references: [id], onDelete: Restrict)
 
   @@unique([entityType, entityId, locale])
   @@index([locale])

@@ -15,8 +15,14 @@ import { adminOrder, adminOrderList, cancelUnpaidOrder, hasPaymentInProgress, in
  * Cancelling needs `order.cancel` (Super and Business Admin) and is audited.
  */
 
-export const ORDER_STATUSES = ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "return_requested", "returned", "refunded"] as const;
-export type OrderStatusFilter = (typeof ORDER_STATUSES)[number];
+/** The admin list's tabs: an order left in processing counts as paid, a delivered one as shipped. */
+export const ORDER_FILTERS = {
+  pending_payment: ["pending_payment"],
+  paid: ["paid", "processing"],
+  shipped: ["shipped", "delivered"],
+} as const;
+export type OrderStatusFilter = keyof typeof ORDER_FILTERS;
+export const ORDER_STATUSES = Object.keys(ORDER_FILTERS) as OrderStatusFilter[];
 
 const LIST_SIZE = 100;
 
@@ -35,7 +41,7 @@ export async function ordersForAdmin(actor: Actor, status: string | null) {
   adminId(actor, "order.view");
   await authorizeAny(actor, ["order.view"], "orders");
   const filter = ORDER_STATUSES.find((s) => s === status) ?? null;
-  const rows = await adminOrderList(db(), viewScope(actor), filter, LIST_SIZE);
+  const rows = await adminOrderList(db(), viewScope(actor), filter ? [...ORDER_FILTERS[filter]] : null, LIST_SIZE);
   return { rows, status: filter, limited: rows.length === LIST_SIZE };
 }
 
@@ -57,7 +63,7 @@ export async function orderForAdmin(actor: Actor, orderNumber: string) {
     if (error instanceof AuthzError && actor.permissions.has("order.view")) return null;
     throw error;
   }
-  const step = (Object.keys(FULFIL_STEPS) as FulfilStep[]).find((k) => FULFIL_STEPS[k] === order.status) ?? null;
+  const step: FulfilStep | null = (FULFIL_STEPS.ship as readonly string[]).includes(order.status) ? "ship" : null;
   return {
     order,
     canCancel: actor.permissions.has("order.cancel") && order.status === "pending_payment",

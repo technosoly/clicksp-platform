@@ -100,16 +100,16 @@ enum EInvoiceStatus {
 
 /// Cart lines carry no prices: totals are always recomputed on the server.
 model Cart {
-  id              String     @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  userId          String?    @map("user_id") @db.Uuid
+  id             String     @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  userId         String?    @map("user_id") @db.Uuid
   /// SHA-256 of the guest cart cookie token.
-  guestTokenHash  String?    @unique @map("guest_token_hash") @db.Char(64)
-  status          CartStatus @default(active)
-  currencyCode    String     @default("IRR") @map("currency_code") @db.Char(3)
-  couponId        String?    @map("coupon_id") @db.Uuid
-  expiresAt       DateTime?  @map("expires_at") @db.Timestamptz(6)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  guestTokenHash String?    @unique @map("guest_token_hash") @db.Char(64)
+  status         CartStatus @default(active)
+  currencyCode   String     @default("IRR") @map("currency_code") @db.Char(3)
+  couponId       String?    @map("coupon_id") @db.Uuid
+  expiresAt      DateTime?  @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user         User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   currency     Currency           @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
@@ -178,31 +178,31 @@ model WishlistItem {
 /// (deferred trigger). Monetary columns are frozen once the order leaves
 /// pending_payment; status changes are validated and logged by trigger.
 model Order {
-  id              String      @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  orderNumber     BigInt      @unique @default(autoincrement()) @map("order_number")
-  userId          String?     @map("user_id") @db.Uuid
-  status          OrderStatus @default(pending_payment)
-  locale          String      @default("fa") @db.VarChar(10)
-  currencyCode    String      @default("IRR") @map("currency_code") @db.Char(3)
-  subtotal        BigInt
-  discountTotal   BigInt      @default(0) @map("discount_total")
-  shippingTotal   BigInt      @default(0) @map("shipping_total")
-  taxTotal        BigInt      @default(0) @map("tax_total")
-  grandTotal      BigInt      @map("grand_total")
-  couponId        String?     @map("coupon_id") @db.Uuid
-  couponCode      String?     @map("coupon_code") @db.VarChar(50)
-  shippingMethodId String?    @map("shipping_method_id") @db.Uuid
+  id               String      @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  orderNumber      BigInt      @unique @default(autoincrement()) @map("order_number")
+  userId           String?     @map("user_id") @db.Uuid
+  status           OrderStatus @default(pending_payment)
+  locale           String      @default("fa") @db.VarChar(10)
+  currencyCode     String      @default("IRR") @map("currency_code") @db.Char(3)
+  subtotal         BigInt
+  discountTotal    BigInt      @default(0) @map("discount_total")
+  shippingTotal    BigInt      @default(0) @map("shipping_total")
+  taxTotal         BigInt      @default(0) @map("tax_total")
+  grandTotal       BigInt      @map("grand_total")
+  couponId         String?     @map("coupon_id") @db.Uuid
+  couponCode       String?     @map("coupon_code") @db.VarChar(50)
+  shippingMethodId String?     @map("shipping_method_id") @db.Uuid
   /// Customer snapshot at checkout.
-  customerName    String      @map("customer_name") @db.VarChar(160)
-  customerPhone   String      @map("customer_phone") @db.VarChar(16)
-  customerEmail   String?     @map("customer_email") @db.VarChar(254)
-  customerNote    String?     @map("customer_note") @db.VarChar(1000)
-  placedAt        DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
-  paidAt          DateTime?   @map("paid_at") @db.Timestamptz(6)
-  cancelledAt     DateTime?   @map("cancelled_at") @db.Timestamptz(6)
-  cancelReason    String?     @map("cancel_reason") @db.VarChar(500)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customerName     String      @map("customer_name") @db.VarChar(160)
+  customerPhone    String      @map("customer_phone") @db.VarChar(16)
+  customerEmail    String?     @map("customer_email") @db.VarChar(254)
+  customerNote     String?     @map("customer_note") @db.VarChar(1000)
+  placedAt         DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
+  paidAt           DateTime?   @map("paid_at") @db.Timestamptz(6)
+  cancelledAt      DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason     String?     @map("cancel_reason") @db.VarChar(500)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user                User?                @relation(fields: [userId], references: [id], onDelete: Restrict)
   localeRef           Locale               @relation(fields: [locale], references: [code], onDelete: Restrict)
@@ -425,21 +425,21 @@ model OrderReturnItem {
 /// Total of non-failed, non-cancelled refunds never exceeds the order's
 /// grand_total (trigger).
 model OrderRefund {
-  id                   String       @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  orderId              String       @map("order_id") @db.Uuid
-  returnId             String?      @map("return_id") @db.Uuid
-  amount               BigInt
-  currencyCode         String       @default("IRR") @map("currency_code") @db.Char(3)
-  status               RefundStatus @default(pending)
-  method               RefundMethod
-  reason               String       @db.VarChar(500)
-  idempotencyKey       String       @unique @map("idempotency_key") @db.VarChar(100)
-  approvalId           String?      @map("approval_id") @db.Uuid
-  createdById          String       @map("created_by") @db.Uuid
-  processedAt          DateTime?    @map("processed_at") @db.Timestamptz(6)
-  failureReason        String?      @map("failure_reason") @db.VarChar(500)
-  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String       @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  returnId       String?      @map("return_id") @db.Uuid
+  amount         BigInt
+  currencyCode   String       @default("IRR") @map("currency_code") @db.Char(3)
+  status         RefundStatus @default(pending)
+  method         RefundMethod
+  reason         String       @db.VarChar(500)
+  idempotencyKey String       @unique @map("idempotency_key") @db.VarChar(100)
+  approvalId     String?      @map("approval_id") @db.Uuid
+  createdById    String       @map("created_by") @db.Uuid
+  processedAt    DateTime?    @map("processed_at") @db.Timestamptz(6)
+  failureReason  String?      @map("failure_reason") @db.VarChar(500)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   order               Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
   orderReturn         OrderReturn?         @relation(fields: [returnId], references: [id], onDelete: Restrict)

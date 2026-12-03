@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/i18n/dates";
 import { Link } from "@/lib/i18n/navigation";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { discardDraftAction, editSectionAction, publishAction, restoreAction } from "@/modules/pagebuilder/api/builder-actions";
-import { DOCUMENT_LIMITS, SECTION_TYPES } from "@/modules/pagebuilder/domain/registry";
+import { ADDABLE_SECTION_TYPES, DOCUMENT_LIMITS } from "@/modules/pagebuilder/domain/registry";
 import { builderForAdmin } from "@/modules/pagebuilder/service/builder";
 import { SectionFields } from "./section-fields";
 
@@ -120,7 +120,7 @@ export default async function PageBuilderPage({ params }: { params: Promise<{ lo
           <input type="hidden" name="command" value="add" />
           <Field label={t("type")} htmlFor="builder-type">
             <select id="builder-type" name="type" className="h-10 rounded-md border border-input bg-background px-2 text-sm">
-              {SECTION_TYPES.map((type) => (
+              {ADDABLE_SECTION_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {t(`types.${type}.label`)}
                 </option>
