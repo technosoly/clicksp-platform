@@ -696,7 +696,8 @@
       "stock": "Stock",
       "stockHint": "How many can be sold.",
       "skuAutoHint": "Created automatically if left empty.",
-      "onSale": "On sale"
+      "onSale": "On sale",
+      "mainVariantStockHint": "Stock of the main colour/model; set the others in full edit."
     },
     "categoriesTitle": "Categories",
     "categoriesIntro": "The category tree customers browse. Categories are switched off, never deleted.",
@@ -906,7 +907,8 @@
       "down": "Down",
       "in": "Into the category above",
       "out": "Out one level"
-    }
+    },
+    "stockShort": "Stock: {count}"
   },
   "AdminApprovals": {
     "title": "Approvals",

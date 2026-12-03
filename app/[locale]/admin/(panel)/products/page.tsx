@@ -13,6 +13,8 @@ import { PRODUCT_STATUSES } from "@/modules/catalog/domain/catalog-input";
 import { categoryOptions } from "@/modules/catalog/service/categories";
 import { listProductsForAdmin } from "@/modules/catalog/service/products";
 import { adminPage } from "@/modules/identity/api/admin-page";
+import { stockForAdmin } from "@/modules/inventory/service/stock";
+import { formatCount } from "@/lib/i18n/numbers";
 import type { Rendition } from "@/modules/media/domain/image-rules";
 
 const STATUS_TONE = { draft: "neutral", active: "success", archived: "danger" } as const;
@@ -33,7 +35,13 @@ export default async function AdminProductsPage({
     locale,
     async (actor) => {
       const list = await listProductsForAdmin(actor, query);
-      return { list, categories: await categoryOptions(actor, "product.view") };
+      const variantIds = list.rows.map((r) => r.variantId).filter((id): id is string => typeof id === "string");
+      return {
+        list,
+        categories: await categoryOptions(actor, "product.view"),
+        stock: await stockForAdmin(variantIds),
+        canStock: actor.permissions.has("inventory.adjust"),
+      };
     },
     "/admin/products",
   );
@@ -106,6 +114,7 @@ export default async function AdminProductsPage({
               const categories = p.categoryIds.map((id) => categoryById.get(id)).filter((c) => c !== undefined);
               const thumb = Array.isArray(p.thumbnail) ? (p.thumbnail as Rendition[]) : [];
               const canPrice = p.can.setPrice || p.can.proposePrice;
+              const stock = p.variantId ? data.stock.get(p.variantId) : undefined;
               return (
                 <details key={p.id} className="group border-b last:border-0" data-testid="admin-product-row">
                   <summary className="grid cursor-pointer list-none grid-cols-[3.5rem_minmax(0,1fr)_1.5rem] items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-muted/40 lg:grid-cols-[3.5rem_minmax(0,1fr)_10rem_10rem_6rem_14rem_1.5rem] [&::-webkit-details-marker]:hidden">
@@ -140,6 +149,11 @@ export default async function AdminProductsPage({
                         ) : (
                           <Badge>{t("noPrice")}</Badge>
                         )}
+                        {stock ? (
+                          <span className={`block text-xs ${stock.onHand > 0 ? "text-muted-foreground" : "text-destructive"}`} data-testid="admin-row-stock">
+                            {t("stockShort", { count: formatCount(stock.onHand, locale) })}
+                          </span>
+                        ) : null}
                       </span>
                       <span>
                         <Badge tone={STATUS_TONE[p.status]}>{t(`status.${p.status}`)}</Badge>
@@ -198,6 +212,12 @@ export default async function AdminProductsPage({
                                 <Input id={`qpa-${p.id}`} name="priceAfter" inputMode="decimal" dir="ltr" defaultValue={p.compareAtPrice ? moneyInputValue(p.price, unit) : ""} />
                               </Field>
                             </>
+                          ) : null}
+                          {data.canStock && p.variantId ? (
+                            <Field label={t("fields.stock")} htmlFor={`qst-${p.id}`} hint={p.variantCount > 1 ? t("fields.mainVariantStockHint") : t("fields.stockHint")}>
+                              <input type="hidden" name="variantId" value={p.variantId} />
+                              <Input id={`qst-${p.id}`} name="stock" inputMode="numeric" dir="ltr" defaultValue={stock ? String(stock.onHand) : ""} />
+                            </Field>
                           ) : null}
                         </div>
                         <Field label={t("fields.categories")} htmlFor={`q-${p.id}-${data.categories[0]?.id ?? "none"}`} hint={t("fields.categoriesHint")}>

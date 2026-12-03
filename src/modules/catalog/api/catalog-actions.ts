@@ -295,7 +295,12 @@ export async function quickEditProductAction(_prev: ActionState, form: FormData)
       priceBefore: text(form, "priceBefore"),
       priceAfter: text(form, "priceAfter"),
     });
-    if (result.status === "ok") return { ok: true, message: quickPriceMessage(result.price) };
+    if (result.status === "ok") {
+      const variantId = text(form, "variantId");
+      const stock = variantId ? await applyStock(actor, form, text(form, "productId"), variantId) : null;
+      if (stock) return { error: stock };
+      return { ok: true, message: quickPriceMessage(result.price) };
+    }
     return result.status === "taken" ? { error: `${result.field}_taken` } : result.status === "invalid" ? { error: result.field } : result.status === "not_publishable" ? { error: "not_publishable" } : { error: result.status };
   });
 }
