@@ -7,7 +7,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { updateCartLineAction } from "@/modules/sales/api/cart-actions";
 import type { CartView } from "@/modules/sales/service/cart";
 import { CartLineButton } from "./cart-line-button";
-import { CartCheckoutLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "./cart-line-controls";
+import { CartSavingLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "./cart-line-controls";
 
 const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round" } as const;
 
@@ -36,12 +36,12 @@ export async function CartDrawer({ cart, locale }: { cart: CartView; locale: "fa
         <CartReadiness ready={null} notReady={<p className="text-sm text-destructive">{t("fixProblems")}</p>} />
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" data-testid="cart-drawer-view">
-            <Link href="/cart">{t("drawerViewCart")}</Link>
+            <CartSavingLink href="/cart">{t("drawerViewCart")}</CartSavingLink>
           </Button>
           <CartReadiness
             ready={
               <Button asChild data-testid="cart-drawer-checkout">
-                <CartCheckoutLink>{t("drawerCheckout")}</CartCheckoutLink>
+                <CartSavingLink href="/checkout">{t("drawerCheckout")}</CartSavingLink>
               </Button>
             }
             notReady={<Button disabled>{t("drawerCheckout")}</Button>}

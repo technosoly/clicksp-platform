@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogImage, ImagePlaceholder } from "@/components/media/catalog-image";
-import { CartCheckoutLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "@/components/store/cart-line-controls";
+import { CartSavingLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "@/components/store/cart-line-controls";
 import { Price } from "@/components/store/price";
 import { shopLocale } from "@/components/store/shop-locale";
 import { Button } from "@/components/ui/button";
@@ -84,7 +84,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
             <CartReadiness
               ready={
                 <Button asChild className="w-full" data-testid="cart-checkout">
-                  <CartCheckoutLink>{t("checkout")}</CartCheckoutLink>
+                  <CartSavingLink href="/checkout">{t("checkout")}</CartSavingLink>
                 </Button>
               }
               notReady={

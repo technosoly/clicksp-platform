@@ -165,15 +165,18 @@ export function CartReadiness({ ready, notReady }: { ready: ReactNode; notReady:
   return <>{useCart().cart.ready ? ready : notReady}</>;
 }
 
-/** Link to checkout that first saves any quantity still waiting, so checkout reads what the customer sees. */
-export function CartCheckoutLink({ onClick, className, ...props }: Omit<ComponentProps<typeof Link>, "href">) {
+/**
+ * A link out of the cart (checkout, the cart page) that first saves any
+ * quantity still waiting, so the next page reads what the customer saw.
+ */
+export function CartSavingLink({ href, onClick, className, ...props }: Omit<ComponentProps<typeof Link>, "href"> & { href: "/checkout" | "/cart" }) {
   const { saving, flush } = useCart();
   const router = useRouter();
   const [waiting, setWaiting] = useState(false);
   return (
     <Link
       {...props}
-      href="/checkout"
+      href={href}
       aria-disabled={waiting || undefined}
       className={cn(className, waiting && "pointer-events-none animate-pulse")}
       onClick={(event) => {
@@ -183,7 +186,7 @@ export function CartCheckoutLink({ onClick, className, ...props }: Omit<Componen
         setWaiting(true);
         void flush().then(() => {
           setWaiting(false);
-          router.push("/checkout");
+          router.push(href);
         });
       }}
     />

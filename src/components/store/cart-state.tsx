@@ -55,6 +55,8 @@ export function CartStateProvider({ initial, locale, unit, children }: { initial
     if (unsaved.current.size === 0 && inFlight.current.size === 0) setCart((before) => fromServer(initial, before));
   }, [initial]);
 
+  /** `save`, for calling itself again once a save ends. */
+  const saveAgain = useRef<(variantId: string) => Promise<void>>(() => Promise.resolve());
   const save = useCallback(
     (variantId: string): Promise<void> => {
       const running = inFlight.current.get(variantId);
@@ -87,7 +89,7 @@ export function CartStateProvider({ initial, locale, unit, children }: { initial
         // Without `unsaved` for this line, a refused or failed save shows the server's quantity again.
         setCart((before) => fromServer(confirmed.current, before, unsaved.current));
         markSaving();
-        if (changedSince) await save(variantId);
+        if (changedSince) await saveAgain.current(variantId);
       })();
       inFlight.current.set(variantId, job);
       markSaving();
@@ -95,6 +97,9 @@ export function CartStateProvider({ initial, locale, unit, children }: { initial
     },
     [markSaving],
   );
+  useEffect(() => {
+    saveAgain.current = save;
+  }, [save]);
 
   const setQuantity = useCallback(
     (variantId: string, quantity: number) => {
@@ -125,13 +130,18 @@ export function CartStateProvider({ initial, locale, unit, children }: { initial
     }
   }, [save]);
 
-  // Leaving or hiding the page: save what is waiting without the delay.
+  // Hiding or leaving the page: save what is waiting without the delay (best effort on a full unload).
   useEffect(() => {
     const now = () => {
       if (document.visibilityState === "hidden") void flush();
     };
+    const leaving = () => void flush();
     document.addEventListener("visibilitychange", now);
-    return () => document.removeEventListener("visibilitychange", now);
+    window.addEventListener("pagehide", leaving);
+    return () => {
+      document.removeEventListener("visibilitychange", now);
+      window.removeEventListener("pagehide", leaving);
+    };
   }, [flush]);
 
   const api = useMemo<CartApi>(() => ({ cart, locale, unit, errors, saving, setQuantity, flush }), [cart, locale, unit, errors, saving, setQuantity, flush]);
