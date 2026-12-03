@@ -126,9 +126,17 @@ test("a visitor adds a part to the cart, changes the quantity and removes it", a
   // 2 × 300,000 Rial = 60,000 Toman.
   await expect(page.getByTestId("cart-subtotal")).toHaveText("60,000 Toman");
 
+  // + changes the totals at once and is saved in the background.
+  await page.getByTestId("cart-line-increase").click();
+  await expect(page.getByTestId("cart-line-quantity")).toHaveValue("3");
+  await expect(page.getByTestId("cart-line-total")).toHaveText("90,000 Toman");
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("90,000 Toman");
+  await page.reload();
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("90,000 Toman");
+
   // More than in stock is flagged, not silently changed.
   await page.getByTestId("cart-line-quantity").fill("9");
-  await page.getByTestId("cart-line-update").click();
+  await page.getByTestId("cart-line-quantity").press("Enter");
   await expect(page.getByTestId("cart-line-problem")).toHaveText("Not that many in stock. Lower the quantity.");
   await expect(page.getByTestId("cart-not-ready")).toBeVisible();
 

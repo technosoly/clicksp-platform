@@ -4,20 +4,21 @@ import { CatalogImage, ImagePlaceholder } from "@/components/media/catalog-image
 import { Button } from "@/components/ui/button";
 import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
-import { formatMoney, type DisplayUnit } from "@/lib/money";
 import { updateCartLineAction } from "@/modules/sales/api/cart-actions";
 import type { CartView } from "@/modules/sales/service/cart";
 import { CartLineButton } from "./cart-line-button";
+import { CartCheckoutLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "./cart-line-controls";
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" } as const;
+const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round" } as const;
 
 /**
  * Cart drawer on every screen size, sliding in from the reading end (left in
  * Persian). Opens after "add to cart" and from the cart icons. Quantity and
- * remove buttons post to the same server action as the cart page, which
- * refreshes the page data, so the drawer and the header counts update in place.
+ * the totals are client islands on the shared cart state (see `cart-state.tsx`):
+ * + and − change the numbers at once and save in the background. Remove posts
+ * the form, which refreshes the page data so the header counts update too.
  */
-export async function CartDrawer({ cart, locale, unit }: { cart: CartView; locale: "fa" | "en"; unit: DisplayUnit }) {
+export async function CartDrawer({ cart, locale }: { cart: CartView; locale: "fa" | "en" }) {
   const t = await getTranslations("Cart");
   const title = (
     <span>
@@ -30,22 +31,21 @@ export async function CartDrawer({ cart, locale, unit }: { cart: CartView; local
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <span>{t("subtotal")}</span>
-          <span className="text-lg font-extrabold" data-testid="cart-drawer-subtotal">
-            {formatMoney(cart.subtotal, { locale, unit })}
-          </span>
+          <CartSubtotal className="text-lg font-extrabold" testId="cart-drawer-subtotal" />
         </div>
-        {cart.ready ? null : <p className="text-sm text-destructive">{t("fixProblems")}</p>}
+        <CartReadiness ready={null} notReady={<p className="text-sm text-destructive">{t("fixProblems")}</p>} />
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" data-testid="cart-drawer-view">
             <Link href="/cart">{t("drawerViewCart")}</Link>
           </Button>
-          {cart.ready ? (
-            <Button asChild data-testid="cart-drawer-checkout">
-              <Link href="/checkout">{t("drawerCheckout")}</Link>
-            </Button>
-          ) : (
-            <Button disabled>{t("drawerCheckout")}</Button>
-          )}
+          <CartReadiness
+            ready={
+              <Button asChild data-testid="cart-drawer-checkout">
+                <CartCheckoutLink>{t("drawerCheckout")}</CartCheckoutLink>
+              </Button>
+            }
+            notReady={<Button disabled>{t("drawerCheckout")}</Button>}
+          />
         </div>
       </div>
     );
@@ -77,25 +77,11 @@ export async function CartDrawer({ cart, locale, unit }: { cart: CartView; local
                 ) : (
                   <p className="text-sm font-semibold text-muted-foreground">{t("unavailableItem")}</p>
                 )}
-                {line.problem ? (
-                  <p role="alert" className="text-xs text-destructive">
-                    {t(`problems.${line.problem}`, { min: formatCount(line.item?.minQty ?? 1, locale), max: formatCount(line.item?.maxQty ?? 0, locale) })}
-                  </p>
-                ) : null}
+                <CartLineNotice variantId={line.variantId} className="text-xs text-destructive" />
                 <form action={updateCartLineAction} className="flex items-center justify-between gap-2">
                   <input type="hidden" name="variantId" value={line.variantId} />
                   {line.item ? (
-                    <div className="inline-flex items-center rounded-md border" dir="ltr">
-                      <CartLineButton name="quantity" value={String(line.quantity - 1)} label={t("decrease")} disabled={line.quantity <= Math.max(1, line.item.minQty)} className="rounded-s-md hover:bg-accent" testId="cart-drawer-decrease">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" {...stroke}><path d="M5 12h14" /></svg>
-                      </CartLineButton>
-                      <span className="min-w-8 text-center text-sm font-bold" data-testid="cart-drawer-quantity">
-                        {formatCount(line.quantity, locale)}
-                      </span>
-                      <CartLineButton name="quantity" value={String(line.quantity + 1)} label={t("increase")} disabled={line.quantity >= Math.min(line.item.maxQty ?? 99, 99)} className="rounded-e-md hover:bg-accent" testId="cart-drawer-increase">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" {...stroke}><path d="M12 5v14M5 12h14" /></svg>
-                      </CartLineButton>
-                    </div>
+                    <CartQuantityStepper variantId={line.variantId} testIds={{ decrease: "cart-drawer-decrease", increase: "cart-drawer-increase", quantity: "cart-drawer-quantity" }} />
                   ) : (
                     <span />
                   )}
@@ -105,9 +91,7 @@ export async function CartDrawer({ cart, locale, unit }: { cart: CartView; local
                     </svg>
                   </CartLineButton>
                 </form>
-                <p className="text-sm font-bold" data-testid="cart-drawer-line-total">
-                  {line.lineTotal !== null ? formatMoney(line.lineTotal, { locale, unit }) : "—"}
-                </p>
+                <CartLineTotal variantId={line.variantId} className="text-sm font-bold" testId="cart-drawer-line-total" />
               </div>
             </li>
           ))}

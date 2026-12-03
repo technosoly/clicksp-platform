@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogImage, ImagePlaceholder } from "@/components/media/catalog-image";
+import { CartCheckoutLink, CartLineNotice, CartLineTotal, CartQuantityStepper, CartReadiness, CartSubtotal } from "@/components/store/cart-line-controls";
 import { Price } from "@/components/store/price";
 import { shopLocale } from "@/components/store/shop-locale";
 import { Button } from "@/components/ui/button";
-import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
-import { formatMoney } from "@/lib/money";
 import { updateCartLineAction } from "@/modules/sales/api/cart-actions";
 import { cartOwner } from "@/modules/sales/api/cart-owner";
 import { viewCart } from "@/modules/sales/service/cart";
@@ -61,64 +60,39 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
                       <span dir="ltr">{line.item.sku}</span> · <Price amount={line.item.price} compareAt={line.item.compareAtPrice} locale={locale} unit={unit} />
                     </p>
                   ) : null}
-                  {line.problem ? (
-                    <p role="alert" className="text-sm text-destructive" data-testid="cart-line-problem">
-                      {t(`problems.${line.problem}`, { min: formatCount(line.item?.minQty ?? 1, locale), max: formatCount(line.item?.maxQty ?? 0, locale) })}
-                    </p>
-                  ) : null}
+                  <CartLineNotice variantId={line.variantId} className="text-sm text-destructive" testId="cart-line-problem" />
                   <form action={updateCartLineAction} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="variantId" value={line.variantId} />
                     {line.item ? (
-                      <>
-                        <label className="sr-only" htmlFor={`qty-${line.variantId}`}>
-                          {t("quantity")}
-                        </label>
-                        <input
-                          id={`qty-${line.variantId}`}
-                          name="quantity"
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          max={99}
-                          defaultValue={line.quantity}
-                          dir="ltr"
-                          className="h-10 w-20 rounded-md border border-input bg-background px-3"
-                          data-testid="cart-line-quantity"
-                        />
-                        <Button type="submit" name="intent" value="update" variant="outline" size="sm" data-testid="cart-line-update">
-                          {t("update")}
-                        </Button>
-                      </>
+                      <CartQuantityStepper variantId={line.variantId} editable testIds={{ decrease: "cart-line-decrease", increase: "cart-line-increase", quantity: "cart-line-quantity" }} />
                     ) : null}
                     <Button type="submit" name="intent" value="remove" variant="ghost" size="sm" data-testid="cart-line-remove">
                       {t("remove")}
                     </Button>
                   </form>
                 </div>
-                <div className="shrink-0 text-end font-bold" data-testid="cart-line-total">
-                  {line.lineTotal !== null ? formatMoney(line.lineTotal, { locale, unit }) : "—"}
-                </div>
+                <CartLineTotal variantId={line.variantId} className="shrink-0 text-end font-bold" testId="cart-line-total" />
               </li>
             ))}
           </ul>
           <aside className="h-fit space-y-3 rounded-lg border bg-card p-4" data-testid="cart-summary">
             <div className="flex items-baseline justify-between gap-2">
               <span>{t("subtotal")}</span>
-              <span className="text-lg font-extrabold" data-testid="cart-subtotal">
-                {formatMoney(cart.subtotal, { locale, unit })}
-              </span>
+              <CartSubtotal className="text-lg font-extrabold" testId="cart-subtotal" />
             </div>
             <p className="text-xs text-muted-foreground">{t("shippingLater")}</p>
-            {cart.ready ? null : (
-              <p className="text-sm text-destructive" data-testid="cart-not-ready">
-                {t("fixProblems")}
-              </p>
-            )}
-            {cart.ready ? (
-              <Button asChild className="w-full" data-testid="cart-checkout">
-                <Link href="/checkout">{t("checkout")}</Link>
-              </Button>
-            ) : null}
+            <CartReadiness
+              ready={
+                <Button asChild className="w-full" data-testid="cart-checkout">
+                  <CartCheckoutLink>{t("checkout")}</CartCheckoutLink>
+                </Button>
+              }
+              notReady={
+                <p className="text-sm text-destructive" data-testid="cart-not-ready">
+                  {t("fixProblems")}
+                </p>
+              }
+            />
           </aside>
         </div>
       )}

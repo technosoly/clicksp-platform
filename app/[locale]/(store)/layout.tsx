@@ -7,10 +7,11 @@ import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteWording } from "@/components/layout/site-wording";
 import { CartDrawer } from "@/components/store/cart-drawer";
+import { CartStateProvider } from "@/components/store/cart-state";
 import { shopLocale } from "@/components/store/shop-locale";
 import { currentCustomer } from "@/modules/identity/service/current-customer";
 import { cartOwner } from "@/modules/sales/api/cart-owner";
-import { viewCart } from "@/modules/sales/service/cart";
+import { cartNumbers, viewCart } from "@/modules/sales/service/cart";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
 /** Name, home title and description as the owner set them in Site settings (built-in wording otherwise). */
@@ -37,19 +38,22 @@ export default async function StoreLayout({
   const { locale: raw } = await params;
   setRequestLocale(raw);
   const locale = shopLocale(raw);
-  // The cart is read once here for the header badges and the cart drawer.
+  // The cart is read once here for the header badges and the cart drawer. Its
+  // numbers seed the browser's cart state, shared by the drawer and the cart page.
   const [site, cart, unit, customer] = await Promise.all([siteWording(locale), cartOwner().then((owner) => viewCart(owner, locale)), getDisplayUnit(), currentCustomer()]);
   return (
-    // Bottom padding keeps the page clear of the phone tab bar.
-    <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-      {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
-      <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />
-      <main id="main" className="flex-1">
-        {children}
-      </main>
-      <SiteFooter site={site} />
-      <MobileTabBar count={cart.count} />
-      <CartDrawer cart={cart} locale={locale} unit={unit} />
-    </div>
+    <CartStateProvider initial={cartNumbers(cart)} locale={locale} unit={unit}>
+      {/* Bottom padding keeps the page clear of the phone tab bar. */}
+      <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
+        <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter site={site} />
+        <MobileTabBar count={cart.count} />
+        <CartDrawer cart={cart} locale={locale} />
+      </div>
+    </CartStateProvider>
   );
 }
