@@ -141,6 +141,8 @@ export async function makePrimaryProductImage(actor: Actor, productId: string, i
   const userId = adminId(actor, "product.update");
   const image = await loadImage(actor, productId, imageId);
   if (!image) return { status: "not_found" };
+  // A video has no still frame to show on cards, so it is never the main image.
+  if (image.kind === "video") return { status: "invalid", field: "invalid" };
   await transaction(async (tx) => {
     await setPrimaryProductImage(tx, productId, imageId);
     await recordAudit(tx, actor.meta, { actorUserId: userId, action: "product.image_primary", entityType: "product", entityId: productId, after: { imageId } });

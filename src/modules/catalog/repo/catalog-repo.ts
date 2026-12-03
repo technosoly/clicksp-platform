@@ -718,9 +718,9 @@ export async function listProductImages(client: DbClient, productId: string) {
 export async function getProductImage(client: DbClient, productId: string, imageId: string) {
   const row = await client.productImage.findFirst({
     where: { id: imageId, productId },
-    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true },
+    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, media: { select: { kind: true } } },
   });
-  return row ? { ...row, alt: row.alt as unknown as ImageAlt } : null;
+  return row ? { id: row.id, mediaId: row.mediaId, isPrimary: row.isPrimary, sortOrder: row.sortOrder, kind: row.media.kind, alt: row.alt as unknown as ImageAlt } : null;
 }
 
 /** Adds an image at the end; the first image of a product becomes its main one. */

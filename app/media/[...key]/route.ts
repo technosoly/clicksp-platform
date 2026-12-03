@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     const range = parseRange(request.headers.get("range"), size);
     if (range === "invalid") return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     const file = await openPublicVideo(key, range ?? undefined);
-    if (!file) return notFound();
+    if (!file || file.size !== size) return notFound();
     const length = range ? range.end - range.start + 1 : file.size;
     return new Response(file.body, {
       status: range ? 206 : 200,
