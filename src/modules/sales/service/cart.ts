@@ -4,6 +4,7 @@ import { add, multiply, ZERO, type Rial } from "@/lib/money";
 import { randomToken, sha256Hex } from "@/lib/security/tokens";
 import { shopVariants, type ShopLocale, type ShopVariant } from "@/modules/catalog/service/storefront";
 import { sellableQuantities } from "@/modules/inventory/service/stock";
+import type { ServerCart } from "../domain/cart-quantities";
 import { cartLineInputSchema, clampQuantity, GUEST_CART_DAYS, lineProblem, MAX_CART_LINES, MAX_LINE_QUANTITY, type LineProblem } from "../domain/cart-rules";
 import { cartLineCount, countLines, claimGuestCart, findCart, isUniqueViolation, lineOf, lockOrCreateCart, setLine, type CartKey, type Tx } from "../repo/cart-repo";
 
@@ -66,6 +67,26 @@ export async function viewCart(owner: CartOwner, locale: ShopLocale, now = new D
     return { variantId: i.variantId, quantity: i.quantity, item, lineTotal, problem, stock: stockLeft <= 0 ? "out" : stockLeft <= 3 ? "low" : "in_stock" };
   });
   return { lines, subtotal, count: lines.length, ready: lines.every((l) => l.problem === null) };
+}
+
+/**
+ * The cart's quantities, prices, limits and problems without the catalogue
+ * text: what the browser needs to show the numbers as + and − are pressed.
+ */
+export function cartNumbers(view: CartView): ServerCart {
+  return {
+    lines: view.lines.map((l) => ({
+      variantId: l.variantId,
+      quantity: l.quantity,
+      unitPrice: l.item?.price ?? null,
+      minQty: l.item?.minQty ?? 1,
+      maxQty: l.item?.maxQty ?? null,
+      problem: l.problem,
+      lineTotal: l.lineTotal,
+    })),
+    subtotal: view.subtotal,
+    ready: view.ready,
+  };
 }
 
 /** Number of different parts in the cart, for the header. */

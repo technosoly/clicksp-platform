@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (faster cart quantity)
+- In the cart drawer and on the cart page, + and − change the quantity, line total, subtotal and "ready to check out" at once instead of waiting for the server and a full page refresh. Quick presses are saved together about 350 ms after the last one, in one small request that returns only the cart's numbers. The server still checks prices, limits and stock; its answer replaces the browser's figures, and a refused or failed change goes back to the saved quantity with a message. A known stock shortage stays flagged and stops +.
+- The cart page uses the same − / + buttons, with a number field for typing a quantity (Enter or leaving the field applies it). Without JavaScript the buttons still post the form as before.
+- The checkout buttons wait for any unsaved quantity before opening checkout.
+
 ### Changed (admin panel rework)
 - Brands, motorcycles and fitment, the stock and warehouse screens, and returns are gone from the admin panel and the shop. Their tables and data stay in the database; nothing was dropped.
 - Orders have four tabs: all, awaiting payment, paid, shipped. A paid order is marked shipped in one step.

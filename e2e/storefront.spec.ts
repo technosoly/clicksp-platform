@@ -113,24 +113,45 @@ test("a visitor adds a part to the cart, changes the quantity and removes it", a
   const slug = await stockedPart(id);
 
   await page.goto(`/en/p/${slug}`);
-  await expect(page.getByTestId("product-availability")).toHaveText("In stock");
+  await expect(page.getByTestId("product-availability")).toHaveText("Only 5 left");
   await expect(page.getByTestId("header-cart-count")).toHaveCount(0);
   await page.getByTestId("add-to-cart-quantity").fill("2");
   await page.getByTestId("add-to-cart-submit").click();
   await expect(page.getByTestId("add-to-cart-done")).toBeVisible();
   await expect(page.getByTestId("header-cart-count")).toHaveText("1");
 
-  await page.getByRole("link", { name: "View cart" }).click();
+  // The drawer opens; + changes the quantity and totals at once and saves in the background.
+  const drawer = page.getByTestId("cart-drawer");
+  await expect(drawer.getByTestId("cart-drawer-quantity")).toHaveText("2");
+  await drawer.getByTestId("cart-drawer-increase").click();
+  await drawer.getByTestId("cart-drawer-increase").click();
+  await expect(drawer.getByTestId("cart-drawer-quantity")).toHaveText("4");
+  await expect(drawer.getByTestId("cart-drawer-line-total")).toHaveText("120,000 Toman");
+  await expect(drawer.getByTestId("cart-drawer-subtotal")).toHaveText("120,000 Toman");
+  await drawer.getByTestId("cart-drawer-decrease").click();
+  await expect(drawer.getByTestId("cart-drawer-subtotal")).toHaveText("90,000 Toman");
+
+  await drawer.getByTestId("cart-drawer-view").click();
   await expect(page).toHaveURL(/\/en\/cart$/);
   await expect(page.getByTestId("cart-line-title")).toHaveText(`E2E Chain ${id}`);
-  // 2 × 300,000 Rial = 60,000 Toman.
-  await expect(page.getByTestId("cart-subtotal")).toHaveText("60,000 Toman");
+  // 3 × 300,000 Rial = 90,000 Toman, saved on the server (survives a reload).
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("90,000 Toman");
+  await page.reload();
+  await expect(page.getByTestId("cart-line-quantity")).toHaveValue("3");
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("90,000 Toman");
 
   // More than in stock is flagged, not silently changed.
   await page.getByTestId("cart-line-quantity").fill("9");
-  await page.getByTestId("cart-line-update").click();
+  await page.getByTestId("cart-line-quantity").press("Enter");
   await expect(page.getByTestId("cart-line-problem")).toHaveText("Not that many in stock. Lower the quantity.");
   await expect(page.getByTestId("cart-not-ready")).toBeVisible();
+  // The shortage is remembered: + stops, and going back to what is in stock clears it.
+  await expect(page.getByTestId("cart-line-increase")).toBeDisabled();
+  await page.getByTestId("cart-line-quantity").fill("5");
+  await page.getByTestId("cart-line-quantity").press("Enter");
+  await expect(page.getByTestId("cart-line-problem")).toHaveCount(0);
+  await expect(page.getByTestId("cart-subtotal")).toHaveText("150,000 Toman");
+  await expect(page.getByTestId("cart-checkout")).toBeVisible();
 
   await page.getByTestId("cart-line-remove").click();
   await expect(page.getByTestId("cart-empty")).toBeVisible();
