@@ -140,7 +140,6 @@ async function lookups(skus: readonly string[]): Promise<ImportLookups> {
   return {
     unit,
     categoryBySlug: new Map(slugs.categories.map((c) => [importSlugKey(c.slug), c.id])),
-    brandBySlug: new Map(slugs.brands.map((b) => [importSlugKey(b.slug), b.id])),
     existingSku: new Map(variants.map((v) => [v.skuNormalized, { productId: v.productId, isDefault: v.isDefault }])),
   };
 }
@@ -205,7 +204,6 @@ async function applyRow(actor: Actor, cells: ImportCells, look: ImportLookups): 
       enTitle: cells.title_en,
       enSlug: "",
       enShort: cells.short_en,
-      brandId: row.brandId ?? "",
       primaryCategoryId: row.categoryId,
       categoryIds: [] as string[],
       warrantyMonths: cells.warranty_months,
@@ -240,7 +238,6 @@ async function applyRow(actor: Actor, cells: ImportCells, look: ImportLookups): 
       enTitle,
       enSlug: en?.slug ?? "",
       enShort: enTitle ? cells.short_en || en?.shortDescription || "" : "",
-      brandId: row.brandId ?? current.brandId ?? "",
       primaryCategoryId: row.categoryId,
       // Extra categories the product is in stay; the file names the main one.
       categoryIds: current.categories.map((c) => c.categoryId),
@@ -260,7 +257,7 @@ async function applyRow(actor: Actor, cells: ImportCells, look: ImportLookups): 
     const have = await productIdentifierKeys(db(), productId);
     for (const part of row.partNumbers) {
       if (have.has(part.normalizedValue)) continue;
-      const added = await addIdentifier(actor, productId, { type: "oem", value: part.value, brandId: "" });
+      const added = await addIdentifier(actor, productId, { type: "oem", value: part.value });
       if (added.status !== "ok") notes.push("part_number_not_added");
     }
   }

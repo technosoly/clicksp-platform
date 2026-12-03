@@ -149,15 +149,15 @@ model Category {
   updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  parent           Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children         Category[]            @relation("CategoryTree")
-  image            MediaAsset?           @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
-  translations     CategoryTranslation[]
-  attributes       CategoryAttribute[]
-  products         ProductCategory[]
-  primaryProducts  Product[]             @relation("ProductPrimaryCategory")
-  taxRules         TaxRule[]
-  roleScopes       UserRoleScope[]
+  parent          Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Category[]            @relation("CategoryTree")
+  image           MediaAsset?           @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
+  translations    CategoryTranslation[]
+  attributes      CategoryAttribute[]
+  products        ProductCategory[]
+  primaryProducts Product[]             @relation("ProductPrimaryCategory")
+  taxRules        TaxRule[]
+  roleScopes      UserRoleScope[]
 
   @@index([parentId, sortOrder])
   @@index([imageMediaId])
@@ -205,10 +205,10 @@ model AttributeDefinition {
 }
 
 model AttributeDefinitionTranslation {
-  id          String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  attributeId String   @map("attribute_id") @db.Uuid
-  locale      String   @db.VarChar(10)
-  name        String   @db.VarChar(120)
+  id          String @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  attributeId String @map("attribute_id") @db.Uuid
+  locale      String @db.VarChar(10)
+  name        String @db.VarChar(120)
 
   attribute AttributeDefinition @relation(fields: [attributeId], references: [id], onDelete: Cascade)
   localeRef Locale              @relation(fields: [locale], references: [code], onDelete: Restrict)
@@ -218,10 +218,10 @@ model AttributeDefinitionTranslation {
 }
 
 model AttributeOption {
-  id          String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  attributeId String   @map("attribute_id") @db.Uuid
-  key         String   @db.VarChar(64)
-  sortOrder   Int      @default(0) @map("sort_order")
+  id          String @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  attributeId String @map("attribute_id") @db.Uuid
+  key         String @db.VarChar(64)
+  sortOrder   Int    @default(0) @map("sort_order")
 
   attribute    AttributeDefinition          @relation(fields: [attributeId], references: [id], onDelete: Cascade)
   translations AttributeOptionTranslation[]
@@ -363,12 +363,15 @@ model ProductVariant {
   maxOrderQty    Int?      @map("max_order_qty")
   isActive       Boolean   @default(true) @map("is_active")
   sortOrder      Int       @default(0) @map("sort_order")
+  /// Colour swatch (#rrggbb) shown on the product page; names in translations.
+  colorHex       String?   @map("color_hex") @db.VarChar(7)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  product            Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
-  currency           Currency            @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  product            Product                     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  translations       ProductVariantTranslation[]
+  currency           Currency                    @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
   prices             ProductPrice[]
   attributes         ProductAttribute[]
   images             ProductImage[]
@@ -390,6 +393,23 @@ model ProductVariant {
   @@index([currencyCode])
   @@index([skuNormalized(ops: raw("gin_trgm_ops"))], type: Gin, map: "product_variants_sku_trgm")
   @@map("product_variants")
+}
+
+/// The model and colour a customer picks (either may be empty, not both).
+model ProductVariantTranslation {
+  id        String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  locale    String   @db.VarChar(10)
+  modelName String?  @map("model_name") @db.VarChar(100)
+  colorName String?  @map("color_name") @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  localeRef Locale         @relation(fields: [locale], references: [code], onDelete: Restrict)
+
+  @@unique([variantId, locale])
+  @@map("product_variant_translations")
 }
 
 /// Append-only price history, written by trigger on product_variants.

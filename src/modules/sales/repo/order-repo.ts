@@ -226,9 +226,9 @@ const inWarehouses = (warehouseIds: readonly string[] | null): Prisma.OrderWhere
     : // Every hold in their warehouses, and at least one: the same rule as the order screen.
       { AND: [{ reservations: { some: { balance: { warehouseId: { in: [...warehouseIds] } } } } }, { reservations: { none: { balance: { warehouseId: { notIn: [...warehouseIds] } } } } }] };
 
-export async function adminOrderList(client: DbClient, warehouseIds: readonly string[] | null, status: OrderStatus | null, take: number) {
+export async function adminOrderList(client: DbClient, warehouseIds: readonly string[] | null, statuses: OrderStatus[] | null, take: number) {
   return client.order.findMany({
-    where: { ...inWarehouses(warehouseIds), ...(status ? { status } : {}) },
+    where: { ...inWarehouses(warehouseIds), ...(statuses ? { status: { in: statuses } } : {}) },
     orderBy: [{ placedAt: "desc" }, { id: "desc" }],
     take,
     select: { id: true, orderNumber: true, status: true, grandTotal: true, placedAt: true, customerName: true, _count: { select: { items: true } } },

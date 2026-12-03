@@ -149,9 +149,8 @@ export function readImportFile(bytes: Uint8Array): { rows: ImportFileRow[] } | {
 /** What the service knows about the catalog when it checks a row. */
 export interface ImportLookups {
   unit: DisplayUnit;
-  /** Category and brand ids by slug (Persian or English). */
+  /** Category ids by slug (Persian or English). */
   categoryBySlug: ReadonlyMap<string, string>;
-  brandBySlug: ReadonlyMap<string, string>;
   /** Normalized SKU of an existing variant: its product and whether it is the product's main variant. */
   existingSku: ReadonlyMap<string, { productId: string; isDefault: boolean }>;
 }
@@ -208,8 +207,8 @@ export function checkRow(cells: ImportCells, lookups: ImportLookups, skusInFile:
   const categoryId = lookups.categoryBySlug.get(slugKey(cells.category)) ?? null;
   if (cells.category === "") errors.push("category_required");
   else if (!categoryId) errors.push("unknown_category");
-  const brandId = cells.brand === "" ? null : (lookups.brandBySlug.get(slugKey(cells.brand)) ?? null);
-  if (cells.brand !== "" && !brandId) errors.push("unknown_brand");
+  // Brands were removed from the shop: a "brand" column in older files is ignored.
+  const brandId = null;
 
   let price: bigint | null = null;
   if (cells.price === "") {
@@ -238,7 +237,7 @@ export function checkRow(cells: ImportCells, lookups: ImportLookups, skusInFile:
   const values = cells.part_numbers.split("|").map((v) => v.trim()).filter((v) => v !== "");
   if (values.length > IMPORT_LIMITS.partNumbers) errors.push("too_many_part_numbers");
   for (const value of values.slice(0, IMPORT_LIMITS.partNumbers)) {
-    const parsed = identifierInputSchema.safeParse({ type: "oem", value, brandId: "" });
+    const parsed = identifierInputSchema.safeParse({ type: "oem", value });
     if (!parsed.success) {
       errors.push("invalid_part_number");
       break;

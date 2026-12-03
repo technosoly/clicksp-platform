@@ -3,8 +3,7 @@
 import { redirect } from "@/lib/i18n/navigation";
 import { localeOf, runAdminAction, text, type ActionState } from "@/modules/identity/api/admin-action";
 import type { UploadedFile } from "@/modules/media/service/images";
-import { createBrand, updateBrand } from "../service/brands";
-import { setBrandLogo, setCategoryImage, type PictureResult } from "../service/catalog-pictures";
+import { setCategoryImage, type PictureResult } from "../service/catalog-pictures";
 import { createCategory, updateCategory, type CatalogResult } from "../service/categories";
 import {
   addProductImage,
@@ -96,25 +95,6 @@ export async function updateCategoryAction(_prev: ActionState, form: FormData): 
   });
 }
 
-export async function createBrandAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await createBrand(actor, { ...names(form), isGenuine: form.get("isGenuine") === "on", isActive: true, sortOrder: text(form, "sortOrder") });
-    return result.status === "ok" ? { ok: true, message: "brandCreated" } : catalogFailure(result);
-  });
-}
-
-export async function updateBrandAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await updateBrand(actor, text(form, "brandId"), {
-      ...names(form),
-      isGenuine: form.get("isGenuine") === "on",
-      isActive: form.get("isActive") === "on",
-      sortOrder: text(form, "sortOrder"),
-    });
-    return result.status === "ok" ? { ok: true, message: "saved" } : catalogFailure(result);
-  });
-}
-
 const productDetails = (form: FormData) => ({
   faTitle: text(form, "faTitle"),
   faSlug: text(form, "faSlug"),
@@ -122,7 +102,6 @@ const productDetails = (form: FormData) => ({
   enTitle: text(form, "enTitle"),
   enSlug: text(form, "enSlug"),
   enShort: text(form, "enShort"),
-  brandId: text(form, "brandId"),
   primaryCategoryId: text(form, "primaryCategoryId"),
   categoryIds: form.getAll("categoryIds").filter((v): v is string => typeof v === "string" && v !== ""),
   warrantyMonths: text(form, "warrantyMonths"),
@@ -198,7 +177,7 @@ export async function changeCostAction(_prev: ActionState, form: FormData): Prom
 
 export async function addIdentifierAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   return runAdminAction(form, async (actor) => {
-    const result = await addIdentifier(actor, text(form, "productId"), { type: text(form, "type") as "oem", value: text(form, "value"), brandId: text(form, "brandId") });
+    const result = await addIdentifier(actor, text(form, "productId"), { type: text(form, "type") as "oem", value: text(form, "value") });
     return result.status === "ok" ? { ok: true, message: "identifierAdded" } : productFailure(result);
   });
 }
@@ -272,7 +251,7 @@ export async function productImageCommandAction(_prev: ActionState, form: FormDa
   });
 }
 
-// Brand logos and category pictures -----------------------------------------
+// Category pictures -----------------------------------------
 
 async function pictureFile(form: FormData): Promise<UploadedFile | "missing" | null> {
   if (text(form, "command") === "remove") return null;
@@ -284,14 +263,6 @@ async function pictureFile(form: FormData): Promise<UploadedFile | "missing" | n
 function pictureState(result: PictureResult, removed: boolean): ActionState {
   if (result.status === "ok") return { ok: true, message: removed ? "imageRemoved" : "imageAdded" };
   return { error: result.status === "invalid" ? result.field : result.status };
-}
-
-export async function brandLogoAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const file = await pictureFile(form);
-    if (file === "missing") return { error: "image_missing" };
-    return pictureState(await setBrandLogo(actor, text(form, "brandId"), file), file === null);
-  });
 }
 
 export async function categoryImageAction(_prev: ActionState, form: FormData): Promise<ActionState> {

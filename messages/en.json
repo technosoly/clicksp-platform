@@ -1668,7 +1668,7 @@
   },
   "AdminOrders": {
     "title": "Orders",
-    "intro": "Orders placed in the shop, newest first.",
+    "intro": "Orders: a confirmed cart awaits payment, a settled one is paid, and you mark it shipped when the parcel leaves.",
     "filter": "Filter by status",
     "all": "All",
     "empty": "No orders here.",
@@ -1703,7 +1703,7 @@
     "messages": {
       "cancelled": "Order cancelled; stock released.",
       "pack": "Marked as being packed.",
-      "ship": "Marked shipped; stock updated.",
+      "ship": "The order is marked shipped.",
       "deliver": "Marked delivered."
     },
     "onlinePaymentReason": "paid online",
@@ -1727,7 +1727,7 @@
       },
       "ship": {
         "title": "Ship the order",
-        "help": "When the parcel leaves, the parts come off the stock and the customer can see the tracking code.",
+        "help": "Press this once the parcel has left; the order becomes Shipped and the customer sees the tracking code.",
         "submit": "Mark shipped"
       },
       "deliver": {
@@ -2928,5 +2928,24 @@
       "cancel": "Cancel",
       "leaving": "Signing out…"
     }
+  },
+  "AdminCustomers": {
+    "title": "Customers",
+    "intro": "Everyone who signs in to the shop with a mobile number is added here automatically ({count}).",
+    "search": "Search by mobile number or name",
+    "searchButton": "Search",
+    "empty": "No customer has signed in yet.",
+    "name": "Name",
+    "phone": "Mobile",
+    "joined": "First sign-in",
+    "lastLogin": "Last sign-in",
+    "status": "Status",
+    "noName": "No name",
+    "statuses": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "previous": "Previous",
+    "next": "Next"
   }
 }

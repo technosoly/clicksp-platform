@@ -18,10 +18,10 @@ describe("admin navigation per level (default bundles)", () => {
     for (const hidden of ["/admin/people/roles", "/admin/page-builder", "/admin/system"]) expect(hrefs).not.toContain(hidden);
   });
 
-  it("Store Staff: catalog, stock, orders and their own approval requests only", () => {
+  it("Store Staff: catalog and orders; no approvals inbox", () => {
     const hrefs = hrefsFor("store_staff");
-    expect(hrefs).toEqual(expect.arrayContaining(["/admin", "/admin/products", "/admin/inventory", "/admin/orders", "/admin/approvals", "/admin/account", "/admin/articles"]));
-    for (const hidden of ["/admin/banners", "/admin/menus", "/admin/people/users", "/admin/people/roles", "/admin/accounting", "/admin/reports", "/admin/customers", "/admin/audit", "/admin/settings", "/admin/system", "/admin/payments", "/admin/page-builder", "/admin/content", "/admin/imports", "/admin/returns"]) {
+    expect(hrefs).toEqual(expect.arrayContaining(["/admin", "/admin/products", "/admin/orders", "/admin/account", "/admin/articles"]));
+    for (const hidden of ["/admin/banners", "/admin/menus", "/admin/people/users", "/admin/people/roles", "/admin/accounting", "/admin/reports", "/admin/customers", "/admin/audit", "/admin/settings", "/admin/system", "/admin/payments", "/admin/page-builder", "/admin/content", "/admin/imports", "/admin/approvals"]) {
       expect(hrefs).not.toContain(hidden);
     }
   });

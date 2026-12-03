@@ -41,7 +41,6 @@ async function part(stock: number, publish = true) {
       enTitle: `TEST cart ${uid()}`,
       enSlug: "",
       enShort: "",
-      brandId: "",
       primaryCategoryId: categoryId,
       categoryIds: [],
       warrantyMonths: "",

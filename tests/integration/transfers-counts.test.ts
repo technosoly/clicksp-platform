@@ -34,7 +34,7 @@ async function product(actor: Actor) {
   const category = ok(await createCategory(actor, { ...testNames("دسته"), parentId: "", isVehicleSystem: false, isActive: true, sortOrder: "0" }));
   const sku = `TST-${uid()}`;
   const created = ok(
-    await createProduct(actor, { faTitle: `TEST قطعه ${uid()}`, faSlug: "", faShort: "", enTitle: "", enSlug: "", enShort: "", brandId: "", primaryCategoryId: category.id, categoryIds: [], warrantyMonths: "", sku, price: "", compareAtPrice: "" }),
+    await createProduct(actor, { faTitle: `TEST قطعه ${uid()}`, faSlug: "", faShort: "", enTitle: "", enSlug: "", enShort: "", primaryCategoryId: category.id, categoryIds: [], warrantyMonths: "", sku, price: "", compareAtPrice: "" }),
   );
   const [variant] = await q<{ id: string }>("SELECT id FROM product_variants WHERE product_id = $1", [created.id]);
   return { productId: created.id, categoryId: category.id, variantId: variant!.id, sku };

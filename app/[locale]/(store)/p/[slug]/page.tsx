@@ -11,7 +11,6 @@ import { formatCount } from "@/lib/i18n/numbers";
 import { jalaliModelYear } from "@/lib/i18n/model-year";
 import { Link } from "@/lib/i18n/navigation";
 import { productPage } from "@/modules/catalog/service/storefront";
-import { shopFitment } from "@/modules/compatibility/service/shop-fitment";
 import { shopAvailability } from "@/modules/inventory/service/stock";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
@@ -36,10 +35,9 @@ export default async function ProductPage({ params }: Props) {
   const locale = shopLocale(raw);
   const product = await productPage(locale, slugParam(slug));
   if (!product) notFound();
-  const [t, unit, fitment, availability] = await Promise.all([
+  const [t, unit, availability] = await Promise.all([
     getTranslations("Shop"),
     getDisplayUnit(),
-    shopFitment(locale, product.id),
     shopAvailability(product.variants.map((v) => v.id)),
   ]);
   const main = product.variants[0]!;
@@ -123,29 +121,6 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
-      <section aria-labelledby="fits-heading" className="space-y-3 rounded-lg border p-4" data-testid="product-fitment">
-        <h2 id="fits-heading" className="text-lg font-bold">
-          {t("fitsTitle")}
-        </h2>
-        {fitment.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="product-fitment-empty">
-            {t("fitsEmpty")}
-          </p>
-        ) : (
-          <ul className="divide-y text-sm">
-            {fitment.map((f, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="product-fitment-row">
-                <Link href={`/motorcycles/${f.modelSlug}`} className="font-semibold hover:underline">{`${f.brand} ${f.model}`}</Link>
-                <span>{years(f.yearFrom, f.yearTo)}</span>
-                {f.variant ? <span className="text-muted-foreground">{[f.variant, f.cc ? t("cc", { cc: formatCount(f.cc, locale) }) : null].filter(Boolean).join(" · ")}</span> : null}
-                {f.position !== "any" ? <span className="text-muted-foreground">{t(`positions.${f.position}`)}</span> : null}
-                {f.quantity ? <span className="text-muted-foreground">{t("perBike", { count: formatCount(f.quantity, locale) })}</span> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-xs text-muted-foreground">{t("fitsNote")}</p>
-      </section>
     </div>
   );
 }

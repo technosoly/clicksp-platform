@@ -24,7 +24,6 @@ import {
 import {
   databaseMessage,
   deleteIdentifierRow,
-  getBrand,
   getCategory,
   getProductDetail,
   getVariant,
@@ -152,8 +151,7 @@ export async function getProductForAdmin(actor: Actor, productId: string) {
 // Products
 // ---------------------------------------------------------------------------
 
-async function validateReferences(details: { brandId: string | null; categoryIds: string[] }): Promise<string | null> {
-  if (details.brandId && !(await getBrand(db(), details.brandId))) return "invalid_brand";
+async function validateReferences(details: { categoryIds: string[] }): Promise<string | null> {
   for (const id of details.categoryIds) if (!(await getCategory(db(), id))) return "invalid_category";
   return null;
 }
@@ -210,7 +208,6 @@ export async function createProduct(
           titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])),
           sku: sku.data.sku,
           categoryIds: details.categoryIds,
-          brandId: details.brandId,
           price: direct && price ? price.price.toString() : null,
         },
       });
@@ -237,7 +234,7 @@ export async function createProduct(
   }
 }
 
-/** Edits titles, categories, brand and warranty. Moving to another category needs the permission there too. */
+/** Edits titles, categories and warranty. Moving to another category needs the permission there too. */
 export async function updateProduct(actor: Actor, productId: string, input: ProductDetailsInput): Promise<ProductResult> {
   const userId = adminId(actor, "product.update");
   const current = await loadScope(actor, productId, "product.update");
@@ -258,9 +255,9 @@ export async function updateProduct(actor: Actor, productId: string, input: Prod
         entityType: "product",
         entityId: productId,
         before: before
-          ? { titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])), categoryIds: current, brandId: before.brandId, warrantyMonths: before.warrantyMonths }
+          ? { titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])), categoryIds: current, warrantyMonths: before.warrantyMonths }
           : null,
-        after: { titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])), categoryIds: details.categoryIds, brandId: details.brandId, warrantyMonths: details.warrantyMonths },
+        after: { titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])), categoryIds: details.categoryIds, warrantyMonths: details.warrantyMonths },
       });
     });
     return { status: "ok", id: productId };
@@ -457,7 +454,6 @@ export async function addIdentifier(actor: Actor, productId: string, input: Iden
   if (!(await loadScope(actor, productId, "product.update"))) return { status: "not_found" };
   const parsed = identifierInputSchema.safeParse(input);
   if (!parsed.success) return { status: "invalid", field: firstIssue(parsed.error) };
-  if (parsed.data.brandId && !(await getBrand(db(), parsed.data.brandId))) return { status: "invalid", field: "invalid_brand" };
   try {
     const id = await transaction(async (tx) => {
       const id = await insertIdentifier(tx, productId, parsed.data);

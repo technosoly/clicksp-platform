@@ -1,11 +1,11 @@
 /**
- * Database access for the catalog admin (Phase 6): categories, brands,
+ * Database access for the catalog admin (Phase 6): categories,
  * products, variants, prices, part numbers and price approvals. Every
  * function takes a client so services can run it inside a transaction.
  */
 import { Prisma } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
-import type { BrandData, CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails } from "../domain/catalog-input";
+import type { CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails } from "../domain/catalog-input";
 
 type Tx = Prisma.TransactionClient;
 
@@ -125,15 +125,15 @@ export async function categoryWithDescendants(client: DbClient, id: string): Pro
 
 async function writeNames(
   tx: Tx,
-  model: "categoryTranslation" | "brandTranslation",
-  owner: { categoryId: string } | { brandId: string },
+  model: "categoryTranslation",
+  owner: { categoryId: string },
   names: LocalizedName[],
 ): Promise<void> {
   const delegate = tx[model] as unknown as {
     upsert(args: unknown): Promise<unknown>;
     deleteMany(args: unknown): Promise<unknown>;
   };
-  const ownerKey = Object.keys(owner)[0] as "categoryId" | "brandId";
+  const ownerKey = Object.keys(owner)[0] as "categoryId";
   const ownerId = Object.values(owner)[0] as string;
   for (const n of names) {
     await delegate.upsert({
@@ -161,61 +161,6 @@ export async function updateCategoryRow(tx: Tx, id: string, data: CategoryData):
     data: { parentId: data.parentId, isVehicleSystem: data.isVehicleSystem, isActive: data.isActive, sortOrder: data.sortOrder },
   });
   await writeNames(tx, "categoryTranslation", { categoryId: id }, data.names);
-}
-
-// ---------------------------------------------------------------------------
-// Brands
-// ---------------------------------------------------------------------------
-
-export interface BrandRow {
-  id: string;
-  isGenuine: boolean;
-  isActive: boolean;
-  sortOrder: number;
-  names: Names;
-  productCount: number;
-}
-
-export async function listBrands(client: DbClient): Promise<BrandRow[]> {
-  const rows = await client.brand.findMany({
-    where: { deletedAt: null },
-    select: {
-      id: true,
-      isGenuine: true,
-      isActive: true,
-      sortOrder: true,
-      translations: { select: { locale: true, name: true, slug: true } },
-      _count: { select: { products: true } },
-    },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
-  return rows.map((r) => ({
-    id: r.id,
-    isGenuine: r.isGenuine,
-    isActive: r.isActive,
-    sortOrder: r.sortOrder,
-    names: namesOf(r.translations),
-    productCount: r._count.products,
-  }));
-}
-
-export async function getBrand(client: DbClient, id: string) {
-  const row = await client.brand.findFirst({
-    where: { id, deletedAt: null },
-    select: { id: true, isGenuine: true, isActive: true, sortOrder: true, logoMediaId: true, translations: { select: { locale: true, name: true, slug: true } } },
-  });
-  return row ? { ...row, names: namesOf(row.translations) } : null;
-}
-
-export async function insertBrand(tx: Tx, data: BrandData): Promise<string> {
-  const row = await tx.brand.create({ data: { isGenuine: data.isGenuine, isActive: data.isActive, sortOrder: data.sortOrder }, select: { id: true } });
-  await writeNames(tx, "brandTranslation", { brandId: row.id }, data.names);
-  return row.id;
-}
-
-export async function updateBrandRow(tx: Tx, id: string, data: BrandData): Promise<void> {
-  await tx.brand.update({ where: { id }, data: { isGenuine: data.isGenuine, isActive: data.isActive, sortOrder: data.sortOrder } });
-  await writeNames(tx, "brandTranslation", { brandId: id }, data.names);
 }
 
 // ---------------------------------------------------------------------------
@@ -313,7 +258,6 @@ export async function getProductDetail(client: DbClient, productId: string) {
     select: {
       id: true,
       status: true,
-      brandId: true,
       primaryCategoryId: true,
       warrantyMonths: true,
       publishedAt: true,
@@ -375,7 +319,6 @@ export async function insertProduct(
   const product = await tx.product.create({
     data: {
       status: "draft",
-      brandId: input.details.brandId,
       primaryCategoryId: input.details.primaryCategoryId,
       warrantyMonths: input.details.warrantyMonths,
       createdById: input.actorId,
@@ -401,7 +344,7 @@ export async function insertProduct(
 export async function updateProductRow(tx: Tx, productId: string, details: ProductDetails, actorId: string): Promise<void> {
   await tx.product.update({
     where: { id: productId },
-    data: { brandId: details.brandId, primaryCategoryId: details.primaryCategoryId, warrantyMonths: details.warrantyMonths, updatedById: actorId },
+    data: { primaryCategoryId: details.primaryCategoryId, warrantyMonths: details.warrantyMonths, updatedById: actorId },
   });
   await writeProductTexts(tx, productId, details);
 }
@@ -745,15 +688,9 @@ export async function deleteProductImage(tx: Tx, productId: string, imageId: str
 }
 
 // ---------------------------------------------------------------------------
-// Brand logos and category pictures
+// Category pictures
 // ---------------------------------------------------------------------------
 
-/** Sets (or clears) a brand's logo; returns the previous media id. */
-export async function setBrandLogoRow(tx: Tx, brandId: string, mediaId: string | null): Promise<string | null> {
-  const [row] = await tx.$queryRaw<{ logo_media_id: string | null }[]>`SELECT logo_media_id FROM brands WHERE id = ${brandId}::uuid FOR UPDATE`;
-  await tx.brand.update({ where: { id: brandId }, data: { logoMediaId: mediaId } });
-  return row?.logo_media_id ?? null;
-}
 
 /** Sets (or clears) a category's picture; returns the previous media id. */
 export async function setCategoryImageRow(tx: Tx, categoryId: string, mediaId: string | null): Promise<string | null> {

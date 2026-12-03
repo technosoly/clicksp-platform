@@ -34,16 +34,16 @@ enum TrackingSource {
 
 /// Carrier (e.g. national post, courier companies). Credentials come from env.
 model ShippingProvider {
-  id                    String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  code                  String   @unique @db.VarChar(50)
-  adapterKey            String?  @map("adapter_key") @db.VarChar(50)
-  credentialsEnvPrefix  String?  @map("credentials_env_prefix") @db.VarChar(50)
+  id                   String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  code                 String   @unique @db.VarChar(50)
+  adapterKey           String?  @map("adapter_key") @db.VarChar(50)
+  credentialsEnvPrefix String?  @map("credentials_env_prefix") @db.VarChar(50)
   /// e.g. https://carrier.example/track?code={code}; validated as https.
-  trackingUrlTemplate   String?  @map("tracking_url_template") @db.VarChar(500)
-  config                Json     @default("{}")
-  isActive              Boolean  @default(false) @map("is_active")
-  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  trackingUrlTemplate  String?  @map("tracking_url_template") @db.VarChar(500)
+  config               Json     @default("{}")
+  isActive             Boolean  @default(false) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   translations ShippingProviderTranslation[]
   methods      ShippingMethod[]
@@ -187,11 +187,11 @@ model Shipment {
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  order          Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  method         ShippingMethod           @relation(fields: [methodId], references: [id], onDelete: Restrict)
-  provider       ShippingProvider?        @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  warehouse      Warehouse                @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  currency       Currency                 @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  order          Order                   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  method         ShippingMethod          @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  provider       ShippingProvider?       @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  warehouse      Warehouse               @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  currency       Currency                @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
   items          ShipmentItem[]
   trackingEvents ShipmentTrackingEvent[]
 

@@ -93,71 +93,71 @@ model User {
   createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  profile              UserProfile?
-  accounts             AuthAccount[]
-  sessions             Session[]
-  mfa                  UserMfa?
-  verificationTokens   VerificationToken[]
-  loginAttempts        LoginAttempt[]
-  userRoles            UserRole[]                @relation("UserRoleUser")
-  assignedUserRoles    UserRole[]                @relation("UserRoleAssignedBy")
-  grantedRolePerms     RolePermission[]          @relation("RolePermissionGrantedBy")
-  requestedApprovals   AdminApproval[]           @relation("ApprovalRequestedBy")
-  decidedApprovals     AdminApproval[]           @relation("ApprovalDecidedBy")
-  auditLogs            AuditLog[]
-  securityEvents       SecurityEvent[]
-  systemSettings       SystemSetting[]           @relation("SystemSettingUpdatedBy")
-  storeSettings        StoreSetting[]            @relation("StoreSettingUpdatedBy")
-  featureFlags         FeatureFlag[]             @relation("FeatureFlagUpdatedBy")
-  deploymentsRequested DeploymentRecord[]        @relation("DeploymentRequestedBy")
-  deploymentsApproved  DeploymentRecord[]        @relation("DeploymentApprovedBy")
-  importsCreated       DataImportJob[]           @relation("ImportCreatedBy")
-  importsConfirmed     DataImportJob[]           @relation("ImportConfirmedBy")
-  exportsCreated       DataExportJob[]           @relation("ExportCreatedBy")
-  notifications        Notification[]
-  priceChanges         ProductPrice[]
-  compatibilitiesMade  ProductCompatibility[]    @relation("CompatibilityCreatedBy")
-  compatibilitiesVerified ProductCompatibility[] @relation("CompatibilityVerifiedBy")
-  customerVehicles     CustomerVehicle[]
-  inventoryMovements   InventoryMovement[]
-  stockAdjustments     StockAdjustment[]         @relation("AdjustmentCreatedBy")
-  stockAdjustmentsApplied StockAdjustment[]      @relation("AdjustmentAppliedBy")
-  inventoryCounts      InventoryCount[]          @relation("CountStartedBy")
-  inventoryCountsDone  InventoryCount[]          @relation("CountCompletedBy")
-  stockTransfers       StockTransfer[]
-  carts                Cart[]
-  wishlists            Wishlist[]
-  orders               Order[]
-  orderStatusChanges   OrderStatusHistory[]
-  orderReturns         OrderReturn[]             @relation("ReturnRequestedBy")
-  orderReturnsDecided  OrderReturn[]             @relation("ReturnDecidedBy")
-  orderRefunds         OrderRefund[]
-  couponRedemptions    CouponRedemption[]
-  deliveryAddresses    DeliveryAddress[]
-  accountingCreated    AccountingTransaction[]   @relation("AccountingCreatedBy")
-  accountingPosted     AccountingTransaction[]   @relation("AccountingPostedBy")
-  periodsClosed        FinancialPeriod[]
-  expenses             Expense[]
-  incomeRecords        IncomeRecord[]
-  articles             Article[]
-  pageRevisions        PageRevision[]            @relation("PageRevisionCreatedBy")
-  pageRevisionsPublished PageRevision[]          @relation("PageRevisionPublishedBy")
-  mediaUploads         MediaAsset[]
+  profile                 UserProfile?
+  accounts                AuthAccount[]
+  sessions                Session[]
+  mfa                     UserMfa?
+  verificationTokens      VerificationToken[]
+  loginAttempts           LoginAttempt[]
+  userRoles               UserRole[]              @relation("UserRoleUser")
+  assignedUserRoles       UserRole[]              @relation("UserRoleAssignedBy")
+  grantedRolePerms        RolePermission[]        @relation("RolePermissionGrantedBy")
+  requestedApprovals      AdminApproval[]         @relation("ApprovalRequestedBy")
+  decidedApprovals        AdminApproval[]         @relation("ApprovalDecidedBy")
+  auditLogs               AuditLog[]
+  securityEvents          SecurityEvent[]
+  systemSettings          SystemSetting[]         @relation("SystemSettingUpdatedBy")
+  storeSettings           StoreSetting[]          @relation("StoreSettingUpdatedBy")
+  featureFlags            FeatureFlag[]           @relation("FeatureFlagUpdatedBy")
+  deploymentsRequested    DeploymentRecord[]      @relation("DeploymentRequestedBy")
+  deploymentsApproved     DeploymentRecord[]      @relation("DeploymentApprovedBy")
+  importsCreated          DataImportJob[]         @relation("ImportCreatedBy")
+  importsConfirmed        DataImportJob[]         @relation("ImportConfirmedBy")
+  exportsCreated          DataExportJob[]         @relation("ExportCreatedBy")
+  notifications           Notification[]
+  priceChanges            ProductPrice[]
+  compatibilitiesMade     ProductCompatibility[]  @relation("CompatibilityCreatedBy")
+  compatibilitiesVerified ProductCompatibility[]  @relation("CompatibilityVerifiedBy")
+  customerVehicles        CustomerVehicle[]
+  inventoryMovements      InventoryMovement[]
+  stockAdjustments        StockAdjustment[]       @relation("AdjustmentCreatedBy")
+  stockAdjustmentsApplied StockAdjustment[]       @relation("AdjustmentAppliedBy")
+  inventoryCounts         InventoryCount[]        @relation("CountStartedBy")
+  inventoryCountsDone     InventoryCount[]        @relation("CountCompletedBy")
+  stockTransfers          StockTransfer[]
+  carts                   Cart[]
+  wishlists               Wishlist[]
+  orders                  Order[]
+  orderStatusChanges      OrderStatusHistory[]
+  orderReturns            OrderReturn[]           @relation("ReturnRequestedBy")
+  orderReturnsDecided     OrderReturn[]           @relation("ReturnDecidedBy")
+  orderRefunds            OrderRefund[]
+  couponRedemptions       CouponRedemption[]
+  deliveryAddresses       DeliveryAddress[]
+  accountingCreated       AccountingTransaction[] @relation("AccountingCreatedBy")
+  accountingPosted        AccountingTransaction[] @relation("AccountingPostedBy")
+  periodsClosed           FinancialPeriod[]
+  expenses                Expense[]
+  incomeRecords           IncomeRecord[]
+  articles                Article[]
+  pageRevisions           PageRevision[]          @relation("PageRevisionCreatedBy")
+  pageRevisionsPublished  PageRevision[]          @relation("PageRevisionPublishedBy")
+  mediaUploads            MediaAsset[]
 
   @@map("users")
 }
 
 model UserProfile {
-  userId          String    @id @map("user_id") @db.Uuid
-  firstName       String?   @map("first_name") @db.VarChar(80)
-  lastName        String?   @map("last_name") @db.VarChar(80)
+  userId          String   @id @map("user_id") @db.Uuid
+  firstName       String?  @map("first_name") @db.VarChar(80)
+  lastName        String?  @map("last_name") @db.VarChar(80)
   /// 'female' | 'male' (CHECK); null = not given.
-  gender          String?   @db.VarChar(6)
-  preferredLocale String    @default("fa") @map("preferred_locale") @db.VarChar(10)
-  avatarMediaId   String?   @map("avatar_media_id") @db.Uuid
-  marketingOptIn  Boolean   @default(false) @map("marketing_opt_in")
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  gender          String?  @db.VarChar(6)
+  preferredLocale String   @default("fa") @map("preferred_locale") @db.VarChar(10)
+  avatarMediaId   String?  @map("avatar_media_id") @db.Uuid
+  marketingOptIn  Boolean  @default(false) @map("marketing_opt_in")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user   User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   locale Locale      @relation(fields: [preferredLocale], references: [code], onDelete: Restrict)
@@ -171,14 +171,14 @@ model UserProfile {
 /// Sign-in methods per user (Better Auth "account"). provider_id 'credential'
 /// holds the Argon2id password hash in password_hash.
 model AuthAccount {
-  id                    String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  userId                String    @map("user_id") @db.Uuid
-  providerId            String    @map("provider_id") @db.VarChar(50)
-  accountId             String    @map("account_id") @db.VarChar(255)
-  passwordHash          String?   @map("password_hash") @db.VarChar(255)
-  passwordChangedAt     DateTime? @map("password_changed_at") @db.Timestamptz(6)
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  providerId        String    @map("provider_id") @db.VarChar(50)
+  accountId         String    @map("account_id") @db.VarChar(255)
+  passwordHash      String?   @map("password_hash") @db.VarChar(255)
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -233,16 +233,16 @@ model UserMfa {
 /// Single-use tokens and OTP codes (password reset, phone OTP, email
 /// verification). value_hash is a SHA-256 hash; the raw value is never stored.
 model VerificationToken {
-  id          String              @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  purpose     VerificationPurpose
-  identifier  String              @db.VarChar(254)
-  userId      String?             @map("user_id") @db.Uuid
-  valueHash   String              @unique @map("value_hash") @db.Char(64)
-  attempts    Int                 @default(0)
-  expiresAt   DateTime            @map("expires_at") @db.Timestamptz(6)
-  consumedAt  DateTime?           @map("consumed_at") @db.Timestamptz(6)
-  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id         String              @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  purpose    VerificationPurpose
+  identifier String              @db.VarChar(254)
+  userId     String?             @map("user_id") @db.Uuid
+  valueHash  String              @unique @map("value_hash") @db.Char(64)
+  attempts   Int                 @default(0)
+  expiresAt  DateTime            @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?           @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 

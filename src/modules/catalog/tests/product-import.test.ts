@@ -5,13 +5,11 @@ const utf8 = (text: string) => new TextEncoder().encode(text);
 const HEADER = "sku,title_fa,category,price";
 
 const CAT = "0190a1a2-0000-7000-8000-000000000001";
-const BRAND = "0190a1a2-0000-7000-8000-000000000002";
 const PRODUCT = "0190a1a2-0000-7000-8000-000000000003";
 
 const lookups: ImportLookups = {
   unit: "toman",
   categoryBySlug: new Map([["لنت-ترمز", CAT], ["brake-pads", CAT]]),
-  brandBySlug: new Map([["acme", BRAND]]),
   existingSku: new Map([
     ["BP100", { productId: PRODUCT, isDefault: true }],
     ["BP100RED", { productId: PRODUCT, isDefault: false }],
@@ -77,7 +75,6 @@ describe("row checks", () => {
         skuNormalized: "BP200",
         productId: null,
         categoryId: CAT,
-        brandId: BRAND,
         price: 1_200_000n,
         compareAtPrice: 1_500_000n,
         warrantyMonths: 6,
@@ -102,7 +99,7 @@ describe("row checks", () => {
       new Set(),
     );
     expect(result).toEqual({
-      errors: ["sku_required", "title_fa_required", "unknown_category", "unknown_brand", "invalid_price", "invalid_warranty", "invalid_part_number", "invalid_status"],
+      errors: ["sku_required", "title_fa_required", "unknown_category", "invalid_price", "invalid_warranty", "invalid_part_number", "invalid_status"],
     });
     expect(checkRow(cells({ sku: "N1", title_fa: "x", category: "brake-pads" }), lookups, new Set())).toEqual({ errors: ["price_required"] });
     expect(checkRow(cells({ sku: "N1", title_fa: "x", category: "brake-pads", price: "100", compare_at_price: "100" }), lookups, new Set())).toEqual({ errors: ["invalid_compare_at"] });

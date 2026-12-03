@@ -6,7 +6,6 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { db as prisma } from "@/lib/db";
-import { createBrand } from "@/modules/catalog/service/brands";
 import { createCategory } from "@/modules/catalog/service/categories";
 import {
   cancelProductImport,
@@ -33,9 +32,8 @@ async function catalog() {
   const slug = `test-imp-${uid().toLowerCase()}`;
   const category = await createCategory(ba, { faName: `TEST دسته ${uid()}`, faSlug: "", enName: "Import test", enSlug: slug, parentId: "", isVehicleSystem: false, isActive: true, sortOrder: "0" });
   const brandSlug = `test-brand-${uid().toLowerCase()}`;
-  const brand = await createBrand(ba, { faName: `TEST برند ${uid()}`, faSlug: "", enName: "Brand", enSlug: brandSlug, isGenuine: false, isActive: true, sortOrder: "" });
-  if (category.status !== "ok" || brand.status !== "ok") throw new Error("fixtures");
-  return { ba, slug, categoryId: category.id, brandSlug, brandId: brand.id };
+  if (category.status !== "ok") throw new Error("fixtures");
+  return { ba, slug, categoryId: category.id, brandSlug };
 }
 
 async function job(id: string) {
@@ -55,11 +53,11 @@ const productsBySku = (skus: string[]) =>
 
 describe("product import", () => {
   it("checks without writing, then creates and updates as the confirming admin; a second run only updates", async () => {
-    const { ba, slug, categoryId, brandSlug, brandId } = await catalog();
+    const { ba, slug, categoryId, brandSlug } = await catalog();
     const tag = uid();
     const existing = await createProduct(ba, {
       faTitle: `TEST موجود ${tag}`, faSlug: "", faShort: "توضیح قدیمی", enTitle: "", enSlug: "", enShort: "",
-      brandId: "", primaryCategoryId: categoryId, categoryIds: [], warrantyMonths: "3", sku: `EX-${tag}`, price: "50000", compareAtPrice: "",
+      primaryCategoryId: categoryId, categoryIds: [], warrantyMonths: "3", sku: `EX-${tag}`, price: "50000", compareAtPrice: "",
     });
     if (existing.status !== "ok") throw new Error(JSON.stringify(existing));
 
@@ -93,9 +91,9 @@ describe("product import", () => {
 
     const rows = await productsBySku([`A-${tag}`, `B-${tag}`, `EX-${tag}`]);
     expect(rows).toEqual([
-      expect.objectContaining({ sku: `A-${tag}`, price: "1200000", compare_at_price: "1500000", status: "active", brand_id: brandId, warranty_months: 6 }),
+      expect.objectContaining({ sku: `A-${tag}`, price: "1200000", compare_at_price: "1500000", status: "active", brand_id: null, warranty_months: 6 }),
       expect.objectContaining({ sku: `B-${tag}`, price: "900000", status: "draft", brand_id: null }),
-      expect.objectContaining({ sku: `EX-${tag}`, product_id: existing.id, price: "600000", status: "active", brand_id: brandId, warranty_months: 3 }),
+      expect.objectContaining({ sku: `EX-${tag}`, product_id: existing.id, price: "600000", status: "active", brand_id: null, warranty_months: 3 }),
     ]);
     // Same title twice: the second product's address gets its SKU.
     const slugs = await q<{ slug: string }>("SELECT slug FROM product_translations WHERE product_id = ANY($1) AND locale = 'fa' ORDER BY slug", [[rows[0]!.product_id, rows[1]!.product_id]]);
