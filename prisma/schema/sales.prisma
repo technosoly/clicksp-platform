@@ -10,6 +10,14 @@ enum CartStatus {
   @@map("cart_status")
 }
 
+/// How the customer gets the order: sent by carrier or collected at the store.
+enum DeliveryMethod {
+  shipping
+  pickup
+
+  @@map("delivery_method")
+}
+
 enum OrderStatus {
   pending_payment
   paid
@@ -178,31 +186,33 @@ model WishlistItem {
 /// (deferred trigger). Monetary columns are frozen once the order leaves
 /// pending_payment; status changes are validated and logged by trigger.
 model Order {
-  id               String      @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  orderNumber      BigInt      @unique @default(autoincrement()) @map("order_number")
-  userId           String?     @map("user_id") @db.Uuid
-  status           OrderStatus @default(pending_payment)
-  locale           String      @default("fa") @db.VarChar(10)
-  currencyCode     String      @default("IRR") @map("currency_code") @db.Char(3)
+  id               String          @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  orderNumber      BigInt          @unique @default(autoincrement()) @map("order_number")
+  userId           String?         @map("user_id") @db.Uuid
+  status           OrderStatus     @default(pending_payment)
+  locale           String          @default("fa") @db.VarChar(10)
+  currencyCode     String          @default("IRR") @map("currency_code") @db.Char(3)
   subtotal         BigInt
-  discountTotal    BigInt      @default(0) @map("discount_total")
-  shippingTotal    BigInt      @default(0) @map("shipping_total")
-  taxTotal         BigInt      @default(0) @map("tax_total")
-  grandTotal       BigInt      @map("grand_total")
-  couponId         String?     @map("coupon_id") @db.Uuid
-  couponCode       String?     @map("coupon_code") @db.VarChar(50)
-  shippingMethodId String?     @map("shipping_method_id") @db.Uuid
+  discountTotal    BigInt          @default(0) @map("discount_total")
+  shippingTotal    BigInt          @default(0) @map("shipping_total")
+  taxTotal         BigInt          @default(0) @map("tax_total")
+  grandTotal       BigInt          @map("grand_total")
+  couponId         String?         @map("coupon_id") @db.Uuid
+  couponCode       String?         @map("coupon_code") @db.VarChar(50)
+  shippingMethodId String?         @map("shipping_method_id") @db.Uuid
+  /// Null on orders placed before the two fixed delivery methods.
+  deliveryMethod   DeliveryMethod? @map("delivery_method")
   /// Customer snapshot at checkout.
-  customerName     String      @map("customer_name") @db.VarChar(160)
-  customerPhone    String      @map("customer_phone") @db.VarChar(16)
-  customerEmail    String?     @map("customer_email") @db.VarChar(254)
-  customerNote     String?     @map("customer_note") @db.VarChar(1000)
-  placedAt         DateTime    @default(now()) @map("placed_at") @db.Timestamptz(6)
-  paidAt           DateTime?   @map("paid_at") @db.Timestamptz(6)
-  cancelledAt      DateTime?   @map("cancelled_at") @db.Timestamptz(6)
-  cancelReason     String?     @map("cancel_reason") @db.VarChar(500)
-  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  customerName     String          @map("customer_name") @db.VarChar(160)
+  customerPhone    String          @map("customer_phone") @db.VarChar(16)
+  customerEmail    String?         @map("customer_email") @db.VarChar(254)
+  customerNote     String?         @map("customer_note") @db.VarChar(1000)
+  placedAt         DateTime        @default(now()) @map("placed_at") @db.Timestamptz(6)
+  paidAt           DateTime?       @map("paid_at") @db.Timestamptz(6)
+  cancelledAt      DateTime?       @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason     String?         @map("cancel_reason") @db.VarChar(500)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user                User?                @relation(fields: [userId], references: [id], onDelete: Restrict)
   localeRef           Locale               @relation(fields: [locale], references: [code], onDelete: Restrict)
@@ -292,8 +302,8 @@ model OrderAddress {
   addressLine   String      @map("address_line") @db.VarChar(500)
   plaque        String?     @db.VarChar(20)
   unit          String?     @db.VarChar(20)
-  /// Iranian postal code: 10 digits (CHECK).
-  postalCode    String      @map("postal_code") @db.Char(10)
+  /// Iranian postal code: 10 digits (CHECK); optional.
+  postalCode    String?     @map("postal_code") @db.Char(10)
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)

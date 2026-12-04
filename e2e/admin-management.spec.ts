@@ -76,7 +76,7 @@ test.describe("admin navigation per level", () => {
   test("Super Admin sees every area, including roles and technical settings", async ({ page }) => {
     await signInAndEnrol(page, await createAdmin("super_admin"));
     const hrefs = await areas(page);
-    for (const href of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/audit", "/en/admin/system", "/en/admin/page-builder", "/en/admin/accounting"]) {
+    for (const href of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/audit", "/en/admin/system", "/en/admin/page-builder", "/en/admin/orders"]) {
       expect(hrefs).toContain(href);
     }
     await page.goto("/en/admin/people/roles");
@@ -89,7 +89,7 @@ test.describe("admin navigation per level", () => {
     await signInAndEnrol(page, await createAdmin("business_admin"));
     const hrefs = await areas(page);
     expect(hrefs).toContain("/en/admin/people/users");
-    expect(hrefs).toContain("/en/admin/accounting");
+    expect(hrefs).toContain("/en/admin/customers");
     expect(hrefs).not.toContain("/en/admin/people/roles");
     expect(hrefs).not.toContain("/en/admin/system");
     expect(hrefs).not.toContain("/en/admin/page-builder");
@@ -150,11 +150,11 @@ test.describe("managing accounts", () => {
     const hrefs = await areas(staffPage);
     expect(hrefs).toContain("/en/admin/products");
     expect(hrefs).toContain("/en/admin/inventory");
-    for (const hidden of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/accounting", "/en/admin/reports", "/en/admin/audit", "/en/admin/settings"]) {
+    for (const hidden of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/customers", "/en/admin/audit", "/en/admin/settings"]) {
       expect(hrefs).not.toContain(hidden);
     }
     await expectForbidden(staffPage, "/en/admin/people/users");
-    await expectForbidden(staffPage, "/en/admin/accounting");
+    await expectForbidden(staffPage, "/en/admin/customers");
     await expectForbidden(staffPage, "/en/admin/audit");
     // Products open, but with no categories assigned yet the list is empty.
     await staffPage.goto("/en/admin/products");

@@ -16,13 +16,16 @@ import { adminOrder, insertOutboxEvent, lockOrderForFulfilment, setActingUser, s
  * from there), the held stock leaves the shelves as 'sale' movements, a
  * shipment is recorded with the carrier's tracking code when there is one,
  * and the change is audited and written to the outbox for customer messages.
+ *
+ * An order collected at the store (delivery 'pickup') is handed over in the
+ * same step: it moves on to delivered, with no shipment or tracking code.
  */
 
 export const FULFIL_STEPS = { ship: ["paid", "processing"] } as const;
 export type FulfilStep = keyof typeof FULFIL_STEPS;
 const NEXT = { ship: "shipped" } as const;
 
-export type FulfilResult = { status: "ok" } | { status: "not_found" } | { status: "wrong_status" } | { status: "stock_mismatch" } | { status: "invalid"; field: string };
+export type FulfilResult = { status: "ok"; next: "shipped" | "delivered" } | { status: "not_found" } | { status: "wrong_status" } | { status: "stock_mismatch" } | { status: "invalid"; field: string };
 
 export const isFulfilStep = (step: string): step is FulfilStep => Object.hasOwn(FULFIL_STEPS, step);
 
@@ -59,13 +62,14 @@ export async function fulfilOrder(actor: Actor, orderNumber: string, step: Fulfi
     throw error;
   }
   if (!order) return { status: "not_found" };
-  const code = trackingCode(input.trackingCode ?? "");
+  const code = order.deliveryMethod === "pickup" ? null : trackingCode(input.trackingCode ?? "");
   if (code === "invalid") return { status: "invalid", field: "invalid_tracking" };
 
   class StockMismatch extends Error {}
   const done = await transaction(async (tx) => {
     const locked = await lockOrderForFulfilment(tx, order.id);
-    if (!locked || !(FULFIL_STEPS[step] as readonly string[]).includes(locked.status)) return false;
+    if (!locked || !(FULFIL_STEPS[step] as readonly string[]).includes(locked.status)) return null;
+    const pickup = locked.deliveryMethod === "pickup";
     await setActingUser(tx, userId);
     const at = new Date();
     {
@@ -82,30 +86,34 @@ export async function fulfilOrder(actor: Actor, orderNumber: string, step: Fulfi
         else list.push({ orderItemId, quantity: t.quantity });
         byWarehouse.set(t.warehouseId, list);
       }
-      if (locked.shippingMethodId && byWarehouse.size > 0) await recordShipments(tx, { orderId: order.id, methodId: locked.shippingMethodId, trackingCode: code, at, byWarehouse });
+      // Orders placed before the fixed delivery methods ship only when they had a carrier method.
+      const ships = pickup ? false : locked.deliveryMethod === "shipping" || locked.shippingMethodId !== null;
+      if (ships && byWarehouse.size > 0) await recordShipments(tx, { orderId: order.id, methodId: locked.shippingMethodId, trackingCode: code, at, byWarehouse });
     }
     if (locked.status === "paid") await setOrderStatus(tx, order.id, "processing", null);
     await setOrderStatus(tx, order.id, NEXT[step], null);
+    if (pickup) await setOrderStatus(tx, order.id, "delivered", null);
+    const next = pickup ? "delivered" : NEXT[step];
     await recordAudit(tx, actor.meta, {
       actorUserId: userId,
-      action: `order.${NEXT[step]}`,
+      action: `order.${next}`,
       entityType: "order",
       entityId: order.id,
       before: { status: locked.status },
-      after: { status: NEXT[step], ...(code ? { trackingCode: code } : {}) },
+      after: { status: next, ...(code ? { trackingCode: code } : {}) },
     });
     await insertOutboxEvent(tx, {
-      topic: `order.${NEXT[step]}`,
+      topic: `order.${next}`,
       aggregateType: "order",
       aggregateId: order.id,
       payload: { orderNumber: locked.orderNumber.toString(), ...(code ? { trackingCode: code } : {}) },
-      dedupeKey: `order.${NEXT[step]}:${order.id}`,
+      dedupeKey: `order.${next}:${order.id}`,
     });
-    return true;
+    return next;
   }).catch((error: unknown) => {
     if (error instanceof StockMismatch) return "stock_mismatch" as const;
     throw error;
   });
   if (done === "stock_mismatch") return { status: "stock_mismatch" };
-  return done ? { status: "ok" } : { status: "wrong_status" };
+  return done ? { status: "ok", next: done } : { status: "wrong_status" };
 }

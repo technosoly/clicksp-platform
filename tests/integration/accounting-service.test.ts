@@ -56,11 +56,11 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 
 /** A placed order marked paid as the gateway would (payment row + status history). */
 async function paidOrder() {
-  const { methodId } = await setup();
+  await setup();
   const p = await part(5);
   const c = await customer();
   ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-  const number = ok(await placeOrder(c, address(methodId), "fa")).orderNumber.toString();
+  const number = ok(await placeOrder(c, address(), "fa")).orderNumber.toString();
   const order = (await myOrder(c, number))!;
   const [provider] = await q<{ id: string }>(
     "INSERT INTO payment_providers (code, adapter_key) VALUES ('test_paid', 'test_paid') ON CONFLICT (code) DO UPDATE SET adapter_key = EXCLUDED.adapter_key RETURNING id",

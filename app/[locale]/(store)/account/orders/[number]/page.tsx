@@ -32,10 +32,10 @@ export default async function OrderPage({ params }: Props) {
   if (!customer) redirect({ href: "/login", locale });
   const order = await myOrder(customer!, number);
   if (!order) notFound();
-  const [t, unit, payment, shipments, returns] = await Promise.all([getTranslations("Orders"), getDisplayUnit(), myOrderPayments(customer!, number), myOrderShipments(customer!, number), myOrderReturns(customer!, number)]);
+  const [t, d, unit, payment, shipments, returns] = await Promise.all([getTranslations("Orders"), getTranslations("Delivery"), getDisplayUnit(), myOrderPayments(customer!, number), myOrderShipments(customer!, number), myOrderReturns(customer!, number)]);
   const lastPayment = payment?.payments.at(-1);
   const money = (v: bigint) => formatMoney(v, { locale, unit });
-  const address = order.addresses[0];
+  const address = order.deliveryMethod === "pickup" ? undefined : order.addresses[0];
   const method = order.shippingMethod?.translations.find((x) => x.locale === locale) ?? order.shippingMethod?.translations[0];
   const date = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" }).format(order.placedAt);
 
@@ -122,8 +122,17 @@ export default async function OrderPage({ params }: Props) {
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 rounded-lg border p-4 text-sm">
         <dt>{t("goods")}</dt>
         <dd>{money(subtract(order.subtotal, order.discountTotal))}</dd>
-        <dt>{method ? t("shippingVia", { method: method.name }) : t("shipping")}</dt>
-        <dd>{order.shippingTotal === 0n ? t("free") : money(order.shippingTotal)}</dd>
+        {order.deliveryMethod ? (
+          <>
+            <dt>{d(`methods.${order.deliveryMethod}`)}</dt>
+            <dd data-testid="order-delivery">{d(`cost.${order.deliveryMethod}`)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>{method ? t("shippingVia", { method: method.name }) : t("shipping")}</dt>
+            <dd>{order.shippingTotal === 0n ? t("free") : money(order.shippingTotal)}</dd>
+          </>
+        )}
         {order.taxTotal > 0n ? (
           <>
             <dt>{t("tax")}</dt>
@@ -141,8 +150,16 @@ export default async function OrderPage({ params }: Props) {
           <p>{address.recipientName}</p>
           <p>{[address.provinceCode ? provinceName(address.provinceCode, locale) : address.province, address.city, address.addressLine].join(t("addressSeparator"))}</p>
           <p dir="ltr" className="text-start">
-            {address.postalCode} · {address.phone}
+            {[address.postalCode, address.phone].filter(Boolean).join(" · ")}
           </p>
+        </section>
+      ) : null}
+      {order.deliveryMethod === "pickup" ? (
+        <section className="space-y-2 rounded-lg border-s-4 border-brand-orange bg-brand-orange/5 p-4 text-sm" data-testid="order-pickup">
+          <p className="font-medium">{d("notices.pickup")}</p>
+          <Link href="/contact" className="font-semibold text-brand-orange-strong underline-offset-4 transition-colors hover:text-brand-charcoal hover:underline active:opacity-80">
+            {d("contactLink")}
+          </Link>
         </section>
       ) : null}
       <Link href="/account" className="text-sm underline">

@@ -1,4 +1,5 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import { siteWording } from "@/components/layout/site-wording";
 import { formatCount } from "@/lib/i18n/numbers";
 import { formatMoney } from "@/lib/money";
@@ -42,11 +43,12 @@ export const orderNumberDisplay = (n: bigint, locale: "fa" | "en") => formatCoun
 export async function buildInvoice(customer: CurrentCustomer, orderNumber: string, locale: "fa" | "en"): Promise<InvoiceData | null> {
   const order = await myOrder(customer, orderNumber);
   if (!order) return null;
-  const [unit, contact, site, payments] = await Promise.all([getDisplayUnit(), shopContactInfo(), siteWording(locale), myOrderPayments(customer, orderNumber)]);
+  const [unit, contact, site, payments, d] = await Promise.all([getDisplayUnit(), shopContactInfo(), siteWording(locale), myOrderPayments(customer, orderNumber), getTranslations({ locale, namespace: "Delivery" })]);
   const money = (v: bigint) => formatMoney(v, { locale, unit });
   const digits = (s: string) => (locale === "fa" ? toFaDigits(s) : s);
   const phone = (p: string) => digits(displayPhone(p));
-  const address = order.addresses[0];
+  // A pickup order may still carry an address an admin entered before switching it.
+  const address = order.deliveryMethod === "pickup" ? undefined : order.addresses[0];
   const method = order.shippingMethod?.translations.find((x) => x.locale === locale) ?? order.shippingMethod?.translations[0];
   const storeAddress = (locale === "en" && contact.address.en ? contact.address.en : contact.address.fa).trim();
   const sep = locale === "fa" ? "، " : ", ";
@@ -72,7 +74,7 @@ export async function buildInvoice(customer: CurrentCustomer, orderNumber: strin
             .filter(Boolean)
             .join(sep)
         : null,
-      postalCode: address ? digits(address.postalCode) : null,
+      postalCode: address?.postalCode ? digits(address.postalCode) : null,
     },
     items: order.items.map((i) => ({
       title: (locale === "en" ? i.titleEn : null) ?? i.titleFa,
@@ -84,8 +86,8 @@ export async function buildInvoice(customer: CurrentCustomer, orderNumber: strin
     totals: {
       subtotal: money(order.subtotal),
       discount: order.discountTotal > 0n ? money(order.discountTotal) : null,
-      shippingMethod: method?.name ?? null,
-      shipping: order.shippingTotal > 0n ? money(order.shippingTotal) : null,
+      shippingMethod: order.deliveryMethod ? d(`methods.${order.deliveryMethod}`) : (method?.name ?? null),
+      shipping: order.shippingTotal > 0n ? money(order.shippingTotal) : order.deliveryMethod ? d(`cost.${order.deliveryMethod}`) : null,
       tax: order.taxTotal > 0n ? money(order.taxTotal) : null,
       total: money(order.grandTotal),
     },

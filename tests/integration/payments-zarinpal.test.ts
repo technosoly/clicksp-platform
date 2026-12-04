@@ -47,11 +47,11 @@ const verified = (refId: number, code = 100) => ({ data: { code, message: "Verif
 const refused = (code: number) => ({ data: [], errors: { code, message: "refused", validations: [] } });
 
 async function unpaidOrder() {
-  const { methodId } = await setup();
+  await setup();
   const p = await part(3);
   const c = await customer();
   ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-  const placed = ok(await placeOrder(c, address(methodId), "fa"));
+  const placed = ok(await placeOrder(c, address(), "fa"));
   const number = placed.orderNumber.toString();
   return { c, number, order: (await myOrder(c, number))! };
 }

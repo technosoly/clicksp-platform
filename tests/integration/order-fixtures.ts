@@ -60,16 +60,16 @@ export async function customer() {
   return { userId: u!.id, phone, name: null };
 }
 
-export const address = (methodId: string) => ({
+export const address = (delivery: "shipping" | "pickup" = "shipping") => ({
   recipientName: "TEST گیرنده",
   phone: "۰۹۱۲۱۲۳۴۵۶۷",
   provinceCode: "IR-10",
   city: "اصفهان",
   addressLine: "TEST خیابان آزمایشی، کوچه ۱",
   plaque: "۱۲",
-  unit: "",
+  unit: "۳",
   postalCode: "۸۱۳۴۵-۶۷۸۹۰",
-  shippingMethodId: methodId,
+  delivery,
   note: "",
   saveAddress: true,
 });

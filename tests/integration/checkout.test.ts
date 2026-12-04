@@ -3,8 +3,8 @@ import { db as prisma } from "@/lib/db";
 import { createWarehouse, getWarehouseForAdmin } from "@/modules/inventory/service/warehouses";
 import { recordMovement } from "@/modules/inventory/service/stock";
 import { addToCart, viewCart } from "@/modules/sales/service/cart";
-import { checkoutShipping, expireUnpaidOrders, myOrder, myOrders, placeOrder } from "@/modules/sales/service/checkout";
-import { cancelOrderByAdmin, orderForAdmin, ordersForAdmin } from "@/modules/sales/service/orders-admin";
+import { expireUnpaidOrders, myOrder, myOrders, placeOrder } from "@/modules/sales/service/checkout";
+import { cancelOrderByAdmin, orderForAdmin, ordersForAdmin, updateOrderByAdmin } from "@/modules/sales/service/orders-admin";
 import { AuthzError } from "@/modules/rbac/service/authorize";
 import { actorFor, q } from "./admin-actors";
 import { uid } from "./helpers";
@@ -15,27 +15,22 @@ afterAll(async () => {
 });
 
 describe("checkout", () => {
-  it("places an order: server prices, shipping by weight, stock held, cart closed", async () => {
-    const { methodId } = await setup();
+  it("places a shipping order: server prices, no delivery charge (carriage paid on delivery), stock held, cart closed", async () => {
+    await setup();
     const a = await part(5, 600);
     const b = await part(5, 600);
     const c = await customer();
     ok(await addToCart(c, { variantId: a.variantId, quantity: "2" }));
     ok(await addToCart(c, { variantId: b.variantId, quantity: "1" }));
 
-    const options = await checkoutShipping(c, "en", "IR-10");
-    // 1,800 g: 30,000 + 2 × 10,000 Toman = 500,000 Rial.
-    expect(options.find((o) => o.methodId === methodId)).toMatchObject({ name: "TEST post", cost: 500_000n });
-    expect(await checkoutShipping(c, "en", "IR-23")).toEqual([]);
-
-    const placed = ok(await placeOrder(c, address(methodId), "fa"));
+    const placed = ok(await placeOrder(c, address(), "fa"));
     const order = await myOrder(c, placed.orderNumber.toString());
-    expect(order).toMatchObject({ status: "pending_payment", subtotal: 3_000_000n, shippingTotal: 500_000n, grandTotal: 3_500_000n });
+    expect(order).toMatchObject({ status: "pending_payment", deliveryMethod: "shipping", subtotal: 3_000_000n, shippingTotal: 0n, grandTotal: 3_000_000n, shippingMethod: null });
     expect(order!.items.map((i) => [i.quantity, i.unitPrice, i.lineTotal])).toEqual([
       [2, 1_000_000n, 2_000_000n],
       [1, 1_000_000n, 1_000_000n],
     ]);
-    expect(order!.addresses[0]).toMatchObject({ phone: "+989121234567", postalCode: "8134567890", provinceCode: "IR-10", province: "اصفهان", plaque: "12", unit: null });
+    expect(order!.addresses[0]).toMatchObject({ phone: "+989121234567", postalCode: "8134567890", provinceCode: "IR-10", province: "اصفهان", city: "اصفهان", plaque: "12", unit: "3" });
 
     const reserved = await q<{ variant_id: string; qty: number }>("SELECT variant_id, sum(quantity)::int AS qty FROM stock_reservations WHERE order_id = $1 AND status = 'active' GROUP BY variant_id", [order!.id]);
     expect(new Map(reserved.map((r) => [r.variant_id, r.qty]))).toEqual(new Map([[a.variantId, 2], [b.variantId, 1]]));
@@ -46,16 +41,16 @@ describe("checkout", () => {
     expect((await viewCart(c, "fa")).lines).toEqual([]);
 
     // A second submit of the same checkout finds nothing to order.
-    expect(await placeOrder(c, address(methodId), "fa")).toEqual({ status: "cart_empty" });
+    expect(await placeOrder(c, address(), "fa")).toEqual({ status: "cart_empty" });
     expect((await myOrders(c)).map((o) => o.orderNumber)).toEqual([placed.orderNumber]);
   });
 
   it("keeps orders private to their customer", async () => {
-    const { methodId } = await setup();
+    await setup();
     const p = await part(3);
     const owner = await customer();
     ok(await addToCart(owner, { variantId: p.variantId, quantity: "1" }));
-    const placed = ok(await placeOrder(owner, address(methodId), "fa"));
+    const placed = ok(await placeOrder(owner, address(), "fa"));
     const stranger = await customer();
     expect(await myOrder(stranger, placed.orderNumber.toString())).toBeNull();
     expect(await myOrders(stranger)).toEqual([]);
@@ -63,24 +58,24 @@ describe("checkout", () => {
   });
 
   it("refuses when stock went meanwhile, without keeping anything", async () => {
-    const { ba, methodId, locationId } = await setup();
+    const { ba, locationId } = await setup();
     const p = await part(2);
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "2" }));
     ok(await recordMovement(ba, p.productId, { kind: "issue", variantId: p.variantId, locationId, quantity: "1", reference: "", reason: "TEST", adjustmentReason: "" }));
-    expect(await placeOrder(c, address(methodId), "fa")).toEqual({ status: "cart_changed" });
+    expect(await placeOrder(c, address(), "fa")).toEqual({ status: "cart_changed" });
     expect(await q("SELECT 1 FROM orders WHERE user_id = $1", [c.userId])).toEqual([]);
     expect((await viewCart(c, "fa")).lines).toHaveLength(1);
   });
 
   it("never sells the same unit twice when two customers check out at once", async () => {
-    const { methodId } = await setup();
+    await setup();
     const p = await part(2);
     const first = await customer();
     const second = await customer();
     ok(await addToCart(first, { variantId: p.variantId, quantity: "2" }));
     ok(await addToCart(second, { variantId: p.variantId, quantity: "2" }));
-    const results = await Promise.all([placeOrder(first, address(methodId), "fa"), placeOrder(second, address(methodId), "fa")]);
+    const results = await Promise.all([placeOrder(first, address(), "fa"), placeOrder(second, address(), "fa")]);
     expect(results.filter((r) => r.status === "ok")).toHaveLength(1);
     expect(["out_of_stock", "cart_changed"]).toContain(results.find((r) => r.status !== "ok")!.status);
     const [held] = await q<{ qty: number }>("SELECT coalesce(sum(quantity), 0)::int AS qty FROM stock_reservations WHERE variant_id = $1 AND status = 'active'", [p.variantId]);
@@ -88,27 +83,27 @@ describe("checkout", () => {
   });
 
   it("places one order for a double submit, and at most two unpaid orders per customer", async () => {
-    const { methodId } = await setup();
+    await setup();
     const p = await part(10);
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    const both = await Promise.all([placeOrder(c, address(methodId), "fa"), placeOrder(c, address(methodId), "fa")]);
+    const both = await Promise.all([placeOrder(c, address(), "fa"), placeOrder(c, address(), "fa")]);
     expect(both.filter((r) => r.status === "ok")).toHaveLength(1);
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    ok(await placeOrder(c, address(methodId), "fa"));
+    ok(await placeOrder(c, address(), "fa"));
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    expect(await placeOrder(c, address(methodId), "fa")).toEqual({ status: "too_many_open_orders" });
+    expect(await placeOrder(c, address(), "fa")).toEqual({ status: "too_many_open_orders" });
     expect(await q("SELECT 1 FROM orders WHERE user_id = $1", [c.userId])).toHaveLength(2);
     // The same address ticked "remember" three times is saved once.
     expect(await q("SELECT 1 FROM delivery_addresses WHERE user_id = $1 AND deleted_at IS NULL", [c.userId])).toHaveLength(1);
   });
 
   it("cancels an unpaid order when its hold runs out and gives the stock back", async () => {
-    const { methodId } = await setup();
+    await setup();
     const p = await part(1);
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    const placed = ok(await placeOrder(c, address(methodId), "fa"));
+    const placed = ok(await placeOrder(c, address(), "fa"));
     const order = (await myOrder(c, placed.orderNumber.toString()))!;
     const later = new Date(Date.now() + 25 * 3_600_000);
     expect(await expireUnpaidOrders(later)).toBeGreaterThanOrEqual(1);
@@ -120,30 +115,49 @@ describe("checkout", () => {
     // The unit can be bought again.
     const next = await customer();
     ok(await addToCart(next, { variantId: p.variantId, quantity: "1" }));
-    ok(await placeOrder(next, address(methodId), "fa"));
+    ok(await placeOrder(next, address(), "fa"));
   });
 
   it("checks what the customer typed and the delivery choice", async () => {
-    const { methodId } = await setup();
+    await setup();
     const p = await part(3);
     const c = await customer();
-    expect(await placeOrder(c, address(methodId), "fa")).toEqual({ status: "cart_empty" });
+    expect(await placeOrder(c, address(), "fa")).toEqual({ status: "cart_empty" });
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    expect(await placeOrder(c, { ...address(methodId), postalCode: "123" }, "fa")).toEqual({ status: "invalid", field: "invalid_postal_code" });
-    expect(await placeOrder(c, { ...address(methodId), phone: "021-1234" }, "fa")).toEqual({ status: "invalid", field: "invalid_phone" });
-    expect(await placeOrder(c, { ...address(methodId), provinceCode: "IR-99" }, "fa")).toEqual({ status: "invalid", field: "invalid_province" });
-    expect(await placeOrder(c, { ...address(methodId), provinceCode: "IR-23" }, "fa")).toEqual({ status: "shipping_unavailable" });
-    expect(await placeOrder(c, { ...address("00000000-0000-4000-8000-000000000000") }, "fa")).toEqual({ status: "shipping_unavailable" });
+    expect(await placeOrder(c, { ...address(), postalCode: "123" }, "fa")).toEqual({ status: "invalid", field: "invalid_postal_code" });
+    expect(await placeOrder(c, { ...address(), phone: "021-1234" }, "fa")).toEqual({ status: "invalid", field: "invalid_phone" });
+    expect(await placeOrder(c, { ...address(), provinceCode: "IR-99" }, "fa")).toEqual({ status: "invalid", field: "invalid_province" });
+    expect(await placeOrder(c, { ...address(), city: "" }, "fa")).toEqual({ status: "invalid", field: "invalid_city" });
+    expect(await placeOrder(c, { ...address(), plaque: "" }, "fa")).toEqual({ status: "invalid", field: "invalid_plaque" });
+    expect(await placeOrder(c, { ...address(), unit: " " }, "fa")).toEqual({ status: "invalid", field: "invalid_unit" });
+    expect(await placeOrder(c, { ...address(), delivery: "courier" }, "fa")).toEqual({ status: "invalid", field: "choose_delivery" });
+    expect(await q("SELECT 1 FROM orders WHERE user_id = $1", [c.userId])).toEqual([]);
+    // The postal code is optional.
+    const placed = ok(await placeOrder(c, { ...address(), postalCode: "", provinceCode: "IR-23", city: "تهران" }, "fa"));
+    expect((await myOrder(c, placed.orderNumber.toString()))!.addresses[0]).toMatchObject({ postalCode: null, city: "تهران", provinceCode: "IR-23" });
+  });
+
+  it("places a pickup order without an address or a delivery charge", async () => {
+    await setup();
+    const p = await part(3);
+    const c = await customer();
+    ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
+    // The address fields are ignored for pickup, even when invalid.
+    const placed = ok(await placeOrder(c, { ...address("pickup"), provinceCode: "", city: "", addressLine: "", postalCode: "1" }, "fa"));
+    const order = (await myOrder(c, placed.orderNumber.toString()))!;
+    expect(order).toMatchObject({ deliveryMethod: "pickup", shippingTotal: 0n, grandTotal: 1_000_000n, addresses: [] });
+    // Nothing to remember for pickup.
+    expect(await q("SELECT 1 FROM delivery_addresses WHERE user_id = $1", [c.userId])).toEqual([]);
   });
 });
 
 describe("orders in the admin", () => {
   it("shows Store Staff only orders in their warehouses, and only admins cancel", async () => {
-    const { methodId, ba } = await setup();
+    const { ba } = await setup();
     const p = await part(3);
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    const placed = ok(await placeOrder(c, address(methodId), "fa"));
+    const placed = ok(await placeOrder(c, address(), "fa"));
     const number = placed.orderNumber.toString();
     const [{ warehouse_id: warehouseId }] = (await q<{ warehouse_id: string }>(
       "SELECT b.warehouse_id FROM stock_reservations r JOIN inventory_balances b ON b.variant_id = r.variant_id AND b.location_id = r.location_id JOIN orders o ON o.id = r.order_id WHERE o.order_number = $1",
@@ -174,15 +188,74 @@ describe("orders in the admin", () => {
     expect(await q("SELECT action FROM audit_logs WHERE entity_id = $1", [detail.order.id])).toEqual([{ action: "order.cancelled" }]);
   });
 
+  it("lets Super and Business Admins correct an order (audited), never Store Staff, and searches orders", async () => {
+    const { ba } = await setup();
+    const p = await part(3);
+    const c = await customer();
+    ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
+    const placed = ok(await placeOrder(c, address(), "fa"));
+    const number = placed.orderNumber.toString();
+    const [{ warehouse_id: warehouseId }] = (await q<{ warehouse_id: string }>(
+      "SELECT b.warehouse_id FROM stock_reservations r JOIN inventory_balances b ON b.variant_id = r.variant_id AND b.location_id = r.location_id JOIN orders o ON o.id = r.order_id WHERE o.order_number = $1",
+      [number],
+    )) as [{ warehouse_id: string }];
+    const edit = {
+      customerName: "TEST مشتری ویرایش‌شده",
+      customerPhone: "09351112233",
+      delivery: "shipping",
+      note: "TEST یادداشت",
+      recipientName: "TEST گیرنده دوم",
+      recipientPhone: "09121112233",
+      provinceCode: "IR-23",
+      city: "تهران",
+      addressLine: "TEST خیابان دوم، کوچه ۲",
+      plaque: "۵",
+      unit: "",
+      postalCode: "",
+    };
+
+    // Store Staff hold order.view but not order.edit: denied, and nothing changes.
+    const staff = await actorFor("store_staff", [], [warehouseId]);
+    expect((await orderForAdmin(staff, number))?.canEdit).toBe(false);
+    await expect(updateOrderByAdmin(staff, number, edit)).rejects.toBeInstanceOf(AuthzError);
+    await expect(updateOrderByAdmin({ ...ba, kind: "customer" }, number, edit)).rejects.toBeInstanceOf(AuthzError);
+
+    expect((await orderForAdmin(ba, number))?.canEdit).toBe(true);
+    expect(await updateOrderByAdmin(ba, number, { ...edit, customerPhone: "123" })).toEqual({ status: "invalid", field: "invalid_phone" });
+    expect(await updateOrderByAdmin(ba, number, { ...edit, delivery: "x" })).toEqual({ status: "invalid", field: "choose_delivery" });
+    expect(await updateOrderByAdmin(ba, "999999999999", edit)).toEqual({ status: "not_found" });
+    expect(await updateOrderByAdmin(ba, number, edit)).toEqual({ status: "ok" });
+    const detail = (await orderForAdmin(ba, number))!.order;
+    expect(detail).toMatchObject({ customerName: "TEST مشتری ویرایش‌شده", customerPhone: "+989351112233", customerNote: "TEST یادداشت", deliveryMethod: "shipping", grandTotal: 1_000_000n });
+    expect(detail.addresses[0]).toMatchObject({ recipientName: "TEST گیرنده دوم", phone: "+989121112233", provinceCode: "IR-23", province: "تهران", plaque: "5", unit: null, postalCode: null });
+    const [audit] = await q<{ action: string; before_data: { customerName: string }; after_data: { customerName: string } }>("SELECT action, before AS before_data, after AS after_data FROM audit_logs WHERE entity_id = $1", [detail.id]);
+    expect(audit).toMatchObject({ action: "order.updated", before_data: { customerName: "TEST گیرنده" }, after_data: { customerName: "TEST مشتری ویرایش‌شده" } });
+
+    // Super Admin switches it to pickup: the address is kept, no address needed.
+    const sa = await actorFor("super_admin");
+    expect(await updateOrderByAdmin(sa, number, { ...edit, delivery: "pickup", addressLine: "", city: "" })).toEqual({ status: "ok" });
+    expect((await orderForAdmin(sa, number))!.order).toMatchObject({ deliveryMethod: "pickup" });
+
+    // Search by order number, name and mobile; one customer's orders.
+    expect((await ordersForAdmin(ba, null, { q: number })).rows.map((o) => o.orderNumber)).toEqual([placed.orderNumber]);
+    expect((await ordersForAdmin(ba, null, { q: "مشتری ویرایش" })).rows.some((o) => o.orderNumber === placed.orderNumber)).toBe(true);
+    expect((await ordersForAdmin(ba, null, { q: "۰۹۳۵۱۱۱۲۲۳۳" })).rows.some((o) => o.orderNumber === placed.orderNumber)).toBe(true);
+    expect((await ordersForAdmin(ba, null, { customerId: c.userId })).rows.map((o) => o.orderNumber)).toEqual([placed.orderNumber]);
+
+    // A cancelled order is closed to edits.
+    expect(await cancelOrderByAdmin(ba, number, "TEST customer asked")).toEqual({ status: "ok" });
+    expect(await updateOrderByAdmin(ba, number, edit)).toEqual({ status: "not_editable" });
+  });
+
   it("shows Store Staff an order split across warehouses only if they cover all of them", async () => {
-    const { ba, methodId, locationId } = await setup();
+    const { ba, locationId } = await setup();
     const p = await part(1);
     const second = ok(await createWarehouse(ba, { code: `K2-${uid()}`.toUpperCase().slice(0, 30), name: "TEST", city: "", address: "", phone: "", priority: "500", isActive: true }));
     const secondLocation = (await getWarehouseForAdmin(ba, second.id))!.locations[0]!.id;
     ok(await recordMovement(ba, p.productId, { kind: "receive", variantId: p.variantId, locationId: secondLocation, quantity: "1", reference: "", reason: "", adjustmentReason: "" }));
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "2" }));
-    const placed = ok(await placeOrder(c, address(methodId), "fa"));
+    const placed = ok(await placeOrder(c, address(), "fa"));
     const number = placed.orderNumber.toString();
     const [{ warehouse_id: firstWarehouse }] = (await q<{ warehouse_id: string }>("SELECT warehouse_id FROM warehouse_locations WHERE id = $1", [locationId])) as [{ warehouse_id: string }];
 

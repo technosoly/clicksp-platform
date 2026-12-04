@@ -95,6 +95,8 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   p("order.view_payment", SA_BA),
   p("order.fulfil", ALL, { scope: "warehouse" }),
   p("order.cancel", SA_BA),
+  // Correct an order's recipient, delivery method, address and note (never its amounts).
+  p("order.edit", SA_BA, { maxLevel: 2 }),
   p("return.manage", SA_BA),
   p("refund.create", SA_BA, { mfa: true }),
   p("customer.view", SA_BA),
