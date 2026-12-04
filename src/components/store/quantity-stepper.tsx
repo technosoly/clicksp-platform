@@ -9,7 +9,8 @@ const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2.25, stroke
 /**
  * − quantity + for choosing how many to add (not yet in the cart). Sends its
  * value as `name` in the surrounding form. Heights match the add button next
- * to it: `md` 2.5rem (product cards), `lg` 3rem (product page).
+ * to it: `card` 2.25rem on phones and 2.5rem from tablets (product cards),
+ * `md` 2.5rem, `lg` 3rem (product page).
  */
 export function QuantityStepper({
   value,
@@ -28,13 +29,13 @@ export function QuantityStepper({
   onChange: (next: number) => void;
   locale: "fa" | "en";
   name?: string;
-  size?: "md" | "lg";
+  size?: "card" | "md" | "lg";
   className?: string;
   testId?: string;
 }) {
   const t = useTranslations("Cart");
-  const box = size === "lg" ? "h-12" : "h-10";
-  const button = size === "lg" ? "w-11" : "w-9";
+  const box = size === "lg" ? "h-12" : size === "card" ? "h-9 sm:h-10" : "h-10";
+  const button = size === "lg" ? "w-11" : size === "card" ? "w-8 sm:w-9" : "w-9";
   const step = (by: number) => onChange(Math.min(Math.max(value + by, min), max));
   return (
     <div
@@ -58,7 +59,7 @@ export function QuantityStepper({
           <path d="M5 12h14" />
         </svg>
       </button>
-      <output aria-live="polite" className={cn("flex min-w-8 flex-1 items-center justify-center border-x border-input px-1 text-sm font-bold tabular-nums", size === "lg" && "min-w-10 text-base")} data-testid={testId ? `${testId}-value` : undefined}>
+      <output aria-live="polite" className={cn("flex min-w-8 flex-1 items-center justify-center border-x border-input px-1 text-sm font-bold tabular-nums", size === "lg" && "min-w-10 text-base", size === "card" && "min-w-7 text-[13px] sm:min-w-8 sm:text-sm")} data-testid={testId ? `${testId}-value` : undefined}>
         {formatCount(value, locale)}
       </output>
       <button
