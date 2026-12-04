@@ -16,10 +16,19 @@ describe("variantImageIds", () => {
   it("lets a version without a photo borrow one of the same colour", () => {
     const map = variantImageIds(
       [{ id: "red-a", color: "قرمز" }, { id: "red-b", color: "قرمز" }, { id: "plain", color: null }],
-      [img("a", "red-a")],
+      [img("main", null), img("a", "red-a")],
     );
     expect(map.get("red-b")).toBe("a");
-    expect(map.has("plain")).toBe(false);
+    expect(map.get("plain")).toBe("main");
+  });
+
+  it("falls back to the main photo (first image) for a version with none of its own", () => {
+    const map = variantImageIds(
+      [{ id: "red", color: "قرمز" }, { id: "blue", color: "آبی" }],
+      [{ id: "clip", kind: "video", variantId: null }, img("main", null), img("r", "red")],
+    );
+    expect(map.get("red")).toBe("r");
+    expect(map.get("blue")).toBe("main");
   });
 
   it("never picks a video", () => {

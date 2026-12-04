@@ -127,13 +127,13 @@ export function ProductCard({ product, locale, labels }: { product: CardView; lo
                   title={c.name}
                   className={cn(
                     "inline-flex items-center justify-center rounded-full border-2 transition-all duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    c.hex ? "size-7 p-0.5" : "h-7 max-w-full px-2 text-[11px]",
+                    c.hex ? "size-7 p-0.5" : "min-h-7 max-w-full px-2 py-0.5 text-[11px] leading-tight",
                     on ? "border-brand-orange-strong shadow-sm shadow-brand-orange/30" : "border-transparent hover:border-brand-orange/60",
                     c.out && "opacity-50",
                   )}
                   data-testid="card-color"
                 >
-                  {c.hex ? <span aria-hidden className="block size-full rounded-full border shadow-inner" style={{ backgroundColor: c.hex }} /> : <span className="truncate">{c.name}</span>}
+                  {c.hex ? <span aria-hidden className="block size-full rounded-full border shadow-inner" style={{ backgroundColor: c.hex }} /> : <span className="break-words">{c.name}</span>}
                 </button>
               );
             })}
@@ -173,7 +173,7 @@ export function ProductCard({ product, locale, labels }: { product: CardView; lo
             })}
           </div>
         ) : null}
-        {colors.length > 0 && models.length === 1 ? <p className="truncate text-[11px] text-muted-foreground">{models[0]!.model}</p> : null}
+        {colors.length > 0 && models.length === 1 ? <p className="text-[11px] leading-snug break-words text-muted-foreground">{models[0]!.model}</p> : null}
 
         <div className="mt-auto pt-1">
           <div data-testid="product-card-price">{chosen.price}</div>

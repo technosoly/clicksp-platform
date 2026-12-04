@@ -47,8 +47,9 @@ export function ProductShowcase({
             locale={locale}
             description={description}
             onVariantChange={(v) => {
+              // Its own photo, else the main one (the first item).
               const at = indexOf(v.imageId);
-              if (at >= 0) setIndex(at);
+              setIndex(at >= 0 ? at : Math.max(0, gallery.findIndex((g) => g.kind === "image")));
             }}
           />
         ) : (

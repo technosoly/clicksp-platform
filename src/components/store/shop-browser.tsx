@@ -149,9 +149,9 @@ function FilterForm({ brands, models, range, unitLabel, formId, onApplied }: Fil
   const toggle = (list: string[], set: (v: string[]) => void, id: string) => set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
   const priceInput = (value: string, set: (v: string) => void, label: string, placeholder: string | undefined, testId: string) => (
-    <label className="flex-1 space-y-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="flex h-10 items-center rounded-lg border border-input bg-background shadow-xs transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-ring/40 hover:border-brand-orange/60">
+    <label className="flex items-center gap-2">
+      <span className="min-w-11 shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="flex h-9 min-w-0 flex-1 items-center rounded-lg border border-input bg-background shadow-xs transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-ring/40 hover:border-brand-orange/60">
         <input
           inputMode="numeric"
           autoComplete="off"
@@ -159,10 +159,10 @@ function FilterForm({ brands, models, range, unitLabel, formId, onApplied }: Fil
           value={value ? grouped(value) : ""}
           placeholder={placeholder}
           onChange={(e) => set(cleanAmount(e.target.value) ?? "")}
-          className="h-full w-full min-w-0 bg-transparent px-2.5 text-start text-sm tabular-nums outline-none placeholder:text-muted-foreground/60"
+          className="h-full w-full min-w-0 bg-transparent px-2.5 text-start text-[13px] tabular-nums outline-none placeholder:text-muted-foreground/60"
           data-testid={testId}
         />
-        <span className="pe-2.5 text-[11px] text-muted-foreground">{unitLabel}</span>
+        <span className="shrink-0 pe-2.5 text-[11px] text-muted-foreground">{unitLabel}</span>
       </span>
     </label>
   );
@@ -176,7 +176,7 @@ function FilterForm({ brands, models, range, unitLabel, formId, onApplied }: Fil
     <form id={formId} onSubmit={apply} className="space-y-4" data-testid="shop-filter-form">
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-bold">{t("price")}</legend>
-        <div className="flex gap-2">
+        <div className="space-y-2">
           {priceInput(min, setMin, t("min"), range?.min, "filter-min")}
           {priceInput(max, setMax, t("max"), range?.max, "filter-max")}
         </div>
@@ -213,7 +213,7 @@ function OptionChecklist({
   return (
     <fieldset className="space-y-2 border-t pt-4" data-testid={testId}>
       <legend className="mb-2 text-sm font-bold">{title}</legend>
-      <label className="flex h-9 items-center gap-2 rounded-lg border border-input bg-background px-2.5 shadow-xs transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-ring/40 hover:border-brand-orange/60">
+      <label className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background px-2.5 shadow-xs transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-ring/40 hover:border-brand-orange/60">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-4 shrink-0 text-muted-foreground">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
@@ -228,11 +228,11 @@ function OptionChecklist({
           }}
           placeholder={searchLabel}
           aria-label={searchLabel}
-          className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+          className="h-full w-full min-w-0 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70"
           data-testid={`${testId}-search`}
         />
       </label>
-      <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pe-1 [scrollbar-width:thin]">
+      <div className="max-h-56 space-y-0.5 overflow-y-auto overscroll-contain pe-1 [scrollbar-width:thin]">
         {shown.length === 0 ? <p className="px-2 py-2 text-xs text-muted-foreground">{t("noMatch")}</p> : null}
         {shown.map((o) => {
           const on = chosen.includes(o.id);
@@ -240,12 +240,12 @@ function OptionChecklist({
             <label
               key={o.id}
               className={cn(
-                "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm transition-colors hover:bg-accent active:bg-accent",
+                "flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] leading-snug transition-colors hover:bg-accent active:bg-accent",
                 on && "bg-brand-orange/10 font-semibold text-brand-orange-strong",
               )}
             >
-              <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} className="size-4 shrink-0 accent-[var(--brand-orange-strong)]" />
-              <span className="min-w-0 truncate">{o.name}</span>
+              <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} className="size-3.5 shrink-0 accent-[var(--brand-orange-strong)]" />
+              <span className="min-w-0 break-words">{o.name}</span>
             </label>
           );
         })}
@@ -264,7 +264,7 @@ function FilterActions({ formId, onClear }: { formId: string; onClear?: () => vo
         type="submit"
         form={formId}
         disabled={pending}
-        className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand-orange-strong px-4 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-brand-orange hover:shadow-md hover:shadow-brand-orange/30 active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
+        className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-brand-orange-strong px-3 py-1.5 text-center text-sm leading-tight font-bold text-white shadow-sm transition-all hover:-translate-y-px hover:bg-brand-orange hover:shadow-md hover:shadow-brand-orange/30 active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
         data-testid="filter-apply"
       >
         <FilterIcon />
@@ -278,7 +278,7 @@ function FilterActions({ formId, onClear }: { formId: string; onClear?: () => vo
             go({ ...filters, min: null, max: null, brands: [], models: [], page: 1 }, { toTop: true });
             onClear?.();
           }}
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-input px-3 text-sm font-semibold text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:opacity-70"
+          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-input px-3 py-1.5 text-center text-sm leading-tight font-semibold text-muted-foreground transition-colors hover:border-destructive/50 hover:text-destructive disabled:opacity-70"
           data-testid="filter-clear"
         >
           {t("clear")}
@@ -300,18 +300,18 @@ function SortChoices() {
   }
   return (
     <fieldset className="space-y-2" data-testid="shop-sort-sidebar">
-      <legend className="mb-2 flex items-center gap-2 text-sm font-bold">
+      <legend className="mb-2 flex items-center gap-2 text-sm font-extrabold">
         <SortIcon />
         {t("sortTitle")}
       </legend>
-      <div className="grid gap-1">
+      <div className="grid gap-0.5">
         {SHOP_SORTS.map((s) => {
           const on = sort === s;
           return (
             <label
               key={s}
               className={cn(
-                "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-sm transition-all hover:border-brand-orange/40 hover:bg-accent active:scale-[0.99]",
+                "flex min-h-8 cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-[13px] leading-snug transition-all hover:border-brand-orange/40 hover:bg-accent active:scale-[0.99]",
                 on && "border-brand-orange/50 bg-brand-orange/10 font-semibold text-brand-orange-strong",
                 pending && "pointer-events-none opacity-70",
               )}
@@ -325,7 +325,7 @@ function SortChoices() {
                   setSort(s);
                   go({ ...filters, sort: s, page: 1 });
                 }}
-                className="size-4 shrink-0 accent-[var(--brand-orange-strong)]"
+                className="size-3.5 shrink-0 accent-[var(--brand-orange-strong)]"
               />
               {t(`sorts.${s}`)}
             </label>
@@ -356,7 +356,7 @@ export function ShopFilterSidebar(props: FilterPanelProps) {
       <div className="sticky top-24 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto overscroll-contain rounded-xl border bg-card p-4 shadow-xs [scrollbar-width:thin]" data-testid="shop-filter-sidebar">
         <SortChoices />
         <div className="space-y-4 border-t pt-4">
-          <h2 className="flex items-center gap-2 text-base font-extrabold">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold">
             <FilterIcon />
             {t("title")}
           </h2>
