@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AddToCartForm } from "@/components/store/add-to-cart-form";
 import { formatCount } from "@/lib/i18n/numbers";
 import { cn } from "@/lib/utils/cn";
@@ -76,15 +76,22 @@ export function ProductOptions({
   const [color, setColor] = useState<string | null>(first.color);
   const [model, setModel] = useState<string | null>(first.model);
 
+  /** The version a colour and model pick out (the model if made in that colour, else the first in stock). */
+  const resolve = (c: string | null, m: string | null) => {
+    const pool = colors.length > 0 ? variants.filter((v) => v.color === c) : variants;
+    return pool.find((v) => v.model === m) ?? pool.find((v) => v.available > 0) ?? pool[0] ?? first;
+  };
   const inColor = colors.length > 0 ? variants.filter((v) => v.color === color) : variants;
   const models = [...new Map(inColor.filter((v) => v.model).map((v) => [v.model!, v])).values()];
-  const chosen = inColor.find((v) => v.model === model) ?? inColor.find((v) => v.available > 0) ?? inColor[0] ?? first;
+  const chosen = resolve(color, model);
 
-  // The gallery shows the chosen version's photo.
-  useEffect(() => {
-    onVariantChange?.(chosen);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the chosen version changes
-  }, [chosen.id]);
+  // Every pick moves the gallery to that version's photo, also a pick of the
+  // version already chosen (the shopper may have browsed other photos since).
+  const show = (c: string | null, m: string | null) => onVariantChange?.(resolve(c, m));
+  const pickModel = (m: string | null) => {
+    setModel(m);
+    show(color, m);
+  };
 
   const stockText = (n: number) => (n <= 0 ? t("availability.out") : n <= FEW ? t("availability.left", { count: formatCount(n, locale) }) : t("availability.in_stock"));
   const stockTone = (n: number) => (n <= 0 ? "text-destructive" : n <= FEW ? "text-brand-orange-strong" : "text-success");
@@ -92,7 +99,9 @@ export function ProductOptions({
   const pickColor = (name: string) => {
     setColor(name);
     const sameModel = variants.find((v) => v.color === name && v.model === model);
-    if (!sameModel) setModel(variants.find((v) => v.color === name && v.available > 0)?.model ?? variants.find((v) => v.color === name)?.model ?? null);
+    const nextModel = sameModel ? model : (variants.find((v) => v.color === name && v.available > 0)?.model ?? variants.find((v) => v.color === name)?.model ?? null);
+    if (!sameModel) setModel(nextModel);
+    show(name, nextModel);
   };
 
   return (
@@ -143,7 +152,7 @@ export function ProductOptions({
                   <button
                     key={v.id}
                     type="button"
-                    onClick={() => setModel(v.model)}
+                    onClick={() => pickModel(v.model)}
                     aria-pressed={v.id === chosen.id}
                     className={cn("flex min-h-11 flex-col items-start rounded-lg border-2 px-3 py-2 text-start text-sm", choice(v.id === chosen.id, v.available <= 0))}
                     data-testid="product-model"

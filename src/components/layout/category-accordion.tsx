@@ -49,7 +49,7 @@ function Panel({ id, open, children }: { id: string; open: boolean; children: Re
 }
 
 const leafLink =
-  "flex min-h-11 items-center gap-2 rounded-xl border bg-background px-3 text-sm transition-[color,border-color,background-color,transform] hover:border-primary/50 hover:bg-primary/5 hover:text-primary active:scale-[0.98] active:bg-accent";
+  "flex min-h-11 items-center gap-2 rounded-xl border bg-background px-3 py-2 text-sm transition-[color,border-color,background-color,transform] hover:border-primary/50 hover:bg-primary/5 hover:text-primary active:scale-[0.98] active:bg-accent";
 
 /**
  * A subcategory that has its own children: a full-width row that opens in
@@ -66,13 +66,13 @@ function SubAccordion({ sub, open, onToggle, panelId }: { sub: Sub; open: boolea
         aria-label={sub.openLabel}
         onClick={onToggle}
         className={cn(
-          "group flex min-h-11 w-full items-center gap-2 px-3 text-start text-sm transition-colors active:bg-accent",
+          "group flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start text-sm transition-colors active:bg-accent",
           open ? "bg-primary/5 font-semibold text-primary" : "hover:bg-primary/5 hover:text-primary",
         )}
         data-testid="mobile-subcategory-toggle"
       >
         <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full transition-colors", open ? "bg-primary" : "bg-primary/60")} />
-        <span className="min-w-0 flex-1 truncate">{sub.name}</span>
+        <span className="min-w-0 flex-1 leading-snug break-words">{sub.name}</span>
         {sub.count ? <span className="text-xs text-muted-foreground tabular-nums">{sub.count}</span> : null}
         {chevron(open, true)}
       </button>
@@ -90,7 +90,7 @@ function SubAccordion({ sub, open, onToggle, panelId }: { sub: Sub; open: boolea
             <li key={g.id}>
               <Link href={`/c/${g.slug}`} className={cn(leafLink, "min-h-10 rounded-lg")}>
                 <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-primary/70" />
-                <span className="min-w-0 truncate">{g.name}</span>
+                <span className="min-w-0 leading-snug break-words">{g.name}</span>
               </Link>
             </li>
           ))}
@@ -131,7 +131,7 @@ export function CategoryAccordion({ items }: { items: Item[] }) {
                 data-testid="mobile-category"
               >
                 {badge(item, false)}
-                <span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span>
+                <span className="min-w-0 flex-1 leading-snug font-semibold break-words">{item.name}</span>
                 {arrow}
               </Link>
             </li>
@@ -160,7 +160,7 @@ export function CategoryAccordion({ items }: { items: Item[] }) {
             >
               {badge(item, on)}
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{item.name}</span>
+                <span className="block leading-snug font-semibold break-words">{item.name}</span>
                 {item.count ? <span className="block text-xs text-muted-foreground">{item.count}</span> : null}
               </span>
               {chevron(on)}
@@ -188,7 +188,7 @@ export function CategoryAccordion({ items }: { items: Item[] }) {
                     <li key={s.id}>
                       <Link href={`/c/${s.slug}`} className={leafLink}>
                         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-primary" />
-                        <span className="min-w-0 truncate">{s.name}</span>
+                        <span className="min-w-0 leading-snug break-words">{s.name}</span>
                       </Link>
                     </li>
                   ),

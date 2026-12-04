@@ -68,7 +68,7 @@ export function AccountPanel({ sections, footer, menuLabel }: { sections: PanelS
                     {s.icon}
                   </span>
                   <span className="min-w-0 max-w-full">
-                    <span className="block truncate text-xs font-bold sm:text-sm lg:text-base">{s.label}</span>
+                    <span className="block text-xs leading-snug font-bold break-words sm:text-sm lg:text-base">{s.label}</span>
                     <span className={cn("hidden text-xs lg:block", on ? "text-white/80" : "text-muted-foreground")}>{s.hint}</span>
                   </span>
                   <svg

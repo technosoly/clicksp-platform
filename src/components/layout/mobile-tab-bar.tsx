@@ -33,15 +33,15 @@ export function MobileTabBar({ count }: { count: number }) {
       <div className="mx-auto flex h-16 max-w-lg items-stretch">
         <Link href="/" className={item(isOn("/"))} data-testid="tab-home">
           {icon(<path d="M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9" />)}
-          <span className="truncate">{t("home")}</span>
+          <span className="max-w-full text-center leading-tight break-words">{t("home")}</span>
         </Link>
         <PanelTrigger panel="categories" className={item(isOn("/c"))} testId="tab-categories">
           {icon(<><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></>)}
-          <span className="truncate">{t("categoriesShort")}</span>
+          <span className="max-w-full text-center leading-tight break-words">{t("categoriesShort")}</span>
         </PanelTrigger>
         <Link href="/shop" className={item(isOn("/shop"))} data-testid="tab-shop">
           {icon(<><path d="M4 9h16l-1.2 10.2a1.5 1.5 0 0 1-1.5 1.3H6.7a1.5 1.5 0 0 1-1.5-1.3Z" /><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2" /></>)}
-          <span className="truncate">{t("shop")}</span>
+          <span className="max-w-full text-center leading-tight break-words">{t("shop")}</span>
         </Link>
         <PanelTrigger panel="cart" href="/cart" className={item(isOn("/cart"))} testId="tab-cart">
           <span className="relative">
@@ -52,11 +52,11 @@ export function MobileTabBar({ count }: { count: number }) {
               </span>
             ) : null}
           </span>
-          <span className="truncate">{t("cart")}</span>
+          <span className="max-w-full text-center leading-tight break-words">{t("cart")}</span>
         </PanelTrigger>
         <Link href="/account" className={item(isOn("/account") || isOn("/login"))} data-testid="tab-account">
           {icon(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>)}
-          <span className="truncate">{t("account")}</span>
+          <span className="max-w-full text-center leading-tight break-words">{t("account")}</span>
         </Link>
       </div>
     </nav>

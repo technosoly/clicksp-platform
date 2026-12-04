@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (proportions, button labels, variant photo)
+- Product cards: the quantity stepper is narrower (smaller − / + and number) and the "add to cart" button takes the rest of the row with its label always shown, on phones too (the cart icon shows from 380 px). Both keep one height.
+- Button labels are never cut short with an ellipsis: product cards, the add button, the phone menu bar, the phone categories sheet and the account tabs now wrap long labels instead.
+- Shop sidebar: sort choices and brand / model tick boxes are smaller (13 px text, 2 rem rows, smaller ticks) and long names wrap; the price fields are stacked so the amount and the unit fit in the box; the apply and clear buttons are 2.5 rem high.
+- Product page: picking a colour or model always moves the gallery to that version's photo, also when going back to an earlier version or picking the one already chosen. A version without a photo of its own (or of its colour) shows the product's main photo instead of leaving the last one on screen.
+
 ### Changed (sub-categories for brand and model, category delete, shop sidebar, phone categories)
 - New admin screen **ریز دسته‌بندی‌ها / Sub-categories** (`/admin/subcategories`, needs `category.manage` for every category): two lists, brands and models, kept apart from the main category tree. Add (Persian name, English filled in as you type, order), edit (names, order, shown or hidden) and delete. Duplicate names in the same list are refused (letters normalized). Deleting removes only the tag from its products; the products stay. Audited as `subcategory.created` / `subcategory.updated` / `subcategory.deleted` (with the products that carried it). Store Staff are denied.
 - Product form (new and edit): right after the main categories, brand and model tick boxes from the sub-categories. A product can carry several. The product list's quick edit leaves them unchanged. Audited in `product.created` / `product.updated`.

@@ -169,7 +169,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                     <path d="M15 8l4 4-4 4M19 12H9" />
                   </svg>
                 </span>
-                <span className="max-w-full truncate text-xs sm:text-sm lg:text-base">{t("tabs.logout")}</span>
+                <span className="max-w-full text-xs leading-snug break-words sm:text-sm lg:text-base">{t("tabs.logout")}</span>
             </LogoutButton>
           }
         />
