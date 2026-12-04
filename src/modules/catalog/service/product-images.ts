@@ -13,11 +13,13 @@ import {
   deleteProductImage,
   getProductImage,
   getProductDetail,
+  getVariant,
   insertProductImage,
   listProductImages,
   moveProductImage,
   productCategoryIds,
   setPrimaryProductImage,
+  setVariantImageRow,
   updateProductImageAlt,
   type ImageAlt,
 } from "../repo/catalog-repo";
@@ -42,6 +44,8 @@ export interface ProductImageView {
   renditions: Rendition[];
   /** Storage key of a video (served at /media/<key>). */
   videoKey: string | null;
+  /** The version (colour, model) this photo shows, if any. */
+  variantId: string | null;
 }
 
 const altSchema = z.object({
@@ -67,9 +71,9 @@ export async function listProductImagesForAdmin(actor: Actor, productId: string)
   return Promise.all(rows.map((r) => mediaView(r)));
 }
 
-async function mediaView(r: { id: string; mediaId: string; alt: ImageAlt; isPrimary: boolean; kind: string }): Promise<ProductImageView> {
-  if (r.kind === "video") return { id: r.id, alt: r.alt, isPrimary: false, kind: "video", renditions: [], videoKey: await publicMediaKey(r.mediaId) };
-  return { id: r.id, alt: r.alt, isPrimary: r.isPrimary, kind: "image", renditions: await imageRenditions(r.mediaId), videoKey: null };
+async function mediaView(r: { id: string; mediaId: string; alt: ImageAlt; isPrimary: boolean; kind: string; variantId: string | null }): Promise<ProductImageView> {
+  if (r.kind === "video") return { id: r.id, alt: r.alt, isPrimary: false, kind: "video", renditions: [], videoKey: await publicMediaKey(r.mediaId), variantId: null };
+  return { id: r.id, alt: r.alt, isPrimary: r.isPrimary, kind: "image", renditions: await imageRenditions(r.mediaId), videoKey: null, variantId: r.variantId };
 }
 
 export async function addProductImage(actor: Actor, productId: string, file: UploadedFile, altInput: { fa: string; en: string }): Promise<ImageResult> {
@@ -177,4 +181,37 @@ export async function removeProductImage(actor: Actor, productId: string, imageI
   if (!mediaId) return { status: "not_found" };
   await releaseImage(mediaId);
   return { status: "ok", id: imageId };
+}
+
+/**
+ * Chooses the photo the product page shows when a customer picks this
+ * version (colour, model); an empty imageId clears it. The photo must be one
+ * of this product's photos (not a video). Needs product.update.
+ */
+export async function setVariantImage(actor: Actor, productId: string, variantId: string, imageId: string): Promise<ImageResult> {
+  const userId = adminId(actor, "product.update");
+  if (!IS_UUID.test(variantId)) return { status: "not_found" };
+  if (!(await scopeFor(actor, productId, "product.update"))) return { status: "not_found" };
+  const variant = await getVariant(db(), variantId);
+  if (!variant || variant.productId !== productId) return { status: "not_found" };
+  let image: string | null = null;
+  if (imageId) {
+    if (!IS_UUID.test(imageId)) return { status: "invalid", field: "invalid" };
+    const row = await getProductImage(db(), productId, imageId);
+    if (!row) return { status: "not_found" };
+    if (row.kind !== "image") return { status: "invalid", field: "invalid" };
+    image = row.id;
+  }
+  await transaction(async (tx) => {
+    const before = await setVariantImageRow(tx, productId, variantId, image);
+    await recordAudit(tx, actor.meta, {
+      actorUserId: userId,
+      action: "product.variant_image",
+      entityType: "product",
+      entityId: productId,
+      before: { variantId, imageIds: before },
+      after: { variantId, imageId: image },
+    });
+  });
+  return { status: "ok", id: variantId };
 }

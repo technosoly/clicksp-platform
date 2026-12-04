@@ -718,9 +718,9 @@ export async function listProductImages(client: DbClient, productId: string) {
 export async function getProductImage(client: DbClient, productId: string, imageId: string) {
   const row = await client.productImage.findFirst({
     where: { id: imageId, productId },
-    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, media: { select: { kind: true } } },
+    select: { id: true, mediaId: true, alt: true, isPrimary: true, sortOrder: true, variantId: true, media: { select: { kind: true } } },
   });
-  return row ? { id: row.id, mediaId: row.mediaId, isPrimary: row.isPrimary, sortOrder: row.sortOrder, kind: row.media.kind, alt: row.alt as unknown as ImageAlt } : null;
+  return row ? { id: row.id, mediaId: row.mediaId, isPrimary: row.isPrimary, sortOrder: row.sortOrder, variantId: row.variantId, kind: row.media.kind, alt: row.alt as unknown as ImageAlt } : null;
 }
 
 /** Adds an image at the end; the first image of a product becomes its main one. */
@@ -781,6 +781,20 @@ export async function deleteProductImage(tx: Tx, productId: string, imageId: str
     if (next) await tx.productImage.update({ where: { id: next.id }, data: { isPrimary: true } });
   }
   return row.mediaId;
+}
+
+/**
+ * Makes `imageId` the photo of `variantId` (or clears it with null). A photo
+ * belongs to at most one version, so it leaves any version it had before; the
+ * version's earlier photos go back to the whole product. Returns the image
+ * ids the version had before.
+ */
+export async function setVariantImageRow(tx: Tx, productId: string, variantId: string, imageId: string | null): Promise<string[]> {
+  await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
+  const before = await tx.productImage.findMany({ where: { productId, variantId }, select: { id: true } });
+  await tx.productImage.updateMany({ where: { productId, variantId }, data: { variantId: null } });
+  if (imageId) await tx.productImage.updateMany({ where: { id: imageId, productId }, data: { variantId } });
+  return before.map((r) => r.id);
 }
 
 // ---------------------------------------------------------------------------

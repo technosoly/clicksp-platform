@@ -10,6 +10,7 @@ import {
   makePrimaryProductImage,
   removeProductImage,
   reorderProductImage,
+  setVariantImage,
   updateProductImage,
   type ImageResult,
 } from "../service/product-images";
@@ -256,6 +257,11 @@ export async function productImageCommandAction(_prev: ActionState, form: FormDa
         return { error: "invalid" };
     }
   });
+}
+
+/** The photo shown for one version (colour, model) on the product page. */
+export async function variantImageAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => imageState(await setVariantImage(actor, text(form, "productId"), text(form, "variantId"), text(form, "imageId")), "variantImageSaved"));
 }
 
 // Category pictures -----------------------------------------

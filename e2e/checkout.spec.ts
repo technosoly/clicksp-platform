@@ -82,7 +82,7 @@ test("a customer places a shipping order with the two fixed delivery methods", a
   await page.context().clearCookies();
   await signInCustomer(page);
   await page.goto(`/en/p/${slug}`);
-  await page.getByTestId("add-to-cart-quantity").fill("2");
+  await page.getByTestId("add-to-cart-quantity-increase").click();
   await page.getByTestId("add-to-cart-submit").click();
   await expect(page.getByTestId("add-to-cart-done")).toBeVisible();
   await page.goto("/en/cart");

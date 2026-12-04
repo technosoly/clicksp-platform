@@ -115,7 +115,7 @@ test("a visitor adds a part to the cart, changes the quantity and removes it", a
   await page.goto(`/en/p/${slug}`);
   await expect(page.getByTestId("product-availability")).toHaveText("Only 5 left");
   await expect(page.getByTestId("header-cart-count")).toHaveCount(0);
-  await page.getByTestId("add-to-cart-quantity").fill("2");
+  await page.getByTestId("add-to-cart-quantity-increase").click();
   await page.getByTestId("add-to-cart-submit").click();
   await expect(page.getByTestId("add-to-cart-done")).toBeVisible();
   await expect(page.getByTestId("header-cart-count")).toHaveText("1");

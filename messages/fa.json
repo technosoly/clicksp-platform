@@ -772,7 +772,8 @@
       "variantAddedPriceProposed": "اضافه شد؛ قیمتش منتظر تأیید است.",
       "variantRemoved": "حذف شد.",
       "categoryMoved": "جابه‌جا شد.",
-      "productCreatedStockFailed": "محصول ساخته شد اما موجودی ثبت نشد؛ در ویرایش کامل دوباره وارد کنید."
+      "productCreatedStockFailed": "محصول ساخته شد اما موجودی ثبت نشد؛ در ویرایش کامل دوباره وارد کنید.",
+      "variantImageSaved": "عکس این تنوع ذخیره شد."
     },
     "publish": "انتشار",
     "unpublish": "بازگرداندن به پیش‌نویس",
@@ -910,7 +911,14 @@
       "in": "زیرمجموعه‌ی دسته‌ی بالایی",
       "out": "بیرون آوردن یک سطح"
     },
-    "stockShort": "موجودی: {count}"
+    "stockShort": "موجودی: {count}",
+    "variantImageTitle": "عکس این تنوع",
+    "variantImageHelp": "با انتخاب این رنگ یا مدل در صفحه محصول، همین عکس خودکار نمایش داده می‌شود. اگر تنوعی هم‌رنگ عکس دارد، بدون انتخاب هم از همان استفاده می‌شود.",
+    "variantImageNone": "بدون عکس جدا",
+    "variantImageSave": "ذخیره عکس",
+    "variantImageEmpty": "ابتدا عکس‌های محصول را در بخش گالری بارگذاری کنید.",
+    "variantImageFor": "عکس {name}",
+    "imageOfVariant": "عکس {name}"
   },
   "AdminApprovals": {
     "title": "تأییدها",
@@ -1462,7 +1470,16 @@
     "galleryVideo": "ویدئو {n}",
     "galleryPhoto": "عکس {n}",
     "color": "رنگ",
-    "model": "مدل"
+    "model": "مدل",
+    "chooseOptions": "انتخاب رنگ و مدل",
+    "description": "توضیحات محصول",
+    "galleryZoom": "بزرگ‌نمایی عکس",
+    "galleryCount": "{n} از {total}",
+    "lightboxTitle": "عکس‌های {title}",
+    "lightboxClose": "بستن",
+    "zoomIn": "بزرگ‌تر",
+    "zoomOut": "کوچک‌تر",
+    "zoomHint": "برای زوم کلیک کنید یا دو بار ضربه بزنید؛ در حالت زوم عکس را بکشید."
   },
   "Cart": {
     "title": "سبد خرید شما",
@@ -1499,7 +1516,8 @@
     "drawerCheckout": "تسویه حساب",
     "close": "بستن سبد",
     "increase": "افزایش تعداد",
-    "decrease": "کاهش تعداد"
+    "decrease": "کاهش تعداد",
+    "addShort": "افزودن"
   },
   "AdminShipping": {
     "title": "ارسال",

@@ -15,7 +15,7 @@ export async function ProductGrid({ products, locale, unit, empty }: { products:
     );
   }
   const availability = await shopAvailability(products.map((p) => p.variantId));
-  const labels = { in_stock: t("availability.in_stock"), low: t("availability.low"), out: t("availability.out") };
+  const labels = { in_stock: t("availability.in_stock"), low: t("availability.low"), out: t("availability.out"), chooseOptions: t("chooseOptions") };
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="product-grid">
       {products.map((p) => (
