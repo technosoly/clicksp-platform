@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/action-form";
 import { Card, Field, PageHeader, selectClass } from "@/components/admin/admin-ui";
 import { CategoryOptions, categoryName, NameFields } from "@/components/admin/catalog-fields";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/lib/i18n/navigation";
 import { PictureCard } from "@/components/admin/picture-card";
-import { categoryImageAction, updateCategoryAction } from "@/modules/catalog/api/catalog-actions";
+import { InlineAction } from "@/components/admin/inline-action";
+import { categoryImageAction, deleteCategoryAction, updateCategoryAction } from "@/modules/catalog/api/catalog-actions";
 import { getCategoryForAdmin } from "@/modules/catalog/service/categories";
 import { adminPage } from "@/modules/identity/api/admin-page";
 
@@ -15,8 +16,10 @@ export default async function AdminCategoryPage({ params }: { params: Promise<{ 
   setRequestLocale(locale);
   const { data } = await adminPage(locale, (actor) => getCategoryForAdmin(actor, id), `/admin/categories/${id}`);
   if (!data) notFound();
-  const { category, parents, canMakeRoot, image, canSetImage } = data;
+  const { category, parents, canMakeRoot, image, canSetImage, usage, canDelete } = data;
   const t = await getTranslations("AdminCatalog");
+  const format = await getFormatter();
+  const name = categoryName(category, locale);
 
   return (
     <>
@@ -54,6 +57,27 @@ export default async function AdminCategoryPage({ params }: { params: Promise<{ 
         canEdit={canSetImage}
         testId="admin-category-image"
       />
+      {canDelete ? (
+        <Card title={t("deleteCategoryTitle")} description={t("deleteCategoryHelp")} className="border-destructive/30" testId="admin-category-delete-card">
+          {usage.children > 0 ? (
+            <p className="text-sm text-muted-foreground">{t("deleteCategoryHasChildren")}</p>
+          ) : (
+            <InlineAction action={deleteCategoryAction} label={t("delete")} tone="destructive" confirm={t("deleteCategoryConfirm", { name })} testId="admin-category-delete">
+              <input type="hidden" name="categoryId" value={category.id} />
+              <input type="hidden" name="returnTo" value="list" />
+              {usage.products > 0 ? (
+                <span className="mb-2 block space-y-2 text-sm">
+                  <span className="block text-muted-foreground">{t("deleteCategoryProducts", { count: format.number(usage.products) })}</span>
+                  <label className="flex items-center gap-2 font-medium">
+                    <input type="checkbox" name="detachProducts" required className="size-4 accent-brand-orange" />
+                    {t("deleteCategoryDetach")}
+                  </label>
+                </span>
+              ) : null}
+            </InlineAction>
+          )}
+        </Card>
+      ) : null}
       <Link href="/admin/categories" className="inline-block text-sm text-brand-orange-strong underline">
         {t("backToCategories")}
       </Link>

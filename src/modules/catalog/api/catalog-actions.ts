@@ -4,7 +4,8 @@ import { redirect } from "@/lib/i18n/navigation";
 import { localeOf, runAdminAction, text, type ActionState } from "@/modules/identity/api/admin-action";
 import type { UploadedFile } from "@/modules/media/service/images";
 import { setCategoryImage, type PictureResult } from "../service/catalog-pictures";
-import { createCategory, moveCategory, updateCategory, type CatalogResult } from "../service/categories";
+import { createCategory, deleteCategory, moveCategory, updateCategory, type CatalogResult } from "../service/categories";
+import { createSubcategory, deleteSubcategory, updateSubcategory, type SubcategoryResult } from "../service/subcategories";
 import {
   addProductImage,
   makePrimaryProductImage,
@@ -112,6 +113,8 @@ const productDetails = (form: FormData) => ({
   // The main category stays while it is still ticked; otherwise the first ticked one takes over.
   primaryCategoryId: form.getAll("categoryIds").includes(text(form, "currentPrimaryCategoryId")) ? text(form, "currentPrimaryCategoryId") : "",
   categoryIds: form.getAll("categoryIds").filter((v): v is string => typeof v === "string" && v !== ""),
+  // Only forms that show the brand and model boxes send them (a marker field says so).
+  subcategoryIds: form.get("subcategoriesShown") === "1" ? form.getAll("subcategoryIds").filter((v): v is string => typeof v === "string" && v !== "") : undefined,
   warrantyMonths: text(form, "warrantyMonths"),
 });
 
@@ -376,4 +379,50 @@ export async function moveCategoryAction(_prev: ActionState, form: FormData): Pr
     const result = await moveCategory(actor, text(form, "categoryId"), { parentId: text(form, "parentId") || null, order });
     return result.status === "ok" ? { ok: true, message: "categoryMoved" } : catalogFailure(result);
   });
+}
+
+/** Deletes a category; products in it need the "take them out" box ticked. Goes back to the list when done. */
+export async function deleteCategoryAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  let deleted = false;
+  const state = await runAdminAction(form, async (actor) => {
+    const result = await deleteCategory(actor, text(form, "categoryId"), { detachProducts: form.get("detachProducts") === "on" });
+    if (result.status === "ok") {
+      deleted = true;
+      return { ok: true, message: "categoryDeleted" };
+    }
+    return result.status === "has_products" ? { error: "category_has_products" } : catalogFailure(result);
+  });
+  if (deleted && text(form, "returnTo") === "list") redirect({ href: "/admin/categories?deleted=1", locale: localeOf(form) });
+  return state;
+}
+
+// Sub-categories (brand, model) ------------------------------------------------
+
+function subcategoryState(result: SubcategoryResult, message: string): ActionState {
+  if (result.status === "ok") return { ok: true, message };
+  if (result.status === "invalid") return { error: result.field };
+  if (result.status === "taken") return { error: "subcategory_taken" };
+  return { error: result.status };
+}
+
+const subcategoryFields = (form: FormData) => ({
+  faName: text(form, "faName"),
+  enName: text(form, "enName"),
+  sortOrder: text(form, "sortOrder"),
+});
+
+export async function createSubcategoryAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) =>
+    subcategoryState(await createSubcategory(actor, { ...subcategoryFields(form), kind: text(form, "kind") as "brand", isActive: true }), "subcategoryCreated"),
+  );
+}
+
+export async function updateSubcategoryAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) =>
+    subcategoryState(await updateSubcategory(actor, text(form, "subcategoryId"), { ...subcategoryFields(form), isActive: form.get("isActive") === "on" }), "saved"),
+  );
+}
+
+export async function deleteSubcategoryAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => subcategoryState(await deleteSubcategory(actor, text(form, "subcategoryId")), "subcategoryDeleted"));
 }

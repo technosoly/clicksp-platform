@@ -27,7 +27,7 @@ export interface ShopFilters {
   /** Whole amounts in the display unit, as ASCII digits; null when not set. */
   min: string | null;
   max: string | null;
-  /** Category ids under the "brand" and "model" categories. */
+  /** Sub-category ids (admin: ریز دسته‌بندی‌ها) of kind brand and model. */
   brands: string[];
   models: string[];
   page: number;

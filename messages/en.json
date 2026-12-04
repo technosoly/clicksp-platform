@@ -109,7 +109,8 @@
     "language": "Language",
     "myPanel": "My account",
     "logout": "Sign out",
-    "viewProducts": "View products"
+    "viewProducts": "View products",
+    "openSub": "Show what is in {name}"
   },
   "Admin": {
     "title": "Clicksp admin",
@@ -144,7 +145,8 @@
       "banners": "Banners",
       "menus": "Menus",
       "siteSettings": "Site appearance",
-      "customerOrders": "Customer orders"
+      "customerOrders": "Customer orders",
+      "subcategories": "Sub-categories"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -773,7 +775,10 @@
       "variantRemoved": "Removed.",
       "categoryMoved": "Moved.",
       "productCreatedStockFailed": "Product created but stock was not saved; enter it again in full edit.",
-      "variantImageSaved": "Photo for this version saved."
+      "variantImageSaved": "Photo for this version saved.",
+      "subcategoryCreated": "Added.",
+      "subcategoryDeleted": "Deleted.",
+      "categoryDeleted": "Category deleted."
     },
     "publish": "Publish",
     "unpublish": "Back to draft",
@@ -870,7 +875,13 @@
       "option_required": "Enter a colour or a model.",
       "invalid_option": "The colour or model name is too long.",
       "invalid_color": "Invalid colour code.",
-      "main_variant": "The product's main row can't be removed."
+      "main_variant": "The product's main row can't be removed.",
+      "invalid_kind": "Choose brand or model.",
+      "subcategory_taken": "This name is already in the list.",
+      "invalid_subcategory": "Choose brands and models from the list.",
+      "category_has_children": "This category has sub-categories. Delete or move them first.",
+      "category_in_use": "A tax rule uses this category, so it can’t be deleted.",
+      "category_has_products": "This category has products. Tick the confirmation box to delete it."
     },
     "imagesTitle": "Photos",
     "imagesHelp": "The main photo is shown in lists and first on the product page. Photos are resized for phones automatically; location data and anything else hidden in the file is removed.",
@@ -918,7 +929,44 @@
     "variantImageSave": "Save photo",
     "variantImageEmpty": "Upload the product's photos in the gallery first.",
     "variantImageFor": "Photo {name}",
-    "imageOfVariant": "Photo of {name}"
+    "imageOfVariant": "Photo of {name}",
+    "subcategoriesTitle": "Sub-categories",
+    "subcategoriesIntro": "Brands and models are kept apart from the main categories. Tick them on the product form after the main category; customers filter the shop by brand and model.",
+    "subcategoryKinds": {
+      "brand": "Brands",
+      "model": "Models"
+    },
+    "subcategoryKind": {
+      "brand": "Brand",
+      "model": "Model"
+    },
+    "subcategoriesEmpty": {
+      "brand": "No brands yet.",
+      "model": "No models yet."
+    },
+    "newSubcategory": {
+      "brand": "Add a brand",
+      "model": "Add a model"
+    },
+    "subcategoryNamePlaceholder": {
+      "brand": "e.g. Honda",
+      "model": "e.g. ADV"
+    },
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteSubcategoryConfirm": "Delete “{name}”? It is removed from {count} products; the products themselves stay.",
+    "deleteCategoryTitle": "Delete category",
+    "deleteCategoryHelp": "The category is deleted for good. Products are not deleted.",
+    "deleteCategoryHasChildren": "This category has sub-categories. Delete them or move them elsewhere first.",
+    "deleteCategoryProducts": "{count} products are in this category. Deleting only takes them out of it; their other categories stay.",
+    "deleteCategoryDetach": "I understand; take the products out of this category",
+    "deleteCategoryConfirm": "Delete the category “{name}” for good?",
+    "categoryDeletedNote": "Category deleted.",
+    "subcategoriesField": "Sub-categories (brand and model)",
+    "subcategoriesFieldHint": "Optional. Tick the brands and models this product belongs to; customers find it with the brand and model filters.",
+    "subcategoriesNone": "No brands or models yet. Add them under “Sub-categories”.",
+    "subcategoriesManage": "Manage sub-categories"
   },
   "AdminApprovals": {
     "title": "Approvals",
@@ -1499,7 +1547,11 @@
       },
       "empty": "No products match these filters. Widen the price range or clear the filters.",
       "loading": "Loading products…",
-      "close": "Close"
+      "close": "Close",
+      "brandSearch": "Search brands",
+      "modelSearch": "Search models",
+      "noMatch": "No match.",
+      "sortTitle": "Sort by"
     }
   },
   "Cart": {

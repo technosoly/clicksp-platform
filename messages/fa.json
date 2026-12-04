@@ -109,7 +109,8 @@
     "language": "زبان",
     "myPanel": "پنل کاربری من",
     "logout": "خروج",
-    "viewProducts": "مشاهده محصولات"
+    "viewProducts": "مشاهده محصولات",
+    "openSub": "باز کردن زیرمجموعه‌های {name}"
   },
   "Admin": {
     "title": "مدیریت کلیک",
@@ -144,7 +145,8 @@
       "banners": "بنرها",
       "menus": "منوها",
       "siteSettings": "ظاهر سایت",
-      "customerOrders": "سفارش‌های مشتریان"
+      "customerOrders": "سفارش‌های مشتریان",
+      "subcategories": "ریز دسته‌بندی‌ها"
     },
     "welcome": "{name}، خوش آمدید",
     "yourRole": "نقش شما",
@@ -773,7 +775,10 @@
       "variantRemoved": "حذف شد.",
       "categoryMoved": "جابه‌جا شد.",
       "productCreatedStockFailed": "محصول ساخته شد اما موجودی ثبت نشد؛ در ویرایش کامل دوباره وارد کنید.",
-      "variantImageSaved": "عکس این تنوع ذخیره شد."
+      "variantImageSaved": "عکس این تنوع ذخیره شد.",
+      "subcategoryCreated": "اضافه شد.",
+      "subcategoryDeleted": "حذف شد.",
+      "categoryDeleted": "دسته‌بندی حذف شد."
     },
     "publish": "انتشار",
     "unpublish": "بازگرداندن به پیش‌نویس",
@@ -870,7 +875,13 @@
       "option_required": "رنگ یا مدل را وارد کنید.",
       "invalid_option": "نام رنگ یا مدل خیلی طولانی است.",
       "invalid_color": "کد رنگ نامعتبر است.",
-      "main_variant": "ردیف اصلی محصول قابل حذف نیست."
+      "main_variant": "ردیف اصلی محصول قابل حذف نیست.",
+      "invalid_kind": "نوع (برند یا مدل) را انتخاب کنید.",
+      "subcategory_taken": "این نام در همین فهرست وجود دارد.",
+      "invalid_subcategory": "برند و مدل را از فهرست انتخاب کنید.",
+      "category_has_children": "این دسته‌بندی زیرمجموعه دارد. اول زیرمجموعه‌ها را حذف کنید یا جابه‌جا کنید.",
+      "category_in_use": "یک قاعده مالیاتی از این دسته‌بندی استفاده می‌کند؛ نمی‌توان آن را حذف کرد.",
+      "category_has_products": "این دسته‌بندی محصول دارد. برای حذف، تیک تأیید را بزنید."
     },
     "imagesTitle": "عکس‌ها",
     "imagesHelp": "عکس اصلی در فهرست‌ها و اولِ صفحه محصول نشان داده می‌شود. اندازه عکس‌ها خودکار برای موبایل تنظیم می‌شود و اطلاعات مکان و هر چیز پنهان دیگری از فایل حذف می‌شود.",
@@ -918,7 +929,44 @@
     "variantImageSave": "ذخیره عکس",
     "variantImageEmpty": "ابتدا عکس‌های محصول را در بخش گالری بارگذاری کنید.",
     "variantImageFor": "عکس {name}",
-    "imageOfVariant": "عکس {name}"
+    "imageOfVariant": "عکس {name}",
+    "subcategoriesTitle": "ریز دسته‌بندی‌ها",
+    "subcategoriesIntro": "برندها و مدل‌ها جدا از دسته‌بندی‌های اصلی‌اند. هنگام افزودن یا ویرایش محصول، بعد از دسته‌بندی اصلی آن‌ها را تیک بزنید؛ مشتری در فروشگاه بر اساس برند و مدل فیلتر می‌کند.",
+    "subcategoryKinds": {
+      "brand": "برندها",
+      "model": "مدل‌ها"
+    },
+    "subcategoryKind": {
+      "brand": "برند",
+      "model": "مدل"
+    },
+    "subcategoriesEmpty": {
+      "brand": "هنوز برندی اضافه نشده است.",
+      "model": "هنوز مدلی اضافه نشده است."
+    },
+    "newSubcategory": {
+      "brand": "افزودن برند",
+      "model": "افزودن مدل"
+    },
+    "subcategoryNamePlaceholder": {
+      "brand": "مثلاً هوندا",
+      "model": "مثلاً ای‌دی‌وی"
+    },
+    "add": "افزودن",
+    "edit": "ویرایش",
+    "delete": "حذف",
+    "deleteSubcategoryConfirm": "«{name}» حذف شود؟ این برچسب از {count} محصول برداشته می‌شود؛ خود محصولات باقی می‌مانند.",
+    "deleteCategoryTitle": "حذف دسته‌بندی",
+    "deleteCategoryHelp": "دسته‌بندی برای همیشه حذف می‌شود. محصولات حذف نمی‌شوند.",
+    "deleteCategoryHasChildren": "این دسته‌بندی زیرمجموعه دارد. اول زیرمجموعه‌ها را حذف کنید یا به دسته دیگری ببرید.",
+    "deleteCategoryProducts": "{count} محصول در این دسته‌بندی است. با حذف، فقط از این دسته بیرون می‌آیند و دسته‌بندی‌های دیگرشان می‌ماند.",
+    "deleteCategoryDetach": "می‌دانم؛ محصولات از این دسته‌بندی بیرون بیایند",
+    "deleteCategoryConfirm": "دسته‌بندی «{name}» برای همیشه حذف شود؟",
+    "categoryDeletedNote": "دسته‌بندی حذف شد.",
+    "subcategoriesField": "ریز دسته‌بندی (برند و مدل)",
+    "subcategoriesFieldHint": "اختیاری. برند و مدلی را که این محصول به آن‌ها مربوط است تیک بزنید؛ مشتری با فیلتر برند و مدل آن را پیدا می‌کند.",
+    "subcategoriesNone": "هنوز برند یا مدلی تعریف نشده است. از بخش «ریز دسته‌بندی‌ها» اضافه کنید.",
+    "subcategoriesManage": "مدیریت ریز دسته‌بندی‌ها"
   },
   "AdminApprovals": {
     "title": "تأییدها",
@@ -1499,7 +1547,11 @@
       },
       "empty": "محصولی با این فیلترها پیدا نشد. محدوده قیمت را بازتر کنید یا فیلترها را حذف کنید.",
       "loading": "در حال بارگذاری محصولات…",
-      "close": "بستن"
+      "close": "بستن",
+      "brandSearch": "جستجوی برند",
+      "modelSearch": "جستجوی مدل",
+      "noMatch": "موردی پیدا نشد.",
+      "sortTitle": "ترتیب نمایش"
     }
   },
   "Cart": {

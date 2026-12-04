@@ -184,6 +184,64 @@ model CategoryTranslation {
   @@map("category_translations")
 }
 
+/// What a sub-category describes (a closed set the shop's filters rely on).
+enum SubcategoryKind {
+  brand
+  model
+
+  @@map("subcategory_kind")
+}
+
+/// Sub-categories (brand, model) a product is tagged with beside its main
+/// categories. They are a separate list from the category tree: customers
+/// filter the shop by them, and the owner adds and removes them.
+model Subcategory {
+  id        String          @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  kind      SubcategoryKind
+  sortOrder Int             @default(0) @map("sort_order")
+  isActive  Boolean         @default(true) @map("is_active")
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  translations SubcategoryTranslation[]
+  products     ProductSubcategory[]
+
+  @@index([kind, sortOrder])
+  @@map("subcategories")
+}
+
+model SubcategoryTranslation {
+  id            String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  subcategoryId String   @map("subcategory_id") @db.Uuid
+  locale        String   @db.VarChar(10)
+  name          String   @db.VarChar(100)
+  /// Normalized by src/lib/persian-text: duplicate checks and search.
+  searchName    String   @map("search_name") @db.VarChar(200)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subcategory Subcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  localeRef   Locale      @relation(fields: [locale], references: [code], onDelete: Restrict)
+
+  @@unique([subcategoryId, locale])
+  @@map("subcategory_translations")
+}
+
+/// Which sub-categories a product carries. Removing a sub-category removes
+/// only these tags; the products stay.
+model ProductSubcategory {
+  productId     String   @map("product_id") @db.Uuid
+  subcategoryId String   @map("subcategory_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  subcategory Subcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, subcategoryId])
+  @@index([subcategoryId])
+  @@map("product_subcategories")
+}
+
 /// Technical attribute definitions (e.g. thread size, voltage, viscosity).
 model AttributeDefinition {
   id              String            @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
@@ -292,6 +350,7 @@ model Product {
   relations       ProductRelation[]      @relation("RelationFrom")
   relatedFrom     ProductRelation[]      @relation("RelationTo")
   compatibilities ProductCompatibility[]
+  subcategories   ProductSubcategory[]
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
 

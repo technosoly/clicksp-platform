@@ -27,6 +27,7 @@ import {
 } from "@/modules/catalog/api/catalog-actions";
 import { IDENTIFIER_TYPES } from "@/modules/catalog/domain/catalog-input";
 import { categoryOptions } from "@/modules/catalog/service/categories";
+import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { listProductImagesForAdmin, PRODUCT_MEDIA_LIMIT } from "@/modules/catalog/service/product-images";
 import { getProductForAdmin } from "@/modules/catalog/service/products";
 import { adminPage } from "@/modules/identity/api/admin-page";
@@ -57,6 +58,7 @@ export default async function AdminProductPage({
         stock: await stockForAdmin(detail.product.variants.map((v) => v.id)),
         canStock: actor.permissions.has("inventory.adjust"),
         categories: detail.can.edit ? await categoryOptions(actor, "product.update") : [],
+        subcategories: detail.can.edit ? await subcategoryOptions(actor, "product.update") : [],
       };
     },
     `/admin/products/${id}`,
@@ -115,7 +117,12 @@ export default async function AdminProductPage({
         <Card title={t("detailsTitle")}>
           <ActionForm action={updateProductAction} submitLabel={t("save")} testId="admin-product-details" namespace="AdminCatalog">
             {hiddenProduct}
-            <ProductDetailsFields values={{ ...product, categoryIds: product.categories.map((c) => c.categoryId) }} categories={data.categories} locale={locale} />
+            <ProductDetailsFields
+              values={{ ...product, categoryIds: product.categories.map((c) => c.categoryId), subcategoryIds: product.subcategories.map((s) => s.subcategoryId) }}
+              categories={data.categories}
+              subcategories={data.subcategories}
+              locale={locale}
+            />
           </ActionForm>
         </Card>
       ) : null}

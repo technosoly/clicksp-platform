@@ -7,7 +7,9 @@ import { authorize } from "@/modules/rbac/service/authorize";
 import { categoryInputSchema, firstIssue, type CategoryData, type CategoryInput } from "../domain/catalog-input";
 import {
   categoryWithDescendants,
+  categoryUsage,
   databaseMessage,
+  deleteCategoryRow,
   getCategory,
   insertCategory,
   isUniqueViolation,
@@ -22,10 +24,16 @@ import { adminId, allowedCategories, allows, IS_UUID } from "./catalog-access";
  * Category tree management (category.manage). Store Staff hold it for their
  * categories only: they can add and edit categories below the ones they
  * cover, but not create top-level categories or move a category out of
- * their area. Categories are deactivated, never deleted.
+ * their area. Deleting a category also needs it for every category (see
+ * deleteCategory).
  */
 
-export type CatalogResult = { status: "ok"; id: string } | { status: "invalid"; field: string } | { status: "not_found" } | { status: "taken" };
+export type CatalogResult =
+  | { status: "ok"; id: string }
+  | { status: "invalid"; field: string }
+  | { status: "not_found" }
+  | { status: "taken" }
+  | { status: "has_products"; count: number };
 
 export interface CategoryListItem extends CategoryRow {
   editable: boolean;
@@ -65,7 +73,17 @@ export async function getCategoryForAdmin(actor: Actor, id: string) {
   const all = await listCategoryRows(db());
   const parents = all.filter((r) => !subtree.has(r.id) && (canMove || r.id === category.parentId));
   const image = category.imageMediaId ? await imageRenditions(category.imageMediaId) : [];
-  return { category, parents, canMakeRoot: canMove, image, canSetImage: allows(actor, "media.upload", [id]) };
+  const usage = await categoryUsage(db(), id);
+  return {
+    category,
+    parents,
+    canMakeRoot: canMove,
+    image,
+    canSetImage: allows(actor, "media.upload", [id]),
+    // Deleting needs category.manage for every category (see deleteCategory).
+    canDelete: canMove,
+    usage: { children: usage.children, products: usage.productIds.length },
+  };
 }
 
 function failure(error: unknown): CatalogResult {
@@ -186,4 +204,41 @@ export async function moveCategory(actor: Actor, id: string, input: { parentId: 
   } catch (error) {
     return failure(error);
   }
+}
+
+/**
+ * Deletes a category (category.manage for every category: products move out
+ * of it and staff scopes on it go, so access changes). Refused while it has
+ * sub-categories or a tax rule uses it. When products are filed under it the
+ * admin must confirm (`detachProducts`): the products are only taken out of
+ * this category and keep everything else; their ids are kept in the audit log.
+ */
+export async function deleteCategory(actor: Actor, id: string, opts: { detachProducts: boolean }): Promise<CatalogResult> {
+  const userId = adminId(actor, "category.manage");
+  if (!IS_UUID.test(id)) return { status: "not_found" };
+  await authorize(actor, "category.manage", { type: "category", id });
+  const current = await getCategory(db(), id);
+  if (!current) return { status: "not_found" };
+  const usage = await categoryUsage(db(), id);
+  if (usage.children > 0) return { status: "invalid", field: "category_has_children" };
+  if (usage.taxRules > 0) return { status: "invalid", field: "category_in_use" };
+  if (usage.productIds.length > 0 && !opts.detachProducts) return { status: "has_products", count: usage.productIds.length };
+  await transaction(async (tx) => {
+    await deleteCategoryRow(tx, id);
+    await recordAudit(tx, actor.meta, {
+      actorUserId: userId,
+      action: "category.deleted",
+      entityType: "category",
+      entityId: id,
+      before: {
+        parentId: current.parentId,
+        isActive: current.isActive,
+        sortOrder: current.sortOrder,
+        names: current.names,
+        productIds: usage.productIds,
+        staffScopesRemoved: usage.staffScopes,
+      },
+    });
+  });
+  return { status: "ok", id };
 }

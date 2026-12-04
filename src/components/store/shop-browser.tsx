@@ -6,6 +6,7 @@ import { createContext, useContext, useId, useState, useTransition, type ReactNo
 import { openPanel, SlidePanel } from "@/components/layout/slide-panel";
 import { formatCount } from "@/lib/i18n/numbers";
 import { useRouter } from "@/lib/i18n/navigation";
+import { normalizeForSearch } from "@/lib/persian-text";
 import { cn } from "@/lib/utils/cn";
 import { activeFilterCount, cleanAmount, SHOP_SORTS, shopFiltersQuery, type ShopFilters, type ShopSort } from "@/modules/catalog/domain/shop-filters";
 
@@ -53,7 +54,7 @@ export function ShopResults({ children }: { children: ReactNode }) {
   );
 }
 
-/** Sort order: applied as soon as it is picked. */
+/** Sort order on phones and tablets (wide screens have it in the sidebar): applied as soon as it is picked. */
 export function ShopSortSelect() {
   const t = useTranslations("Shop.filters");
   const { go, filters, pending } = useContext(ShopNav);
@@ -66,7 +67,7 @@ export function ShopSortSelect() {
     setSort(filters.sort);
   }
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 lg:hidden">
       <label htmlFor={id} className="hidden text-sm text-muted-foreground sm:inline">
         {t("sort")}
       </label>
@@ -166,28 +167,9 @@ function FilterForm({ brands, models, range, unitLabel, formId, onApplied }: Fil
     </label>
   );
 
-  const checklist = (title: string, options: { id: string; name: string }[], chosen: string[], set: (v: string[]) => void, testId: string) =>
+  const checklist = (title: string, searchLabel: string, options: { id: string; name: string }[], chosen: string[], set: (v: string[]) => void, testId: string) =>
     options.length > 0 ? (
-      <fieldset className="space-y-2 border-t pt-4" data-testid={testId}>
-        <legend className="mb-2 text-sm font-bold">{title}</legend>
-        <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pe-1 [scrollbar-width:thin]">
-          {options.map((o) => {
-            const on = chosen.includes(o.id);
-            return (
-              <label
-                key={o.id}
-                className={cn(
-                  "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm transition-colors hover:bg-accent",
-                  on && "bg-brand-orange/10 font-semibold text-brand-orange-strong",
-                )}
-              >
-                <input type="checkbox" checked={on} onChange={() => toggle(chosen, set, o.id)} className="size-4 shrink-0 accent-[var(--brand-orange-strong)]" />
-                <span className="min-w-0 truncate">{o.name}</span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <OptionChecklist title={title} searchLabel={searchLabel} options={options} chosen={chosen} onToggle={(id) => toggle(chosen, set, id)} testId={testId} />
     ) : null;
 
   return (
@@ -199,9 +181,76 @@ function FilterForm({ brands, models, range, unitLabel, formId, onApplied }: Fil
           {priceInput(max, setMax, t("max"), range?.max, "filter-max")}
         </div>
       </fieldset>
-      {checklist(t("brand"), brands, chosenBrands, setBrands, "filter-brands")}
-      {checklist(t("model"), models, chosenModels, setModels, "filter-models")}
+      {checklist(t("brand"), t("brandSearch"), brands, chosenBrands, setBrands, "filter-brands")}
+      {checklist(t("model"), t("modelSearch"), models, chosenModels, setModels, "filter-models")}
     </form>
+  );
+}
+
+/**
+ * Brand or model tick boxes with a search box above them: typing narrows the
+ * list (letters normalized, so ی/ي and ک/ك match); ticked ones always stay.
+ */
+function OptionChecklist({
+  title,
+  searchLabel,
+  options,
+  chosen,
+  onToggle,
+  testId,
+}: {
+  title: string;
+  searchLabel: string;
+  options: { id: string; name: string }[];
+  chosen: string[];
+  onToggle: (id: string) => void;
+  testId: string;
+}) {
+  const t = useTranslations("Shop.filters");
+  const [query, setQuery] = useState("");
+  const q = normalizeForSearch(query);
+  const shown = q ? options.filter((o) => chosen.includes(o.id) || normalizeForSearch(o.name).includes(q)) : options;
+  return (
+    <fieldset className="space-y-2 border-t pt-4" data-testid={testId}>
+      <legend className="mb-2 text-sm font-bold">{title}</legend>
+      <label className="flex h-9 items-center gap-2 rounded-lg border border-input bg-background px-2.5 shadow-xs transition-colors focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-ring/40 hover:border-brand-orange/60">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="size-4 shrink-0 text-muted-foreground">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter in the search box narrows the list; it doesn't apply the filters.
+            if (e.key === "Enter") e.preventDefault();
+          }}
+          placeholder={searchLabel}
+          aria-label={searchLabel}
+          className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+          data-testid={`${testId}-search`}
+        />
+      </label>
+      <div className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pe-1 [scrollbar-width:thin]">
+        {shown.length === 0 ? <p className="px-2 py-2 text-xs text-muted-foreground">{t("noMatch")}</p> : null}
+        {shown.map((o) => {
+          const on = chosen.includes(o.id);
+          return (
+            <label
+              key={o.id}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm transition-colors hover:bg-accent active:bg-accent",
+                on && "bg-brand-orange/10 font-semibold text-brand-orange-strong",
+              )}
+            >
+              <input type="checkbox" checked={on} onChange={() => onToggle(o.id)} className="size-4 shrink-0 accent-[var(--brand-orange-strong)]" />
+              <span className="min-w-0 truncate">{o.name}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -239,7 +288,63 @@ function FilterActions({ formId, onClear }: { formId: string; onClear?: () => vo
   );
 }
 
-/** The filter box beside the results on wide screens. */
+/** Sort order as a list of choices, for the sidebar: applied as soon as one is picked. */
+function SortChoices() {
+  const t = useTranslations("Shop.filters");
+  const { go, filters, pending } = useContext(ShopNav);
+  const [sort, setSort] = useState(filters.sort);
+  const [applied, setApplied] = useState(filters.sort);
+  if (applied !== filters.sort) {
+    setApplied(filters.sort);
+    setSort(filters.sort);
+  }
+  return (
+    <fieldset className="space-y-2" data-testid="shop-sort-sidebar">
+      <legend className="mb-2 flex items-center gap-2 text-sm font-bold">
+        <SortIcon />
+        {t("sortTitle")}
+      </legend>
+      <div className="grid gap-1">
+        {SHOP_SORTS.map((s) => {
+          const on = sort === s;
+          return (
+            <label
+              key={s}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-sm transition-all hover:border-brand-orange/40 hover:bg-accent active:scale-[0.99]",
+                on && "border-brand-orange/50 bg-brand-orange/10 font-semibold text-brand-orange-strong",
+                pending && "pointer-events-none opacity-70",
+              )}
+            >
+              <input
+                type="radio"
+                name="shop-sort"
+                value={s}
+                checked={on}
+                onChange={() => {
+                  setSort(s);
+                  go({ ...filters, sort: s, page: 1 });
+                }}
+                className="size-4 shrink-0 accent-[var(--brand-orange-strong)]"
+              />
+              {t(`sorts.${s}`)}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function SortIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-4">
+      <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+    </svg>
+  );
+}
+
+/** The filter and sort box beside the results on wide screens (the reading start: the right in Persian). */
 export function ShopFilterSidebar(props: FilterPanelProps) {
   const t = useTranslations("Shop.filters");
   const { filters } = useContext(ShopNav);
@@ -248,13 +353,16 @@ export function ShopFilterSidebar(props: FilterPanelProps) {
   const key = shopFiltersQuery({ ...filters, sort: "newest", page: 1 });
   return (
     <aside className="hidden lg:block" aria-label={t("title")}>
-      <div className="sticky top-24 space-y-4 rounded-xl border bg-card p-4 shadow-xs" data-testid="shop-filter-sidebar">
-        <h2 className="flex items-center gap-2 text-base font-extrabold">
-          <FilterIcon />
-          {t("title")}
-        </h2>
-        <FilterForm key={key} {...props} formId={formId} />
-        <FilterActions formId={formId} />
+      <div className="sticky top-24 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto overscroll-contain rounded-xl border bg-card p-4 shadow-xs [scrollbar-width:thin]" data-testid="shop-filter-sidebar">
+        <SortChoices />
+        <div className="space-y-4 border-t pt-4">
+          <h2 className="flex items-center gap-2 text-base font-extrabold">
+            <FilterIcon />
+            {t("title")}
+          </h2>
+          <FilterForm key={key} {...props} formId={formId} />
+          <FilterActions formId={formId} />
+        </div>
       </div>
     </aside>
   );

@@ -98,3 +98,25 @@ describe("SKU, prices, identifiers", () => {
     expect(publishProblems({ variants: [{ isDefault: true, isActive: true, price: 5n }] })).toEqual([]);
   });
 });
+
+describe("sub-category input", () => {
+  it("needs a kind and a Persian name, normalizes names for duplicate checks, and keeps product tags optional", async () => {
+    const { subcategoryInputSchema, productDetailsSchema: details } = await import("../domain/catalog-input");
+    const parsed = subcategoryInputSchema.parse({ kind: "brand", faName: "  هوندا  ", enName: "Honda", isActive: "on", sortOrder: "۲" });
+    expect(parsed).toEqual({
+      kind: "brand",
+      isActive: true,
+      sortOrder: 2,
+      names: [
+        { locale: "fa", name: "هوندا", searchName: "هوندا" },
+        { locale: "en", name: "Honda", searchName: "honda" },
+      ],
+    });
+    expect(subcategoryInputSchema.safeParse({ kind: "colour", faName: "x", isActive: true, sortOrder: 0 }).error?.issues[0]?.message).toBe("invalid_kind");
+    expect(subcategoryInputSchema.safeParse({ kind: "model", faName: " ", isActive: true, sortOrder: 0 }).error?.issues[0]?.message).toBe("fa_name_required");
+    const id = "0190a1a2-0000-7000-8000-000000000001";
+    expect(details.parse({ faTitle: "x", categoryIds: [id] }).subcategoryIds).toBeNull();
+    expect(details.parse({ faTitle: "x", categoryIds: [id], subcategoryIds: [id, id] }).subcategoryIds).toEqual([id]);
+    expect(details.safeParse({ faTitle: "x", categoryIds: [id], subcategoryIds: ["nope"] }).error?.issues[0]?.message).toBe("invalid_subcategory");
+  });
+});

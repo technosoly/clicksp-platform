@@ -76,6 +76,7 @@ interface ProductFieldValues {
   translations: { locale: string; title: string; slug: string; shortDescription: string | null }[];
   primaryCategoryId: string | null;
   categoryIds: string[];
+  subcategoryIds?: string[];
   warrantyMonths: number | null;
 }
 
@@ -111,8 +112,69 @@ export function CategoryChecklist({
   );
 }
 
-/** Names (English filled in from Persian), categories, descriptions and warranty (new and edit product forms). */
-export async function ProductDetailsFields({ values, categories, locale }: { values?: ProductFieldValues; categories: CategoryOption[]; locale: string }) {
+export interface SubcategoryOption {
+  id: string;
+  kind: "brand" | "model";
+  isActive: boolean;
+  names: Partial<Record<"fa" | "en", { name: string } | undefined>>;
+}
+
+/**
+ * Brand and model tick boxes (sub-categories), two groups side by side. A
+ * hidden marker tells the server the boxes were on the form, so an empty
+ * selection clears the product's tags rather than leaving them alone.
+ */
+async function SubcategoryChecklist({ options, selected, locale }: { options: SubcategoryOption[]; selected: readonly string[]; locale: string }) {
+  const t = await getTranslations("AdminCatalog");
+  const ticked = new Set(selected);
+  const label = (o: SubcategoryOption) => (locale === "en" ? o.names.en?.name : undefined) ?? o.names.fa?.name ?? "";
+  return (
+    <div className="space-y-2" data-testid="admin-product-subcategories">
+      <input type="hidden" name="subcategoriesShown" value="1" />
+      {options.length === 0 ? (
+        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t("subcategoriesNone")}</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["brand", "model"] as const).map((kind) => {
+            const list = options.filter((o) => o.kind === kind && (o.isActive || ticked.has(o.id)));
+            return (
+              <fieldset key={kind} className="rounded-md border p-2">
+                <legend className="px-1 text-sm font-semibold">{t(`subcategoryKinds.${kind}`)}</legend>
+                {list.length === 0 ? (
+                  <p className="p-1 text-xs text-muted-foreground">{t(`subcategoriesEmpty.${kind}`)}</p>
+                ) : (
+                  <div className="grid max-h-48 gap-x-3 gap-y-1 overflow-y-auto sm:grid-cols-2">
+                    {list.map((o) => (
+                      <label key={o.id} htmlFor={`sub-${o.id}`} className="flex min-h-8 items-center gap-2 rounded px-1 text-sm hover:bg-accent">
+                        <input id={`sub-${o.id}`} type="checkbox" name="subcategoryIds" value={o.id} defaultChecked={ticked.has(o.id)} className="size-4 accent-brand-orange" />
+                        <span className="min-w-0 truncate">{label(o)}</span>
+                        {o.isActive ? null : <span className="text-xs text-muted-foreground">({t("inactive")})</span>}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Names (English filled in from Persian), categories, brand and model, descriptions and warranty (new and edit product forms). */
+export async function ProductDetailsFields({
+  values,
+  categories,
+  subcategories,
+  locale,
+}: {
+  values?: ProductFieldValues;
+  categories: CategoryOption[];
+  /** Brands and models to tick; left out, the form doesn't show (or change) them. */
+  subcategories?: SubcategoryOption[];
+  locale: string;
+}) {
   const t = await getTranslations("AdminCatalog");
   const fa = values?.translations.find((x) => x.locale === "fa");
   const en = values?.translations.find((x) => x.locale === "en");
@@ -132,6 +194,13 @@ export async function ProductDetailsFields({ values, categories, locale }: { val
       <Field label={t("fields.categories")} htmlFor={`cat-${categories[0]?.id ?? "none"}`} hint={t("fields.categoriesHint")}>
         {categories.length === 0 ? <p className="text-sm text-muted-foreground">{t("noCategories")}</p> : <CategoryChecklist categories={categories} selected={selected} locale={locale} inactiveLabel={t("inactive")} />}
       </Field>
+      {subcategories ? (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">{t("subcategoriesField")}</p>
+          <SubcategoryChecklist options={subcategories} selected={values?.subcategoryIds ?? []} locale={locale} />
+          <p className="text-xs text-muted-foreground">{t("subcategoriesFieldHint")}</p>
+        </div>
+      ) : null}
       <details className="rounded-lg border p-3">
         <summary className="cursor-pointer text-sm font-medium">{t("moreDetails")}</summary>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">

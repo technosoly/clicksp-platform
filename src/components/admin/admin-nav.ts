@@ -28,6 +28,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       item("/admin/products", "products", ["product.view"], true),
       item("/admin/categories", "categories", ["category.manage"], true),
+      item("/admin/subcategories", "subcategories", ["category.manage"], true),
       item("/admin/imports", "imports", ["import.run"], true),
     ],
   },

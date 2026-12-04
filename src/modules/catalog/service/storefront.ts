@@ -7,7 +7,6 @@ import {
   categoryChainActive,
   categoryCrumb,
   categoryForShop,
-  categoriesNamed,
   categoryWithDescendants,
   filteredProductIds,
   publishedPriceRange,
@@ -22,6 +21,7 @@ import {
   searchWhere,
   servableRenditions,
   sitemapCategories,
+  shopSubcategories,
   sitemapProducts,
   topCategories,
   type ProductCardRow,
@@ -178,47 +178,40 @@ export async function shopAll(locale: ShopLocale, page: number) {
 
 // Shop filters -----------------------------------------------------------------
 
-/** Names (search-normalized prefixes) of the categories the shop filters by. */
-const BRAND_NAMES = ["برند", "brand"];
-const MODEL_NAMES = ["مدل", "model"];
-
 export interface FilterOption {
   id: string;
   name: string;
 }
 
 export interface ShopFacets {
-  /** Children of the "برند" (brand) category; [] until the owner adds it. */
+  /** Active brand sub-categories with published products; [] until the owner adds some. */
   brands: FilterOption[];
-  /** Children of the "مدل" (model) category; [] until the owner adds it. */
+  /** Active model sub-categories with published products; [] until the owner adds some. */
   models: FilterOption[];
   /** Cheapest and dearest main-version price in the shop; null when it is empty. */
   priceRange: { min: bigint; max: bigint } | null;
 }
 
-async function facetOptions(prefixes: readonly string[], locale: ShopLocale): Promise<FilterOption[]> {
-  const keys = prefixes.map((p) => normalizeForSearch(p));
-  const found = await categoriesNamed(db(), keys);
-  // The category itself must be named so; a child named "Brand X" doesn't count.
-  const owner = found.find((c) => c.translations.some((t) => keys.some((k) => t.searchName.startsWith(k))) && (c.children.length > 0)) ?? null;
-  if (!owner) return [];
-  return owner.children.flatMap((c) => {
-    const t = pick(c.translations, locale);
-    return t?.name ? [{ id: c.id, name: t.name }] : [];
-  });
+async function facetOptions(kind: "brand" | "model", locale: ShopLocale): Promise<FilterOption[]> {
+  const rows = await shopSubcategories(db(), kind);
+  return rows
+    .flatMap((r) => {
+      const name = (r.translations.find((t) => t.locale === locale) ?? r.translations.find((t) => t.locale === "fa"))?.name;
+      return name ? [{ id: r.id, name }] : [];
+    });
 }
 
-/** What the shop's filter panel offers. Brand and model come from categories the owner names "برند" and "مدل". */
+/** What the shop's filter panel offers. Brands and models come from the sub-categories (admin: ریز دسته‌بندی‌ها). */
 export async function shopFacets(locale: ShopLocale): Promise<ShopFacets> {
-  const [brands, models, priceRange] = await Promise.all([facetOptions(BRAND_NAMES, locale), facetOptions(MODEL_NAMES, locale), publishedPriceRange(db())]);
+  const [brands, models, priceRange] = await Promise.all([facetOptions("brand", locale), facetOptions("model", locale), publishedPriceRange(db())]);
   return { brands, models, priceRange };
 }
 
 /**
  * The shop page with filters and a sort order. Prices arrive in Rial (the
  * caller converts what was typed through src/lib/money); brand and model ids
- * not offered by `facets` are ignored. Picking a brand also finds products
- * filed under its sub-categories.
+ * not offered by `facets` are ignored. Several brands (or models) mean any of
+ * them; a brand and a model together mean both.
  */
 export async function shopFiltered(
   locale: ShopLocale,
@@ -231,10 +224,7 @@ export async function shopFiltered(
     [filter.models, facets.models],
   ] as const) {
     const valid = chosen.filter((id) => offered.some((o) => o.id === id));
-    if (valid.length === 0) continue;
-    const expanded = new Set<string>();
-    for (const id of valid) for (const x of await categoryWithDescendants(db(), id)) expanded.add(x);
-    groups.push([...expanded]);
+    if (valid.length > 0) groups.push(valid);
   }
   const { ids, total } = await filteredProductIds(db(), {
     minPrice: filter.minPrice,
@@ -254,6 +244,14 @@ export interface MenuCategory {
   slug: string;
   /** The category's own picture, used as its icon on phones; [] when none. */
   renditions: Rendition[];
+  children: MenuSubcategory[];
+}
+
+export interface MenuSubcategory {
+  id: string;
+  name: string;
+  slug: string;
+  /** Its own active children (one more level), opened in place on phones. */
   children: { id: string; name: string; slug: string }[];
 }
 
@@ -267,7 +265,11 @@ export async function shopMenuCategories(locale: ShopLocale): Promise<MenuCatego
   return rows.flatMap((c) => {
     const top = named(c);
     if (!top) return [];
-    return [{ ...top, renditions: servableRenditions(c.image), children: c.children.map(named).filter((x): x is NonNullable<typeof x> => x !== null) }];
+    const children = c.children.flatMap((child) => {
+      const sub = named(child);
+      return sub ? [{ ...sub, children: child.children.map(named).filter((x): x is NonNullable<typeof x> => x !== null) }] : [];
+    });
+    return [{ ...top, renditions: servableRenditions(c.image), children }];
   });
 }
 
