@@ -23,6 +23,7 @@ import {
   setProductStatusAction,
   updateOptionVariantAction,
   updateProductAction,
+  variantImageAction,
 } from "@/modules/catalog/api/catalog-actions";
 import { IDENTIFIER_TYPES } from "@/modules/catalog/domain/catalog-input";
 import { categoryOptions } from "@/modules/catalog/service/categories";
@@ -78,6 +79,10 @@ export default async function AdminProductPage({
     const tr = v.translations.find((x) => x.locale === loc) ?? v.translations.find((x) => x.locale === "fa");
     return [tr?.modelName, tr?.colorName].filter(Boolean).join(" · ");
   };
+  const photos = data.images.filter((i) => i.kind === "image");
+  const variantName = new Map(product.variants.map((v) => [v.id, variantLabel(v) || t("mainVariant")]));
+  // Choosing a photo per version only matters when there is more than one version.
+  const pickPhotos = can.edit && product.variants.length > 1;
 
   return (
     <>
@@ -133,6 +138,11 @@ export default async function AdminProductPage({
                   ) : null}
                   {item.kind === "video" ? <Badge tone="brand">{t("video")}</Badge> : null}
                 </span>
+                {item.variantId && variantName.has(item.variantId) ? (
+                  <span className="absolute inset-x-1.5 bottom-1.5 truncate rounded-md bg-brand-charcoal/80 px-2 py-0.5 text-center text-xs text-white" data-testid="admin-image-variant">
+                    {t("imageOfVariant", { name: variantName.get(item.variantId)! })}
+                  </span>
+                ) : null}
               </div>
               {can.edit ? (
                 <div className="flex flex-wrap gap-1">
@@ -215,6 +225,42 @@ export default async function AdminProductPage({
                     </label>
                   )}
                 </ActionForm>
+              ) : null}
+              {pickPhotos ? (
+                <details className="group/photo mt-3 rounded-lg border bg-muted/30 p-3" open={photos.some((p) => p.variantId === v.id) || undefined} data-testid="admin-variant-image">
+                  <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                    {t("variantImageTitle")}
+                    {photos.some((p) => p.variantId === v.id) ? <Badge tone="success">✓</Badge> : null}
+                  </summary>
+                  <p className="mt-1 text-xs text-muted-foreground">{t("variantImageHelp")}</p>
+                  {photos.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted-foreground">{t("variantImageEmpty")}</p>
+                  ) : (
+                    <ActionForm action={variantImageAction} submitLabel={t("variantImageSave")} submitVariant="secondary" testId="admin-variant-image-form" namespace="AdminCatalog" className="mt-3">
+                      {hiddenProduct}
+                      <input type="hidden" name="variantId" value={v.id} />
+                      <fieldset className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        <legend className="sr-only">{t("variantImageTitle")}</legend>
+                        <label className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border-2 bg-background p-1 text-center text-xs text-muted-foreground transition-all hover:border-brand-orange/60 has-[:checked]:border-brand-orange-strong has-[:checked]:bg-brand-orange/10 has-[:checked]:text-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                          <input type="radio" name="imageId" value="" defaultChecked={!photos.some((p) => p.variantId === v.id)} className="sr-only" />
+                          {t("variantImageNone")}
+                        </label>
+                        {photos.map((p, i) => (
+                          <label
+                            key={p.id}
+                            className="relative block aspect-square cursor-pointer overflow-hidden rounded-lg border-2 bg-background transition-all hover:-translate-y-0.5 hover:border-brand-orange/60 has-[:checked]:border-brand-orange-strong has-[:checked]:shadow-md has-[:checked]:shadow-brand-orange/25 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                          >
+                            <input type="radio" name="imageId" value={p.id} defaultChecked={p.variantId === v.id} className="peer sr-only" data-testid="admin-variant-image-option" />
+                            <CatalogImage renditions={p.renditions} alt={t("variantImageFor", { name: formatCount(i + 1, loc) })} sizes="6rem" width={160} className="aspect-square" />
+                            <span aria-hidden className="absolute end-1 top-1 hidden size-5 items-center justify-center rounded-full bg-brand-orange-strong text-xs text-white peer-checked:flex">
+                              ✓
+                            </span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </ActionForm>
+                  )}
+                </details>
               ) : null}
               <div className="mt-3 flex flex-wrap items-start gap-3">
                 {can.edit && !v.isDefault ? (

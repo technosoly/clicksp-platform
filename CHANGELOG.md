@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (product page, shop cards and home header)
+- Home scroll header: the "Enter the shop" button of the first message now opens the shop (the hidden second message's empty box sat on top of it and swallowed the click); both buttons link to `/shop` on phones and desktop, with hover and press states.
+- Product cards (shop, categories, search, home): a − n + quantity stepper and an "Add" button on every card; a product with several versions shows "Choose options" (links to its page) and one out of stock shows a disabled button. The server still checks price, limits and stock; a successful add opens the cart drawer.
+- Product page gallery: arrows follow the reading direction (in Persian "next" sits on the left and points left; the old glyphs were mirrored twice), with hover and press effects, a photo counter, swipe on touch screens, and a click on the photo opens a full-screen viewer with zoom (click or double tap at a point, + / − buttons, mouse wheel, two-finger pinch, drag to move; Esc closes).
+- Product information box: description first (scrolls inside the box when long), then colour and model, then the price right above the quantity stepper and "add to cart", which now share one height. On phones and tablets the price and the buttons stay fixed at the bottom of the screen, just above the bottom menu bar.
+- Photos per version: in the admin product screen each version (colour, model) has "Photo for this version" to pick one of the product's photos; on the product page choosing that colour or model moves the gallery to it. A version without its own photo uses the photo of a version in the same colour. Uses the existing `product_images.variant_id`; no migration. Audited as `product.variant_image`.
+
 ### Changed (finance menu, customer orders and checkout delivery)
 - Admin panel, finance: Accounting, Reports and Shipping are removed from the menu and their screens are gone (`/admin/accounting/*`, `/admin/shipping/*`). Their tables, data and migrations stay; paid orders and refunds are still posted to the ledger in the background. The finance group now holds **Customer orders**, **Customers** and **Payment gateways**.
 - Customer orders: a table with order number, customer, mobile, delivery method, total, status and date; search by order number, customer name or mobile; a customer's link (and the Customers list) opens that customer's orders.

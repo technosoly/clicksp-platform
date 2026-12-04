@@ -56,6 +56,10 @@ export interface ProductCard {
   variantId: string;
   price: bigint;
   compareAtPrice: bigint | null;
+  minOrderQty: number;
+  maxOrderQty: number | null;
+  /** The product has several versions (colour, model) to choose on its page. */
+  hasOptions: boolean;
   image: { renditions: Rendition[]; alt: string };
 }
 
@@ -72,6 +76,9 @@ function toCard(row: ProductCardRow, locale: ShopLocale): ProductCard | null {
     variantId: variant.id,
     price: variant.price,
     compareAtPrice: variant.compareAtPrice && variant.compareAtPrice > variant.price ? variant.compareAtPrice : null,
+    minOrderQty: variant.minOrderQty,
+    maxOrderQty: variant.maxOrderQty,
+    hasOptions: row._count.variants > 1,
     image: { renditions: image ? servableRenditions(image.media) : [], alt: image ? altText(image.alt, locale, text.title) : text.title },
   };
 }
@@ -215,12 +222,12 @@ export async function productPage(locale: ShopLocale, slug: string) {
       };
     }),
     images: product.images.map((i) => ({ id: i.id, renditions: servableRenditions(i.media), alt: altText(i.alt, locale, text.title) })).filter((i) => i.renditions.length > 0),
-    /** Photos and videos in gallery order (the main photo first). */
-    media: product.images.flatMap((i): ({ id: string; kind: "image"; renditions: ReturnType<typeof servableRenditions>; alt: string } | { id: string; kind: "video"; src: string; type: string; alt: string })[] => {
+    /** Photos and videos in gallery order (the main photo first); a photo may belong to one version (colour, model). */
+    media: product.images.flatMap((i): ({ id: string; kind: "image"; renditions: ReturnType<typeof servableRenditions>; alt: string; variantId: string | null } | { id: string; kind: "video"; src: string; type: string; alt: string; variantId: null })[] => {
       const alt = altText(i.alt, locale, text.title);
-      if (i.media.kind === "video") return /^vid\//.test(i.media.storageKey) ? [{ id: i.id, kind: "video", src: `/media/${i.media.storageKey}`, type: i.media.mimeType, alt }] : [];
+      if (i.media.kind === "video") return /^vid\//.test(i.media.storageKey) ? [{ id: i.id, kind: "video", src: `/media/${i.media.storageKey}`, type: i.media.mimeType, alt, variantId: null }] : [];
       const renditions = servableRenditions(i.media);
-      return renditions.length ? [{ id: i.id, kind: "image", renditions, alt }] : [];
+      return renditions.length ? [{ id: i.id, kind: "image", renditions, alt, variantId: i.variantId }] : [];
     }),
     identifiers: product.identifiers,
   };

@@ -34,8 +34,10 @@ export const productCardSelect = {
   variants: {
     where: { isDefault: true, isActive: true, deletedAt: null },
     take: 1,
-    select: { id: true, sku: true, price: true, compareAtPrice: true },
+    select: { id: true, sku: true, price: true, compareAtPrice: true, minOrderQty: true, maxOrderQty: true },
   },
+  /** More than one version on sale: the card links to the page to choose colour or model. */
+  _count: { select: { variants: { where: { isActive: true, deletedAt: null, price: { gt: 0n } } } } },
   images: {
     where: { media: publicImage.where },
     orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
@@ -177,7 +179,7 @@ export async function productForShop(client: DbClient, id: string) {
           OR: [{ variantId: null }, { variant: { isActive: true, deletedAt: null } }],
         },
         orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
-        select: { id: true, alt: true, media: { select: { ...mediaSelect.select, storageKey: true, mimeType: true } } },
+        select: { id: true, alt: true, variantId: true, media: { select: { ...mediaSelect.select, storageKey: true, mimeType: true } } },
       },
       identifiers: {
         where: { type: { in: ["oem", "manufacturer_pn", "alternative_pn", "superseded_pn"] }, OR: [{ variantId: null }, { variant: { isActive: true, deletedAt: null } }] },

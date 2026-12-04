@@ -279,6 +279,12 @@
 }
 .scroll-hero-step {
   grid-area: 1 / 1;
+  /* Both steps share one cell: the empty box of the step on top must not
+     swallow clicks meant for the shown step's button. */
+  pointer-events: none;
+}
+.scroll-hero-step > * {
+  pointer-events: auto;
 }
 .scroll-hero-step > * {
   transition:
@@ -337,8 +343,21 @@
   color: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 }
+.scroll-hero-cta {
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0.6s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
 .scroll-hero-cta:hover {
   background: var(--brand-orange);
+  box-shadow: 0 6px 16px -4px rgb(198 90 25 / 0.45);
+}
+.scroll-hero-cta:active {
+  background: var(--brand-orange-strong);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
 }
 .scroll-hero-cta:focus-visible {
   outline: 2px solid var(--brand-charcoal);
@@ -414,5 +433,32 @@
   }
   .scroll-hero-poster {
     opacity: 1 !important;
+  }
+}
+
+/* Product gallery and full-screen photo viewer (src/components/store/product-gallery.tsx). */
+@keyframes gallery-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="product-gallery"] *,
+  [data-testid="product-lightbox"] * {
+    animation: none !important;
+    transition: none !important;
   }
 }

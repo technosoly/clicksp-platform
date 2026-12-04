@@ -772,7 +772,8 @@
       "variantAddedPriceProposed": "Added; its price is waiting for approval.",
       "variantRemoved": "Removed.",
       "categoryMoved": "Moved.",
-      "productCreatedStockFailed": "Product created but stock was not saved; enter it again in full edit."
+      "productCreatedStockFailed": "Product created but stock was not saved; enter it again in full edit.",
+      "variantImageSaved": "Photo for this version saved."
     },
     "publish": "Publish",
     "unpublish": "Back to draft",
@@ -910,7 +911,14 @@
       "in": "Into the category above",
       "out": "Out one level"
     },
-    "stockShort": "Stock: {count}"
+    "stockShort": "Stock: {count}",
+    "variantImageTitle": "Photo for this version",
+    "variantImageHelp": "When a customer picks this colour or model on the product page, this photo is shown automatically. Without one, the photo of a version in the same colour is used.",
+    "variantImageNone": "No own photo",
+    "variantImageSave": "Save photo",
+    "variantImageEmpty": "Upload the product's photos in the gallery first.",
+    "variantImageFor": "Photo {name}",
+    "imageOfVariant": "Photo of {name}"
   },
   "AdminApprovals": {
     "title": "Approvals",
@@ -1462,7 +1470,16 @@
     "galleryVideo": "Video {n}",
     "galleryPhoto": "Photo {n}",
     "color": "Colour",
-    "model": "Model"
+    "model": "Model",
+    "chooseOptions": "Choose options",
+    "description": "Description",
+    "galleryZoom": "Enlarge photo",
+    "galleryCount": "{n} of {total}",
+    "lightboxTitle": "Photos of {title}",
+    "lightboxClose": "Close",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomHint": "Click or double-tap to zoom; drag to move a zoomed photo."
   },
   "Cart": {
     "title": "Your cart",
@@ -1499,7 +1516,8 @@
     "drawerCheckout": "Checkout",
     "close": "Close cart",
     "increase": "Increase quantity",
-    "decrease": "Decrease quantity"
+    "decrease": "Decrease quantity",
+    "addShort": "Add"
   },
   "AdminShipping": {
     "title": "Shipping",

@@ -64,6 +64,7 @@ Each rule below has an integration test in `tests/integration/`.
 - Identifiers (barcode, OEM, manufacturer, alternative, superseded part numbers) keep the original `value` and a `normalized_value` used for lookup (trigram index for partial matches). Barcodes are unique; the same part number may appear on several products, which is how cross-references work.
 - Category and article-category trees reject cycles; category `depth` is maintained by trigger (max 8).
 - Attribute values must match the attribute's type; variant-level images, identifiers and attributes must belong to the same product.
+- A photo with `product_images.variant_id` is the photo of that version (colour, model): the product page shows it when the customer picks the version (a version without one borrows a same-colour version's photo). The admin sets it per version; a photo belongs to at most one version.
 
 ### Motorcycles and fitment
 - Hierarchy: manufacturer → brand ("make") → model → generation (`year_from`..`year_to`, inclusive, Gregorian; `year_to` NULL = still produced) → variant (engine cc, stroke, cylinders, cooling, fuel system, market, optional narrower years) → typed specifications.
