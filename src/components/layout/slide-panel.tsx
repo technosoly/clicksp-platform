@@ -5,7 +5,7 @@ import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 
 /** Panels that slide in over the page: the phone menu, the phone categories sheet and the cart drawer. */
-export type PanelName = "menu" | "categories" | "cart";
+export type PanelName = "menu" | "categories" | "cart" | "filters";
 
 const EVENT = "clicksp:panel";
 

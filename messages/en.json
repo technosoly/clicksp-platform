@@ -1479,7 +1479,28 @@
     "lightboxClose": "Close",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "zoomHint": "Click or double-tap to zoom; drag to move a zoomed photo."
+    "zoomHint": "Click or double-tap to zoom; drag to move a zoomed photo.",
+    "moreOptions": "More colours and models",
+    "filters": {
+      "title": "Filter products",
+      "open": "Filter",
+      "price": "Price range",
+      "min": "Min",
+      "max": "Max",
+      "brand": "Brand",
+      "model": "Model",
+      "apply": "Apply filters",
+      "clear": "Clear filters",
+      "sort": "Sort by",
+      "sorts": {
+        "newest": "Newest",
+        "price_asc": "Price: low to high",
+        "price_desc": "Price: high to low"
+      },
+      "empty": "No products match these filters. Widen the price range or clear the filters.",
+      "loading": "Loading products…",
+      "close": "Close"
+    }
   },
   "Cart": {
     "title": "Your cart",

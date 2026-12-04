@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (shop filters, sort and product cards)
+- Shop page (`/shop`): a filter panel (price range from / to in the store's display unit, brand, model) with an **Apply filters** button, and a sort order (newest, price low to high, price high to low). Filtering, sorting and paging run on the server; the page loads the new results in place without a reload, dims the grid under a spinner meanwhile, and keeps them in the address (`?sort=&min=&max=&brand=&model=&page=`) so links and the back button work. On wide screens the panel sits beside the results; on phones and tablets it opens as a drawer. Filtered views are `noindex` (canonical stays `/shop`).
+- Brand and model filters come from categories: the shop looks for an active category named «برند» / "Brand" and one named «مدل» / "Model" and offers their sub-categories; a product filed under a sub-category (or below it) matches. Until those categories exist, the sections are hidden. Prices filter and sort by the main version's price. Malformed parameters are ignored and every value is a bound SQL parameter.
+- Product cards: the SKU is no longer shown. A product with several versions shows its colours (swatches) and models (chips) on the card; picking one switches the price, availability, the version added to the cart and, when the version has a photo (its own or one of the same colour), the card's photo. Up to 8 versions are listed on a card; the rest are a link to the product page.
+- Product cards on phones: the quantity stepper and a square cart button share one row and one height (2.25 rem), with tighter padding, so the controls are in proportion to the card; from tablets on the button shows its label again.
+
 ### Changed (product page, shop cards and home header)
 - Home scroll header: the "Enter the shop" button of the first message now opens the shop (the hidden second message's empty box sat on top of it and swallowed the click); both buttons link to `/shop` on phones and desktop, with hover and press states.
 - Product cards (shop, categories, search, home): a − n + quantity stepper and an "Add" button on every card; a product with several versions shows "Choose options" (links to its page) and one out of stock shows a disabled button. The server still checks price, limits and stock; a successful add opens the cart drawer.

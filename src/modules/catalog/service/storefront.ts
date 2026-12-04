@@ -7,7 +7,10 @@ import {
   categoryChainActive,
   categoryCrumb,
   categoryForShop,
+  categoriesNamed,
   categoryWithDescendants,
+  filteredProductIds,
+  publishedPriceRange,
   productCards,
   productCardsByIdList,
   productsForSearch,
@@ -22,6 +25,7 @@ import {
   sitemapProducts,
   topCategories,
   type ProductCardRow,
+  type ShopSortKey,
 } from "../repo/storefront-repo";
 
 /**
@@ -48,6 +52,21 @@ function altText(alt: unknown, locale: ShopLocale, fallback: string): string {
   return fallback;
 }
 
+/** One version (colour, model) a product card can switch to. */
+export interface CardVariant {
+  variantId: string;
+  sku: string;
+  color: string | null;
+  colorHex: string | null;
+  model: string | null;
+  price: bigint;
+  compareAtPrice: bigint | null;
+  minOrderQty: number;
+  maxOrderQty: number | null;
+  /** The version's own photo, else one of another version in the same colour; null: the product's photo. */
+  image: { renditions: Rendition[]; alt: string } | null;
+}
+
 export interface ProductCard {
   id: string;
   title: string;
@@ -58,16 +77,55 @@ export interface ProductCard {
   compareAtPrice: bigint | null;
   minOrderQty: number;
   maxOrderQty: number | null;
-  /** The product has several versions (colour, model) to choose on its page. */
+  /** The product has several versions (colour, model) to choose from. */
   hasOptions: boolean;
+  /** How many versions are on sale. */
+  variantCount: number;
+  /** The versions the card can switch between, the main one first (only when there are several). */
+  variants: CardVariant[];
   image: { renditions: Rendition[]; alt: string };
 }
 
 function toCard(row: ProductCardRow, locale: ShopLocale): ProductCard | null {
   const text = pick(row.translations, locale);
-  const variant = row.variants[0];
+  const variant = row.variants.find((v) => v.isDefault) ?? row.variants[0];
   if (!text || !variant) return null;
   const image = row.images[0];
+  const compareAt = (v: { price: bigint; compareAtPrice: bigint | null }) => (v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null);
+
+  let variants: CardVariant[] = [];
+  if (row.variants.length > 1) {
+    const named = row.variants.map((v) => {
+      const own = v.translations.find((x) => x.locale === locale);
+      const fa = v.translations.find((x) => x.locale === "fa");
+      const photo = v.images[0];
+      const renditions = photo ? servableRenditions(photo.media) : [];
+      return {
+        v,
+        color: own?.colorName ?? fa?.colorName ?? null,
+        model: own?.modelName ?? fa?.modelName ?? null,
+        image: renditions.length ? { renditions, alt: altText(photo!.alt, locale, text.title) } : null,
+      };
+    });
+    // A version without its own photo borrows one of the same colour.
+    const byColor = new Map<string, CardVariant["image"]>();
+    for (const n of named) if (n.image && n.color && !byColor.has(n.color)) byColor.set(n.color, n.image);
+    variants = named.map(({ v, color, model, image: own }) => ({
+      variantId: v.id,
+      sku: v.sku,
+      color,
+      colorHex: v.colorHex,
+      model,
+      price: v.price,
+      compareAtPrice: compareAt(v),
+      minOrderQty: v.minOrderQty,
+      maxOrderQty: v.maxOrderQty,
+      image: own ?? (color ? (byColor.get(color) ?? null) : null),
+    }));
+    // Versions with neither colour nor model name can't be told apart on a card.
+    if (variants.every((x) => !x.color && !x.model)) variants = [];
+  }
+
   return {
     id: row.id,
     title: text.title,
@@ -75,10 +133,12 @@ function toCard(row: ProductCardRow, locale: ShopLocale): ProductCard | null {
     sku: variant.sku,
     variantId: variant.id,
     price: variant.price,
-    compareAtPrice: variant.compareAtPrice && variant.compareAtPrice > variant.price ? variant.compareAtPrice : null,
+    compareAtPrice: compareAt(variant),
     minOrderQty: variant.minOrderQty,
     maxOrderQty: variant.maxOrderQty,
     hasOptions: row._count.variants > 1,
+    variantCount: row._count.variants,
+    variants,
     image: { renditions: image ? servableRenditions(image.media) : [], alt: image ? altText(image.alt, locale, text.title) : text.title },
   };
 }
@@ -113,6 +173,78 @@ export async function shopHome(locale: ShopLocale, limits: { categories: number;
 /** Every published product, newest first, for the shop page. */
 export async function shopAll(locale: ShopLocale, page: number) {
   const { rows, total } = await productCards(db(), {}, (page - 1) * PAGE_SIZE, PAGE_SIZE);
+  return { products: cards(rows, locale), total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+// Shop filters -----------------------------------------------------------------
+
+/** Names (search-normalized prefixes) of the categories the shop filters by. */
+const BRAND_NAMES = ["برند", "brand"];
+const MODEL_NAMES = ["مدل", "model"];
+
+export interface FilterOption {
+  id: string;
+  name: string;
+}
+
+export interface ShopFacets {
+  /** Children of the "برند" (brand) category; [] until the owner adds it. */
+  brands: FilterOption[];
+  /** Children of the "مدل" (model) category; [] until the owner adds it. */
+  models: FilterOption[];
+  /** Cheapest and dearest main-version price in the shop; null when it is empty. */
+  priceRange: { min: bigint; max: bigint } | null;
+}
+
+async function facetOptions(prefixes: readonly string[], locale: ShopLocale): Promise<FilterOption[]> {
+  const keys = prefixes.map((p) => normalizeForSearch(p));
+  const found = await categoriesNamed(db(), keys);
+  // The category itself must be named so; a child named "Brand X" doesn't count.
+  const owner = found.find((c) => c.translations.some((t) => keys.some((k) => t.searchName.startsWith(k))) && (c.children.length > 0)) ?? null;
+  if (!owner) return [];
+  return owner.children.flatMap((c) => {
+    const t = pick(c.translations, locale);
+    return t?.name ? [{ id: c.id, name: t.name }] : [];
+  });
+}
+
+/** What the shop's filter panel offers. Brand and model come from categories the owner names "برند" and "مدل". */
+export async function shopFacets(locale: ShopLocale): Promise<ShopFacets> {
+  const [brands, models, priceRange] = await Promise.all([facetOptions(BRAND_NAMES, locale), facetOptions(MODEL_NAMES, locale), publishedPriceRange(db())]);
+  return { brands, models, priceRange };
+}
+
+/**
+ * The shop page with filters and a sort order. Prices arrive in Rial (the
+ * caller converts what was typed through src/lib/money); brand and model ids
+ * not offered by `facets` are ignored. Picking a brand also finds products
+ * filed under its sub-categories.
+ */
+export async function shopFiltered(
+  locale: ShopLocale,
+  facets: ShopFacets,
+  filter: { minPrice: bigint | null; maxPrice: bigint | null; brands: readonly string[]; models: readonly string[]; sort: ShopSortKey; page: number },
+) {
+  const groups: string[][] = [];
+  for (const [chosen, offered] of [
+    [filter.brands, facets.brands],
+    [filter.models, facets.models],
+  ] as const) {
+    const valid = chosen.filter((id) => offered.some((o) => o.id === id));
+    if (valid.length === 0) continue;
+    const expanded = new Set<string>();
+    for (const id of valid) for (const x of await categoryWithDescendants(db(), id)) expanded.add(x);
+    groups.push([...expanded]);
+  }
+  const { ids, total } = await filteredProductIds(db(), {
+    minPrice: filter.minPrice,
+    maxPrice: filter.maxPrice,
+    groups,
+    sort: filter.sort,
+    skip: (filter.page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  const rows = ids.length ? await productCardsByIdList(db(), ids) : [];
   return { products: cards(rows, locale), total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
