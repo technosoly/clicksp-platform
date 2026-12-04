@@ -86,6 +86,7 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 - The order screen shows the customer's name, mobile number, delivery address and note, because staff need them to pack and send the order. It shows nothing else about the customer. The customer list and customer accounts (`customer.view`, `customer.manage`) remain Super and Business Admin only.
 - `order.fulfil` packs, ships and marks delivered a paid order. Store Staff hold it for their warehouses only: they can fulfil an order only when all of its stock is in their warehouses, and other orders look like they don't exist. Every step is audited.
 - `order.cancel` (Super and Business Admin) cancels an order that awaits payment, with a reason. The stock is released, and the change is audited and written to the outbox. Unpaid orders whose 24-hour hold ran out are cancelled by the system (`order.expired` outbox event, no acting user).
+- `order.edit` (Super and Business Admin; level ceiling 2, so never Store Staff) corrects an order's customer name and mobile, delivery method, delivery address and note. Lines, amounts and status are not editable; cancelled, returned and refunded orders are closed to edits. Each edit is audited as `order.updated` with before and after values.
 - Customers have no permission keys. Their cart, checkout and orders are found from their own session only.
 
 ## Default bundles
@@ -114,6 +115,7 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 | order.view, order.fulfil | ✓ | ✓ | S | 3 | |
 | order.view_payment | ✓ | ✓ | – | 3 | |
 | order.cancel, return.manage | ✓ | ✓ | – | 3 | |
+| order.edit | ✓ | ✓ | – | 2 | |
 | refund.create | ✓ | ✓ | – | 3 | ✓ |
 | customer.view, customer.manage | ✓ | ✓ | – | 3 | |
 | accounting.view, accounting.post | ✓ | ✓ | – | 3 | |

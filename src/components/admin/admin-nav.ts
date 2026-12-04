@@ -33,18 +33,15 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     labelKey: "operations",
-    items: [
-      item("/admin/orders", "orders", ["order.view"], true),
-      item("/admin/customers", "customers", ["customer.view"], true),
-      item("/admin/approvals", "approvals", ["price.update"], true),
-    ],
+    items: [item("/admin/approvals", "approvals", ["price.update"], true)],
   },
   {
+    // Accounting, reports and shipping set-up are not in the panel: the store
+    // works with two fixed delivery methods and manages money through orders.
     labelKey: "finance",
     items: [
-      item("/admin/accounting", "accounting", ["accounting.view"], true),
-      item("/admin/reports", "reports", ["report.sales", "report.financial"]),
-      item("/admin/shipping", "shipping", ["shipping.configure"], true),
+      item("/admin/orders", "customerOrders", ["order.view"], true),
+      item("/admin/customers", "customers", ["customer.view"], true),
       item("/admin/payments", "payments", ["payment_provider.view"], true),
     ],
   },

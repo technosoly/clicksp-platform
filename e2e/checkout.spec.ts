@@ -6,10 +6,9 @@ import { hashPassword } from "../src/lib/security/password";
 import { totp } from "../src/lib/security/totp";
 
 /**
- * Phase 6b part 3 end to end: a Business Admin sets up delivery (a zone, a
- * method and its price), then a signed-in customer orders a part: cart,
- * checkout with an address, delivery priced for the province, and the order
- * page. A guest is sent to sign in first. All data is synthetic.
+ * Checkout end to end: a signed-in customer orders a part: cart, checkout
+ * with the delivery choice (shipping, carriage paid on delivery, or pickup at
+ * the store with a link to the Contact page) and the order page. A guest is sent to sign in first. All data is synthetic.
  */
 const PASSWORD = "e2e test password 123";
 
@@ -73,37 +72,11 @@ async function signInCustomer(page: Page): Promise<string> {
   return phone;
 }
 
-test("a Business Admin sets up delivery and a customer places an order", async ({ page }) => {
+test("a customer places a shipping order with the two fixed delivery methods", async ({ page }) => {
   test.setTimeout(120_000);
   const id = randomUUID().slice(0, 8);
   const { slug } = await stockedPart(id);
   await fakeGatewayOn();
-
-  await signInBusinessAdmin(page);
-  await page.goto("/en/admin/shipping");
-  const zone = page.getByTestId("admin-shipping-zone-create");
-  await zone.getByLabel("Code").fill(`e2e_${id}`);
-  await zone.getByLabel("Persian name").fill(`E2E اصفهان ${id}`);
-  await zone.getByLabel("Isfahan").check();
-  await zone.getByTestId("admin-shipping-zone-create-submit").click();
-  await expect(zone.getByText("Created.")).toBeVisible();
-
-  const method = page.getByTestId("admin-shipping-method-create");
-  await method.getByLabel("Code").fill(`e2e_post_${id}`);
-  await method.getByLabel("Persian name").fill(`E2E پست ${id}`);
-  await method.getByLabel("English name").fill(`E2E Post ${id}`);
-  await method.getByTestId("admin-shipping-method-create-submit").click();
-  await expect(method.getByText("Created.")).toBeVisible();
-  await page.reload();
-  await page.getByRole("link", { name: new RegExp(`E2E Post ${id}`) }).click();
-  const rate = page.getByTestId("admin-shipping-rate-add");
-  await rate.getByLabel("Zone").selectOption({ label: `E2E اصفهان ${id}` });
-  await rate.getByLabel("Base price").fill("30000");
-  await rate.getByLabel("Per kg").fill("10000");
-  await rate.getByTestId("admin-shipping-rate-add-submit").click();
-  await expect(rate.getByText("Created.")).toBeVisible();
-  await page.reload();
-  await expect(page.getByTestId("admin-shipping-rate-row")).toHaveCount(1);
 
   // The customer, in a fresh browser session.
   await page.context().clearCookies();
@@ -119,22 +92,23 @@ test("a Business Admin sets up delivery and a customer places an order", async (
 
   const form = page.getByTestId("checkout-form");
   await form.getByLabel("Recipient's name").fill("E2E Rider");
-  await form.getByLabel("City").fill("Isfahan");
-  await form.getByLabel("Address", { exact: true }).fill("E2E test street 1");
-  await form.getByLabel("Postal code (10 digits)").fill("8134567890");
-  await page.getByTestId("checkout-province").selectOption({ label: "Tehran" });
-  await expect(page.getByTestId("checkout-shipping-option").filter({ hasText: `E2E Post ${id}` })).toHaveCount(0);
+  // Pickup shows the Contact page link; shipping shows the Tipax notice.
+  await page.getByTestId("checkout-delivery-pickup").click();
+  await expect(page.getByTestId("checkout-contact-link")).toHaveAttribute("href", "/en/contact");
+  await page.getByTestId("checkout-delivery-shipping").click();
+  await expect(page.getByTestId("checkout-delivery-notice")).toContainText("Tipax");
   await page.getByTestId("checkout-province").selectOption({ label: "Isfahan" });
-  const option = page.getByTestId("checkout-shipping-option").filter({ hasText: `E2E Post ${id}` });
-  // 1,600 g: 30,000 + 2 × 10,000 Toman.
-  await expect(option).toContainText("50,000 Toman");
-  await option.getByRole("radio").check();
+  await form.getByLabel("City or town").fill("Isfahan");
+  await form.getByLabel("Address", { exact: true }).fill("E2E test street 1");
+  await form.getByLabel("No.").fill("12");
+  await form.getByLabel("Unit").fill("1");
+  await form.getByLabel("Postal code (optional)").fill("8134567890");
   await page.getByTestId("checkout-submit").click();
 
   await expect(page).toHaveURL(/\/en\/account\/orders\/\d+$/);
   const orderUrl = new URL(page.url()).pathname;
   await expect(page.getByTestId("order-status")).toHaveText("Awaiting payment");
-  await expect(page.getByTestId("order-total")).toHaveText("150,000 Toman");
+  await expect(page.getByTestId("order-total")).toHaveText("100,000 Toman");
   await expect(page.getByTestId("order-address")).toContainText("8134567890");
   await expect(page.getByTestId("header-cart-count")).toHaveCount(0);
 
@@ -144,7 +118,7 @@ test("a Business Admin sets up delivery and a customer places an order", async (
   // The popup shows a pro-forma for the unpaid order.
   await page.getByTestId("account-order-details").click();
   await expect(page.getByTestId("invoice-kind")).toHaveText("Pro-forma invoice");
-  await expect(page.getByTestId("invoice-total")).toHaveText("150,000 Toman");
+  await expect(page.getByTestId("invoice-total")).toHaveText("100,000 Toman");
   await page.getByTestId("account-order-close").click();
   // The address saved at checkout fills the profile; the customer names themselves.
   await page.getByTestId("account-tab-profile").click();

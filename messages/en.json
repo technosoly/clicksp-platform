@@ -143,7 +143,8 @@
       "articles": "Articles",
       "banners": "Banners",
       "menus": "Menus",
-      "siteSettings": "Site appearance"
+      "siteSettings": "Site appearance",
+      "customerOrders": "Customer orders"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -557,7 +558,8 @@
       "deployment_request": "Request deployments and rollbacks",
       "audit_view_all": "Read the full audit log",
       "audit_view_business": "Read the business audit log",
-      "monitoring_view": "Technical monitoring"
+      "monitoring_view": "Technical monitoring",
+      "order_edit": "Edit orders (customer, delivery, address)"
     }
   },
   "AdminAudit": {
@@ -1577,47 +1579,42 @@
     "title": "Checkout",
     "summary": "Your order",
     "goods": "Parts total",
-    "shippingAdded": "Delivery is added once you choose a method.",
+    "shippingAdded": "Tipax shipping is paid on delivery and in-store pickup is free; you pay online through the bank gateway.",
     "addressTitle": "Delivery address",
     "recipientName": "Recipient's name",
     "phone": "Recipient's mobile",
     "province": "Province",
     "chooseProvince": "Choose…",
-    "city": "City",
+    "city": "City or town",
     "addressLine": "Address",
     "plaque": "No.",
     "unit": "Unit",
-    "postalCode": "Postal code (10 digits)",
+    "postalCode": "Postal code (optional)",
     "saveAddress": "Remember this address",
-    "shippingTitle": "Delivery",
-    "chooseProvinceFirst": "Choose a province to see delivery options.",
-    "loadingShipping": "Finding delivery options…",
-    "noShipping": "We don't deliver to this province yet.",
-    "free": "Free",
-    "days": "{min}–{max} days",
-    "upToDays": "Up to {max} days",
     "note": "Note for the store (optional)",
-    "paymentNote": "Your order is saved and its parts are held for you. Payment instructions are on the next page.",
+    "paymentNote": "Your order is saved and its parts are held for you. On the next page you pay online through the bank gateway.",
     "placeOrder": "Place order",
     "placing": "Placing order…",
     "errors": {
       "invalid_name": "Enter the recipient's name.",
       "invalid_phone": "Enter an Iranian mobile number, e.g. 0912 123 4567.",
       "invalid_province": "Choose a province.",
-      "invalid_city": "Enter the city.",
+      "invalid_city": "Type your city or town.",
       "invalid_address": "Enter the full address.",
-      "invalid_plaque": "Number is too long.",
-      "invalid_unit": "Unit is too long.",
+      "invalid_plaque": "Enter the number.",
+      "invalid_unit": "Enter the unit (write 1 if there is none).",
       "invalid_postal_code": "The postal code has 10 digits.",
-      "choose_shipping": "Choose a delivery method.",
       "invalid_note": "The note is too long.",
       "cart_empty": "Your cart is empty.",
       "cart_changed": "Your cart changed (a price or stock changed). Check it and try again.",
       "out_of_stock": "Some parts just sold out. Check your cart and try again.",
-      "shipping_unavailable": "This delivery method isn't available for your address.",
       "unexpected": "Something went wrong. Please try again.",
-      "too_many_open_orders": "You already have two orders awaiting payment. Pay or wait for one of them before ordering again."
-    }
+      "too_many_open_orders": "You already have two orders awaiting payment. Pay or wait for one of them before ordering again.",
+      "choose_delivery": "Choose a delivery method."
+    },
+    "recipientTitle": "Who collects",
+    "pickupName": "Name of the person collecting",
+    "cityPlaceholder": "Type your city or town"
   },
   "Orders": {
     "myOrders": "Your orders",
@@ -1734,8 +1731,8 @@
     }
   },
   "AdminOrders": {
-    "title": "Orders",
-    "intro": "Orders: a confirmed cart awaits payment, a settled one is paid, and you mark it shipped when the parcel leaves.",
+    "title": "Customer orders",
+    "intro": "Each order's number, customer, delivery method and total. Open an order number for its details and to edit it.",
     "filter": "Filter by status",
     "all": "All",
     "empty": "No orders here.",
@@ -1765,13 +1762,26 @@
       "payment_in_progress": "The bank is confirming a payment for this order right now. Try again in a few minutes.",
       "wrong_status": "The order moved on meanwhile. Refresh the page.",
       "invalid_tracking": "Use 4 to 40 letters and digits for the tracking code.",
-      "stock_mismatch": "The stock held for this order doesn't match its lines, so nothing was shipped. Check the stock card, or contact the developer."
+      "stock_mismatch": "The stock held for this order doesn't match its lines, so nothing was shipped. Check the stock card, or contact the developer.",
+      "invalid_name": "Enter a name (2 to 160 characters).",
+      "invalid_phone": "Enter an Iranian mobile number, e.g. 0912 123 4567.",
+      "choose_delivery": "Choose a delivery method.",
+      "invalid_province": "Choose a province.",
+      "invalid_city": "Enter the city.",
+      "invalid_address": "Enter the full address.",
+      "invalid_plaque": "Number is too long.",
+      "invalid_unit": "Unit is too long.",
+      "invalid_postal_code": "The postal code has 10 digits.",
+      "invalid_note": "The note is too long.",
+      "not_editable": "A cancelled, returned or refunded order can't be edited."
     },
     "messages": {
       "cancelled": "Order cancelled; stock released.",
       "pack": "Marked as being packed.",
       "ship": "The order is marked shipped.",
-      "deliver": "Marked delivered."
+      "deliver": "Marked delivered.",
+      "updated": "Order changes saved.",
+      "handover": "In-store pickup recorded."
     },
     "onlinePaymentReason": "paid online",
     "shipments": "Shipments",
@@ -1803,7 +1813,46 @@
         "submit": "Mark delivered"
       },
       "trackingCode": "Carrier's tracking code (optional)",
-      "trackingHint": "Letters and digits, as printed on the waybill."
+      "trackingHint": "Letters and digits, as printed on the waybill.",
+      "handover": {
+        "title": "In-store pickup",
+        "help": "Press this when the customer has collected the order at the store: the parts leave stock and the order becomes delivered.",
+        "submit": "Handed over"
+      }
+    },
+    "search": "Search by order number, customer name or mobile",
+    "searchButton": "Search",
+    "clearSearch": "Clear",
+    "columns": {
+      "number": "Order",
+      "customer": "Customer",
+      "phone": "Mobile",
+      "delivery": "Delivery",
+      "total": "Total",
+      "status": "Status",
+      "date": "Date"
+    },
+    "customerOrders": "Orders of {name}",
+    "allCustomers": "All orders",
+    "delivery": "Delivery method",
+    "legacyDelivery": "Shipping ({method})",
+    "edit": {
+      "title": "Edit order",
+      "help": "Correct the customer's name and mobile, the delivery method, the address and the note. Lines, amounts and status don't change here, and every edit is recorded in the audit log.",
+      "submit": "Save changes",
+      "customerName": "Customer name",
+      "customerPhone": "Customer mobile",
+      "recipientName": "Recipient name",
+      "recipientPhone": "Recipient mobile",
+      "province": "Province",
+      "chooseProvince": "Choose…",
+      "city": "City",
+      "addressLine": "Address",
+      "plaque": "No.",
+      "unit": "Unit",
+      "postalCode": "Postal code (optional)",
+      "note": "Customer note",
+      "addressHelp": "An address is needed for shipping only."
     }
   },
   "AdminPayments": {
@@ -3013,6 +3062,27 @@
       "inactive": "Inactive"
     },
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "orders": "Orders"
+  },
+  "Delivery": {
+    "title": "Delivery method",
+    "methods": {
+      "shipping": "Shipping",
+      "pickup": "In-store pickup"
+    },
+    "hints": {
+      "shipping": "By Tipax anywhere in Iran; carriage paid on delivery",
+      "pickup": "No delivery charge; collect it at the store"
+    },
+    "notices": {
+      "shipping": "Shipped by Tipax; the carriage is paid on delivery.",
+      "pickup": "For in-store pickup, find the store's address on the Contact us page."
+    },
+    "contactLink": "See the address on the Contact us page",
+    "cost": {
+      "shipping": "Paid on delivery",
+      "pickup": "No charge"
+    }
   }
 }

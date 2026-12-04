@@ -30,6 +30,7 @@ Super Admin can change bundles; escalation guards still apply.
 | order.view | ✓ | ✓ | S (no payment data) |
 | order.fulfil | ✓ | ✓ | S |
 | order.cancel | ✓ | ✓ | – |
+| order.edit | ✓ | ✓ | – |
 | return.manage | ✓ | ✓ | – |
 | refund.create | ✓ | ✓ (MFA above threshold) | – |
 | customer.view | ✓ | ✓ | – |

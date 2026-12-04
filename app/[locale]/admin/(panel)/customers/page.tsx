@@ -58,6 +58,7 @@ export default async function AdminCustomersPage({
                   <th className="px-2 py-2 text-start font-medium">{t("joined")}</th>
                   <th className="px-2 py-2 text-start font-medium">{t("lastLogin")}</th>
                   <th className="px-2 py-2 text-start font-medium">{t("status")}</th>
+                  <th className="px-2 py-2 text-start font-medium">{t("orders")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,6 +74,11 @@ export default async function AdminCustomersPage({
                       <td className="whitespace-nowrap px-2 py-2">{c.lastLoginAt ? formatDate(c.lastLoginAt, loc, { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
                       <td className="px-2 py-2">
                         <Badge tone={c.status === "active" ? "success" : "danger"}>{t(`statuses.${c.status === "active" ? "active" : "inactive"}`)}</Badge>
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2">
+                        <Link href={`/admin/orders?customer=${c.id}`} className="font-semibold text-brand-orange-strong hover:underline" data-testid="admin-customer-orders">
+                          {t("orders")}
+                        </Link>
                       </td>
                     </tr>
                   );

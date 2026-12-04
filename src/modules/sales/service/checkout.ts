@@ -7,8 +7,7 @@ import type { CurrentCustomer } from "@/modules/identity/service/current-custome
 import { releaseOrderHolds, reserveForOrder } from "@/modules/inventory/service/stock";
 import { provinceName } from "@/modules/shipping/service/provinces";
 import { shipmentsOfOrder } from "@/modules/shipping/service/shipments";
-import { shippingQuoteFor, shippingQuotes, type ShippingQuote } from "@/modules/shipping/service/shipping-quote";
-import { checkoutInputSchema, MAX_OPEN_ORDERS, PAYMENT_WINDOW_HOURS, type CheckoutInput } from "../domain/checkout-input";
+import { MAX_OPEN_ORDERS, parseCheckoutInput, PAYMENT_WINDOW_HOURS, type CheckoutInput } from "../domain/checkout-input";
 import { computeOrderTotals } from "../domain/totals";
 import {
   cancelUnpaidOrder,
@@ -26,20 +25,18 @@ import {
   savedAddresses,
   setActingUser,
 } from "../repo/order-repo";
-import { viewCart, type CartView } from "./cart";
+import { viewCart } from "./cart";
 
 /**
  * Checkout and the customer's own orders. Only a signed-in customer (a
  * verified mobile number, resolved from the session by the caller) can
  * order, and every read is limited to that customer's own rows. Prices,
- * shipping and totals are computed here from the database; nothing the
- * browser sends is trusted except the address, the chosen method and a note.
+ * and totals are computed here from the database; nothing the browser sends
+ * is trusted except the recipient, the delivery method, the address and a note.
+ *
+ * Delivery is 'shipping' (carriage paid by the customer to the carrier on
+ * delivery) or 'pickup' at the store: neither adds a charge to the order.
  */
-
-/** Weight of the cart's lines that can be ordered (parts without a weight count as 0 g). */
-function cartWeight(cart: CartView): number {
-  return cart.lines.reduce((sum, l) => sum + (l.item?.weightGrams ?? 0) * l.quantity, 0);
-}
 
 /**
  * Cancels unpaid orders whose stock hold ran out and gives the stock back.
@@ -75,28 +72,21 @@ export async function expireUnpaidOrders(now = new Date(), batch = 20): Promise<
 export async function checkoutPage(customer: CurrentCustomer, locale: ShopLocale) {
   await expireUnpaidOrders();
   const [cart, addresses] = await Promise.all([viewCart({ userId: customer.userId }, locale), savedAddresses(db(), customer.userId)]);
-  return { cart, addresses, weightGrams: cartWeight(cart) };
-}
-
-/** Delivery options for the cart to a province (shown when the customer picks one). */
-export async function checkoutShipping(customer: CurrentCustomer, locale: ShopLocale, provinceCode: string): Promise<ShippingQuote[]> {
-  const cart = await viewCart({ userId: customer.userId }, locale);
-  if (!cart.ready) return [];
-  return shippingQuotes(locale, provinceCode, cartWeight(cart), cart.subtotal);
+  return { cart, addresses };
 }
 
 export type PlaceOrderResult =
   | { status: "ok"; orderNumber: bigint }
   | { status: "invalid"; field: string }
-  | { status: "cart_empty" | "cart_changed" | "out_of_stock" | "shipping_unavailable" | "too_many_open_orders" };
+  | { status: "cart_empty" | "cart_changed" | "out_of_stock" | "too_many_open_orders" };
 
 class OutOfStock extends Error {}
 class CartChanged extends Error {}
 class TooManyOpenOrders extends Error {}
 
 export async function placeOrder(customer: CurrentCustomer, input: CheckoutInput, locale: ShopLocale, now = new Date()): Promise<PlaceOrderResult> {
-  const parsed = checkoutInputSchema.safeParse(input);
-  if (!parsed.success) return { status: "invalid", field: parsed.error.issues[0]?.message ?? "invalid" };
+  const parsed = parseCheckoutInput(input);
+  if (!parsed.success) return { status: "invalid", field: parsed.field };
   const data = parsed.data;
 
   await expireUnpaidOrders(now);
@@ -105,25 +95,25 @@ export async function placeOrder(customer: CurrentCustomer, input: CheckoutInput
   if (cart.lines.length === 0) return { status: "cart_empty" };
   if (!cart.ready) return { status: "cart_changed" };
   const lines = cart.lines.map((l) => ({ ...l, item: l.item! }));
-  const quote = await shippingQuoteFor(data.shippingMethodId, data.provinceCode, cartWeight(cart), cart.subtotal);
-  if (!quote) return { status: "shipping_unavailable" };
 
   const totals = computeOrderTotals({
     lines: lines.map((l) => ({ unitPrice: l.item.price, quantity: l.quantity })),
-    shipping: quote.cost,
+    shipping: 0n,
     rounding: "half_up",
   });
-  const address = {
-    recipientName: data.recipientName,
-    phone: data.phone,
-    provinceCode: data.provinceCode,
-    province: provinceName(data.provinceCode, "fa"),
-    city: data.city,
-    addressLine: data.addressLine,
-    plaque: data.plaque,
-    unit: data.unit,
-    postalCode: data.postalCode,
-  };
+  const address = data.address
+    ? {
+        recipientName: data.recipientName,
+        phone: data.phone,
+        provinceCode: data.address.provinceCode,
+        province: provinceName(data.address.provinceCode, "fa"),
+        city: data.address.city,
+        addressLine: data.address.addressLine,
+        plaque: data.address.plaque,
+        unit: data.address.unit,
+        postalCode: data.address.postalCode,
+      }
+    : null;
 
   try {
     const order = await transaction(async (tx) => {
@@ -142,8 +132,6 @@ export async function placeOrder(customer: CurrentCustomer, input: CheckoutInput
         return fresh !== undefined && fresh.price === l.item.price && l.quantity >= fresh.minQty && (fresh.maxQty === null || l.quantity <= fresh.maxQty);
       });
       if (!unchanged) throw new CartChanged();
-      const requote = await shippingQuoteFor(data.shippingMethodId, data.provinceCode, cartWeight(cart), cart.subtotal);
-      if (!requote || requote.cost !== quote.cost) throw new CartChanged();
       // The cart lock serializes this customer's checkouts, so the count can't race.
       if ((await openOrderCount(tx, customer.userId)) >= MAX_OPEN_ORDERS) throw new TooManyOpenOrders();
 
@@ -156,7 +144,7 @@ export async function placeOrder(customer: CurrentCustomer, input: CheckoutInput
         shippingTotal: totals.shipping,
         taxTotal: totals.tax,
         grandTotal: totals.total,
-        shippingMethodId: quote.methodId,
+        deliveryMethod: data.delivery,
         customerName: data.recipientName,
         customerPhone: customer.phone,
         customerNote: data.note,
@@ -180,7 +168,7 @@ export async function placeOrder(customer: CurrentCustomer, input: CheckoutInput
       const expiresAt = new Date(now.getTime() + PAYMENT_WINDOW_HOURS * 3_600_000);
       if (!(await reserveForOrder(tx, created.id, lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })), expiresAt))) throw new OutOfStock();
       await markCartConverted(tx, locked.id);
-      if (data.saveAddress) await saveDefaultAddress(tx, customer.userId, address);
+      if (data.saveAddress && address) await saveDefaultAddress(tx, customer.userId, address);
       await insertOutboxEvent(tx, {
         topic: "order.placed",
         aggregateType: "order",

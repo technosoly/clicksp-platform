@@ -9,13 +9,14 @@ import { Link } from "@/lib/i18n/navigation";
 import { formatMoney } from "@/lib/money";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { orderPaymentsForAdmin } from "@/modules/payments/service/payments-admin";
-import { cancelOrderAction, fulfilOrderAction } from "@/modules/sales/api/order-admin-actions";
+import { cancelOrderAction, fulfilOrderAction, updateOrderAction } from "@/modules/sales/api/order-admin-actions";
+import { DELIVERY_METHODS } from "@/modules/sales/domain/delivery";
 import { refundAction } from "@/modules/sales/api/return-actions";
 import { REFUND_METHODS } from "@/modules/sales/domain/returns";
 import { orderForAdmin } from "@/modules/sales/service/orders-admin";
 import { orderRefundsForAdmin } from "@/modules/sales/service/returns";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
-import { provinceName } from "@/modules/shipping/service/provinces";
+import { PROVINCES, provinceName } from "@/modules/shipping/service/provinces";
 
 export default async function AdminOrderPage({ params }: { params: Promise<{ locale: string; number: string }> }) {
   const { locale: raw, number } = await params;
@@ -30,13 +31,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
     `/admin/orders/${number}`,
   );
   if (!data) notFound();
-  const { order, canCancel, payments, fulfilStep, shipments } = data;
+  const { order, canCancel, canEdit, payments, fulfilStep, shipments } = data;
+  const d = await getTranslations("Delivery");
+  const pickup = order.deliveryMethod === "pickup";
+  // The fulfil card's wording: pickup is handed over at the store, without a tracking code.
+  const fulfilKey = fulfilStep && pickup ? "handover" : fulfilStep;
   const p = await getTranslations("AdminPayments");
   const r = await getTranslations("AdminReturns");
   const [t, s, o, unit] = await Promise.all([getTranslations("AdminOrders"), getTranslations("Orders.status"), getTranslations("Orders"), getDisplayUnit()]);
   const money = (v: bigint) => formatMoney(v, { locale, unit });
   const date = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-persian" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" });
-  const address = order.addresses[0];
+  const address = pickup ? undefined : order.addresses[0];
+  const editAddress = order.addresses[0];
   const method = order.shippingMethod?.translations.find((x) => x.locale === locale) ?? order.shippingMethod?.translations[0];
   const title = t("orderNumber", { number: formatCount(Number(order.orderNumber), locale).replace(/[٬,]/g, "") });
 
@@ -70,8 +76,17 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
           ))}
         </ul>
         <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 border-t pt-3 text-sm">
-          <dt>{method ? o("shippingVia", { method: method.name }) : o("shipping")}</dt>
-          <dd>{money(order.shippingTotal)}</dd>
+          {order.deliveryMethod ? (
+            <>
+              <dt>{d(`methods.${order.deliveryMethod}`)}</dt>
+              <dd data-testid="admin-order-delivery">{order.shippingTotal > 0n ? money(order.shippingTotal) : d(`cost.${order.deliveryMethod}`)}</dd>
+            </>
+          ) : (
+            <>
+              <dt>{method ? o("shippingVia", { method: method.name }) : o("shipping")}</dt>
+              <dd>{money(order.shippingTotal)}</dd>
+            </>
+          )}
           <dt className="font-bold">{o("total")}</dt>
           <dd className="font-bold" data-testid="admin-order-total">
             {money(order.grandTotal)}
@@ -85,6 +100,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
           <p dir="ltr" className="text-start text-sm">
             {[address.plaque, address.unit, address.postalCode, address.phone].filter(Boolean).join(" · ")}
           </p>
+        </Card>
+      ) : null}
+      {pickup ? (
+        <Card title={d("methods.pickup")} testId="admin-order-pickup">
+          <p className="text-sm">{d("notices.pickup")}</p>
         </Card>
       ) : null}
       {payments ? (
@@ -160,12 +180,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
           </ActionForm>
         </Card>
       ) : null}
-      {fulfilStep ? (
-        <Card title={t(`fulfil.${fulfilStep}.title`)} description={t(`fulfil.${fulfilStep}.help`)} testId="admin-order-fulfil">
-          <ActionForm action={fulfilOrderAction} submitLabel={t(`fulfil.${fulfilStep}.submit`)} testId={`admin-order-${fulfilStep}`} namespace="AdminOrders">
+      {fulfilStep && fulfilKey ? (
+        <Card title={t(`fulfil.${fulfilKey}.title`)} description={t(`fulfil.${fulfilKey}.help`)} testId="admin-order-fulfil">
+          <ActionForm action={fulfilOrderAction} submitLabel={t(`fulfil.${fulfilKey}.submit`)} testId={`admin-order-${fulfilKey}`} namespace="AdminOrders">
             <input type="hidden" name="orderNumber" value={order.orderNumber.toString()} />
             <input type="hidden" name="step" value={fulfilStep} />
-            {fulfilStep ? (
+            {!pickup ? (
               <Field label={t("fulfil.trackingCode")} htmlFor="tracking-code" hint={t("fulfil.trackingHint")}>
                 <Input id="tracking-code" name="trackingCode" dir="ltr" maxLength={40} />
               </Field>
@@ -211,6 +231,71 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ loc
           ))}
         </ul>
       </Card>
+      {canEdit ? (
+        <Card title={t("edit.title")} description={t("edit.help")} testId="admin-order-edit">
+          <ActionForm action={updateOrderAction} submitLabel={t("edit.submit")} testId="admin-order-edit-form" namespace="AdminOrders">
+            <input type="hidden" name="orderNumber" value={order.orderNumber.toString()} />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label={t("edit.customerName")} htmlFor="edit-customer-name">
+                <Input id="edit-customer-name" name="customerName" defaultValue={order.customerName} required maxLength={160} />
+              </Field>
+              <Field label={t("edit.customerPhone")} htmlFor="edit-customer-phone">
+                <Input id="edit-customer-phone" name="customerPhone" defaultValue={order.customerPhone.replace(/^\+98/, "0")} dir="ltr" inputMode="tel" required maxLength={20} />
+              </Field>
+              <Field label={t("delivery")} htmlFor="edit-delivery">
+                <select id="edit-delivery" name="delivery" defaultValue={order.deliveryMethod ?? "shipping"} className={selectClass} data-testid="admin-order-edit-delivery">
+                  {DELIVERY_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {d(`methods.${m}`)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <fieldset className="space-y-3 rounded-md border p-3">
+              <legend className="px-1 text-sm text-muted-foreground">{t("edit.addressHelp")}</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t("edit.recipientName")} htmlFor="edit-recipient-name">
+                  <Input id="edit-recipient-name" name="recipientName" defaultValue={editAddress?.recipientName ?? order.customerName} maxLength={160} />
+                </Field>
+                <Field label={t("edit.recipientPhone")} htmlFor="edit-recipient-phone">
+                  <Input id="edit-recipient-phone" name="recipientPhone" defaultValue={(editAddress?.phone ?? order.customerPhone).replace(/^\+98/, "0")} dir="ltr" inputMode="tel" maxLength={20} />
+                </Field>
+                <Field label={t("edit.province")} htmlFor="edit-province">
+                  <select id="edit-province" name="provinceCode" defaultValue={editAddress?.provinceCode ?? ""} className={selectClass}>
+                    <option value="">{t("edit.chooseProvince")}</option>
+                    {PROVINCES.map((pr) => (
+                      <option key={pr.code} value={pr.code}>
+                        {pr[locale]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t("edit.city")} htmlFor="edit-city">
+                  <Input id="edit-city" name="city" defaultValue={editAddress?.city ?? ""} maxLength={100} />
+                </Field>
+              </div>
+              <Field label={t("edit.addressLine")} htmlFor="edit-address">
+                <Input id="edit-address" name="addressLine" defaultValue={editAddress?.addressLine ?? ""} maxLength={500} />
+              </Field>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label={t("edit.plaque")} htmlFor="edit-plaque">
+                  <Input id="edit-plaque" name="plaque" defaultValue={editAddress?.plaque ?? ""} maxLength={20} />
+                </Field>
+                <Field label={t("edit.unit")} htmlFor="edit-unit">
+                  <Input id="edit-unit" name="unit" defaultValue={editAddress?.unit ?? ""} maxLength={20} />
+                </Field>
+                <Field label={t("edit.postalCode")} htmlFor="edit-postal">
+                  <Input id="edit-postal" name="postalCode" defaultValue={editAddress?.postalCode ?? ""} dir="ltr" inputMode="numeric" maxLength={12} />
+                </Field>
+              </div>
+            </fieldset>
+            <Field label={t("edit.note")} htmlFor="edit-note">
+              <Input id="edit-note" name="note" defaultValue={order.customerNote ?? ""} maxLength={1000} />
+            </Field>
+          </ActionForm>
+        </Card>
+      ) : null}
       {canCancel ? (
         <Card title={t("cancelTitle")} description={t("cancelHelp")}>
           <ActionForm action={cancelOrderAction} submitLabel={t("cancel")} submitVariant="outline" testId="admin-order-cancel" namespace="AdminOrders">

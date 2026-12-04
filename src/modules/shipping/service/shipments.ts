@@ -12,7 +12,7 @@ type Tx = Parameters<typeof insertShipment>[0];
 
 export async function recordShipments(
   tx: Tx,
-  input: { orderId: string; methodId: string; trackingCode: string | null; at: Date; byWarehouse: Map<string, { orderItemId: string; quantity: number }[]> },
+  input: { orderId: string; methodId: string | null; trackingCode: string | null; at: Date; byWarehouse: Map<string, { orderItemId: string; quantity: number }[]> },
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const [warehouseId, items] of [...input.byWarehouse.entries()].sort(([a], [b]) => a.localeCompare(b))) {

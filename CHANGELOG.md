@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (finance menu, customer orders and checkout delivery)
+- Admin panel, finance: Accounting, Reports and Shipping are removed from the menu and their screens are gone (`/admin/accounting/*`, `/admin/shipping/*`). Their tables, data and migrations stay; paid orders and refunds are still posted to the ledger in the background. The finance group now holds **Customer orders**, **Customers** and **Payment gateways**.
+- Customer orders: a table with order number, customer, mobile, delivery method, total, status and date; search by order number, customer name or mobile; a customer's link (and the Customers list) opens that customer's orders.
+- Editing orders: a new `order.edit` permission (Super Admin and Business Admin, the store manager; never Store Staff) lets an admin correct the customer's name and mobile, the delivery method, the delivery address and the note. Lines, amounts and status never change there; every edit is audited (`order.updated`, before and after).
+- Checkout has two delivery methods only: **Shipping** (Tipax, carriage paid by the customer on delivery, so no delivery charge on the order) and **In-store pickup** (no address; a notice and a themed link to the Contact page). Both are paid online through the payment gateway. New orders store `orders.delivery_method`; older orders keep their carrier method.
+- Checkout address: the province is chosen from Iran's 31 provinces and the city or town is typed; number and unit are required; the postal code is optional (`order_addresses.postal_code` is now nullable, still 10 digits when given).
+- Pickup orders are handed over in one step on the order screen: the stock leaves as a sale and the order becomes delivered, with no shipment or tracking code.
+
 ### Changed (customer sign-in)
 - The mobile number on the sign-in page is typed into 11 one-digit boxes (grouped 0912 123 4567, left to right), like the 6-digit code: pasting or autofilling a number in any form (+98…, 0098…, Persian or Arabic digits) fills all boxes, Backspace goes back box by box, and the code is requested by itself once the 11th digit is in. The "send code" button stays as a fallback.
 - On the code step, Chrome on Android reads the code from the SMS (WebOTP) with the customer's permission and signs in by itself; iPhones offer the code above the keyboard. SMS texts sent from a dedicated line end with `@<site host> #<code>`; a Melipayamak pattern needs that line in its own text (see `docs/DEPLOYMENT.md`).

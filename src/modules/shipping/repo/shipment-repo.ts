@@ -9,7 +9,7 @@ type Tx = Prisma.TransactionClient;
 
 export async function insertShipment(
   tx: Tx,
-  shipment: { orderId: string; methodId: string; warehouseId: string; trackingCode: string | null; shippedAt: Date; items: { orderItemId: string; quantity: number }[] },
+  shipment: { orderId: string; methodId: string | null; warehouseId: string; trackingCode: string | null; shippedAt: Date; items: { orderItemId: string; quantity: number }[] },
 ): Promise<string> {
   const { items, ...row } = shipment;
   const created = await tx.shipment.create({

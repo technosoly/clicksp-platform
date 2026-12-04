@@ -14,12 +14,12 @@ afterAll(async () => {
 });
 
 /** A placed order marked paid with a succeeded payment row (as a gateway would leave it). */
-async function paidOrder(quantity = 2) {
-  const { methodId, locationId } = await setup();
+async function paidOrder(quantity = 2, delivery: "shipping" | "pickup" = "shipping") {
+  const { locationId } = await setup();
   const p = await part(5);
   const c = await customer();
   ok(await addToCart(c, { variantId: p.variantId, quantity: String(quantity) }));
-  const number = ok(await placeOrder(c, address(methodId), "fa")).orderNumber.toString();
+  const number = ok(await placeOrder(c, address(delivery), "fa")).orderNumber.toString();
   const order = (await myOrder(c, number))!;
   const [provider] = await q<{ id: string }>(
     "INSERT INTO payment_providers (code, adapter_key) VALUES ('test_paid', 'test_paid') ON CONFLICT (code) DO UPDATE SET adapter_key = EXCLUDED.adapter_key RETURNING id",
@@ -68,6 +68,17 @@ describe("packing and shipping paid orders", () => {
     expect((await q<{ action: string }>("SELECT action FROM audit_logs WHERE entity_id = $1 ORDER BY id", [order.id])).map((r) => r.action)).toEqual(["order.shipped"]);
   });
 
+  it("hands a pickup order over at the store: stock leaves, the order is delivered, no shipment", async () => {
+    const { c, number, order, variantId, locationId, warehouseId } = await paidOrder(1, "pickup");
+    const staff = await actorFor("store_staff", [], [warehouseId]);
+    expect(await fulfilOrder(staff, number, "ship", { trackingCode: "ignored!" })).toEqual({ status: "ok", next: "delivered" });
+    expect(await balance(variantId, locationId)).toEqual({ on_hand: 4, reserved: 0 });
+    expect(await shipmentsOfOrder(order.id)).toEqual([]);
+    expect((await myOrder(c, number))!.status).toBe("delivered");
+    expect((await q<{ topic: string }>("SELECT topic FROM outbox_events WHERE aggregate_id = $1 ORDER BY seq", [order.id])).map((r) => r.topic)).toEqual(["order.placed", "order.delivered"]);
+    expect((await q<{ action: string }>("SELECT action FROM audit_logs WHERE entity_id = $1 ORDER BY id", [order.id])).map((r) => r.action)).toEqual(["order.delivered"]);
+  });
+
   it("ships an order once when two people press ship at the same time", async () => {
     const { number, order, variantId, locationId } = await paidOrder(2);
     const ba = await actorFor("business_admin");
@@ -101,11 +112,11 @@ describe("packing and shipping paid orders", () => {
     expect((await orderForAdmin(await actorFor("store_staff", [], [warehouseId]), number))!.fulfilStep).toBe("ship");
 
     // An order that awaits payment can't be shipped.
-    const { methodId } = await setup();
+    await setup();
     const p = await part(2);
     const c = await customer();
     ok(await addToCart(c, { variantId: p.variantId, quantity: "1" }));
-    const unpaid = ok(await placeOrder(c, address(methodId), "fa")).orderNumber.toString();
+    const unpaid = ok(await placeOrder(c, address(), "fa")).orderNumber.toString();
     expect(await fulfilOrder(ba, unpaid, "ship")).toEqual({ status: "wrong_status" });
     expect((await orderForAdmin(ba, unpaid))!.fulfilStep).toBeNull();
     await expect(fulfilOrder({ ...ba, kind: "customer" } as never, unpaid, "ship")).rejects.toBeInstanceOf(AuthzError);

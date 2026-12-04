@@ -3,7 +3,7 @@
  * rest: orders start in pending_payment, lines are immutable snapshots, totals
  * must match the lines at commit, and every status change is logged.
  */
-import { Prisma, type OrderStatus } from "@/generated/prisma/client";
+import { Prisma, type DeliveryMethod, type OrderStatus } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
 
 export type Tx = Prisma.TransactionClient;
@@ -26,6 +26,18 @@ export async function setActingUser(tx: Tx, userId: string): Promise<void> {
   await tx.$executeRaw`SELECT set_config('app.actor_id', ${userId}, true)`;
 }
 
+export interface OrderAddressInput {
+  recipientName: string;
+  phone: string;
+  provinceCode: string;
+  province: string;
+  city: string;
+  addressLine: string;
+  plaque: string | null;
+  unit: string | null;
+  postalCode: string | null;
+}
+
 export interface NewOrder {
   userId: string;
   locale: string;
@@ -34,7 +46,7 @@ export interface NewOrder {
   shippingTotal: bigint;
   taxTotal: bigint;
   grandTotal: bigint;
-  shippingMethodId: string;
+  deliveryMethod: DeliveryMethod;
   customerName: string;
   customerPhone: string;
   customerNote: string | null;
@@ -50,17 +62,8 @@ export interface NewOrder {
     discountTotal: bigint;
     lineTotal: bigint;
   }[];
-  address: {
-    recipientName: string;
-    phone: string;
-    provinceCode: string;
-    province: string;
-    city: string;
-    addressLine: string;
-    plaque: string | null;
-    unit: string | null;
-    postalCode: string;
-  };
+  /** Null for pickup at the store. */
+  address: OrderAddressInput | null;
 }
 
 export async function insertOrder(tx: Tx, order: NewOrder): Promise<{ id: string; orderNumber: bigint }> {
@@ -69,7 +72,7 @@ export async function insertOrder(tx: Tx, order: NewOrder): Promise<{ id: string
     data: {
       ...columns,
       items: { create: items },
-      addresses: { create: { type: "shipping", ...address } },
+      ...(address ? { addresses: { create: { type: "shipping", ...address } } } : {}),
     },
     select: { id: true, orderNumber: true },
   });
@@ -112,7 +115,7 @@ const MAX_ADDRESSES = 10;
  * retired (soft-deleted).
  */
 /** A saved delivery address: like an order's address, but the postal code may be left out. */
-export type SavedAddressInput = Omit<NewOrder["address"], "postalCode"> & { postalCode: string | null };
+export type SavedAddressInput = OrderAddressInput;
 
 export async function saveDefaultAddress(tx: Tx, userId: string, address: SavedAddressInput): Promise<void> {
   await tx.deliveryAddress.updateMany({ where: { userId, isDefault: true, deletedAt: null }, data: { isDefault: false } });
@@ -198,6 +201,7 @@ const orderSelect = {
   placedAt: true,
   paidAt: true,
   customerNote: true,
+  deliveryMethod: true,
   shippingMethod: { select: { translations: { select: { locale: true, name: true } } } },
   items: { orderBy: { createdAt: "asc" }, select: { id: true, sku: true, titleFa: true, titleEn: true, snapshot: true, quantity: true, unitPrice: true, lineTotal: true } },
   addresses: { where: { type: "shipping" }, select: { recipientName: true, phone: true, provinceCode: true, province: true, city: true, addressLine: true, plaque: true, unit: true, postalCode: true } },
@@ -226,12 +230,36 @@ const inWarehouses = (warehouseIds: readonly string[] | null): Prisma.OrderWhere
     : // Every hold in their warehouses, and at least one: the same rule as the order screen.
       { AND: [{ reservations: { some: { balance: { warehouseId: { in: [...warehouseIds] } } } } }, { reservations: { none: { balance: { warehouseId: { notIn: [...warehouseIds] } } } } }] };
 
-export async function adminOrderList(client: DbClient, warehouseIds: readonly string[] | null, statuses: OrderStatus[] | null, take: number) {
+export interface AdminOrderFilter {
+  statuses: OrderStatus[] | null;
+  /** An order number, or part of the customer's name or mobile (already normalized). */
+  search: { orderNumber: bigint | null; text: string; phone: string | null } | null;
+  /** One customer's orders. */
+  userId: string | null;
+}
+
+export async function adminOrderList(client: DbClient, warehouseIds: readonly string[] | null, filter: AdminOrderFilter, take: number) {
+  const { search } = filter;
   return client.order.findMany({
-    where: { ...inWarehouses(warehouseIds), ...(statuses ? { status: { in: statuses } } : {}) },
+    where: {
+      AND: [
+        inWarehouses(warehouseIds),
+        filter.statuses ? { status: { in: filter.statuses } } : {},
+        filter.userId ? { userId: filter.userId } : {},
+        search
+          ? {
+              OR: [
+                ...(search.orderNumber !== null ? [{ orderNumber: search.orderNumber }] : []),
+                ...(search.phone ? [{ customerPhone: { contains: search.phone } }] : []),
+                { customerName: { contains: search.text, mode: "insensitive" as const } },
+              ],
+            }
+          : {},
+      ],
+    },
     orderBy: [{ placedAt: "desc" }, { id: "desc" }],
     take,
-    select: { id: true, orderNumber: true, status: true, grandTotal: true, placedAt: true, customerName: true, _count: { select: { items: true } } },
+    select: { id: true, orderNumber: true, status: true, grandTotal: true, placedAt: true, customerName: true, customerPhone: true, deliveryMethod: true, userId: true, _count: { select: { items: true } } },
   });
 }
 
@@ -276,7 +304,7 @@ export async function lockOrderForFulfilment(tx: Tx, orderId: string) {
   if (rows.length === 0) return null;
   return tx.order.findUnique({
     where: { id: orderId },
-    select: { id: true, orderNumber: true, status: true, shippingMethodId: true, items: { select: { id: true, variantId: true, quantity: true } } },
+    select: { id: true, orderNumber: true, status: true, shippingMethodId: true, deliveryMethod: true, items: { select: { id: true, variantId: true, quantity: true } } },
   });
 }
 
@@ -295,4 +323,41 @@ export async function orderForPosting(client: DbClient, orderId: string) {
     client.orderStatusHistory.findFirst({ where: { orderId, toStatus: "paid" }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
   ]);
   return order && paid ? { ...order, paidAt: paid.createdAt } : null;
+}
+
+// Admin corrections ------------------------------------------------------------------
+
+/** Locks an order for an admin edit and returns what the edit may change. */
+export async function lockOrderForEdit(tx: Tx, orderId: string) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+  if (rows.length === 0) return null;
+  return tx.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      customerName: true,
+      customerPhone: true,
+      customerNote: true,
+      deliveryMethod: true,
+      addresses: { where: { type: "shipping" }, select: { recipientName: true, phone: true, provinceCode: true, province: true, city: true, addressLine: true, plaque: true, unit: true, postalCode: true } },
+    },
+  });
+}
+
+/** Writes an admin's corrections: header fields, and the shipping address when given. */
+export async function updateOrderDetails(
+  tx: Tx,
+  orderId: string,
+  data: { customerName: string; customerPhone: string; customerNote: string | null; deliveryMethod: DeliveryMethod },
+  address: OrderAddressInput | null,
+): Promise<void> {
+  await tx.order.update({ where: { id: orderId }, data });
+  if (address) {
+    await tx.orderAddress.upsert({
+      where: { orderId_type: { orderId, type: "shipping" } },
+      create: { orderId, type: "shipping", ...address },
+      update: address,
+    });
+  }
 }

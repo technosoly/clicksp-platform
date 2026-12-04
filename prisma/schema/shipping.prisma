@@ -173,7 +173,7 @@ model ShippingRate {
 model Shipment {
   id           String         @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
   orderId      String         @map("order_id") @db.Uuid
-  methodId     String         @map("method_id") @db.Uuid
+  methodId     String?        @map("method_id") @db.Uuid
   providerId   String?        @map("provider_id") @db.Uuid
   warehouseId  String         @map("warehouse_id") @db.Uuid
   status       ShipmentStatus @default(pending)
@@ -188,7 +188,7 @@ model Shipment {
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   order          Order                   @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  method         ShippingMethod          @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  method         ShippingMethod?         @relation(fields: [methodId], references: [id], onDelete: Restrict)
   provider       ShippingProvider?       @relation(fields: [providerId], references: [id], onDelete: Restrict)
   warehouse      Warehouse               @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   currency       Currency                @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
