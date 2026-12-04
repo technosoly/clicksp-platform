@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogImage } from "@/components/media/catalog-image";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { RichBlocks } from "@/components/store/rich-blocks";
-import { alternatesFor } from "@/components/store/seo";
+import { alternatesFor, SITE_OG_IMAGE } from "@/components/store/seo";
 import { shopLocale } from "@/components/store/shop-locale";
 import { formatDate } from "@/lib/i18n/dates";
 import { redirect } from "@/lib/i18n/navigation";
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: article.title,
     description: article.excerpt ?? undefined,
     alternates: alternatesFor(locale, "blog", article.slugs),
-    openGraph: { type: "article", title: article.title, description: article.excerpt ?? undefined, publishedTime: article.publishedAt.toISOString(), images: cover ? [mediaUrl(cover.key)] : undefined },
+    openGraph: { type: "article", title: article.title, description: article.excerpt ?? undefined, publishedTime: article.publishedAt.toISOString(), images: cover ? [mediaUrl(cover.key)] : [SITE_OG_IMAGE] },
     // The English address of an article written only in Persian repeats the Persian text: not indexed.
     ...(article.isFallback ? { robots: { index: false, follow: true } } : {}),
   };

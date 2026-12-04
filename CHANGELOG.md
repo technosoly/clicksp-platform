@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (new logo, finger-drag panels, product page footer on phones)
+- **New main logo** from the owner (round badge, man with glasses, gear, shock absorber and chain) replaces the previous badge everywhere: store header (phone and desktop), about page, invoice letterhead, admin sign-in and admin panel header, favicon (`/favicon.ico` 16/32/48 px and a 32 px PNG), home-screen icon (180 px, on the off-white background), web app manifest icons (192, 512 and a maskable 512) and a new share picture (`/brand/og-image.jpg`, 1200 x 630) used by every page without a picture of its own. The 1000 px original (1.5 MB) is resized to 128 / 192 / 512 px WebP files (10 to 73 KB) with transparency kept. The old files are removed. The logo is no longer clipped to a circle, so its edges are not cut.
+- New web app manifest at `/manifest.webmanifest` (Persian name, RTL, theme colours).
+- The header logo is a little larger: 44 px on phones (was 36) and 52 px on desktop (was 40), keeping its proportions.
+- Product pages on phones and tablets (below the desktop width) no longer show the footer; desktop keeps it.
+- The phone categories sheet, the cart drawer, the phone menu and the shop filter drawer follow the finger: pull the categories sheet down from its handle or title (or from its list once it is scrolled to the top), swipe the side panels toward their edge (the menu to the right and the cart to the left in Persian, mirrored in English). Letting go past about a third of the way, or a quick flick, closes the panel; otherwise it springs back. Tapping outside the panel still closes it, scrolling inside it still works, and with reduced motion the panels move without animation. The slide animation now uses the `translate` property that Tailwind 4 sets, so opening and closing animate.
+
 ### Fixed (proportions, button labels, variant photo)
 - Product cards: the quantity stepper is narrower (smaller − / + and number) and the "add to cart" button takes the rest of the row with its label always shown, on phones too (the cart icon shows from 380 px). Both keep one height.
 - Button labels are never cut short with an ellipsis: product cards, the add button, the phone menu bar, the phone categories sheet and the account tabs now wrap long labels instead.

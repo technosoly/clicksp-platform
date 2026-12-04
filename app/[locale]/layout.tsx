@@ -1,3 +1,4 @@
+import { SITE_OG_IMAGE } from "@/components/store/seo";
 import "@fontsource-variable/vazirmatn/wght.css";
 import "../globals.css";
 import type { Metadata, Viewport } from "next";
@@ -38,9 +39,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       siteName: t("siteName"),
       locale: locale === "fa" ? "fa_IR" : "en_US",
       type: "website",
+      images: [SITE_OG_IMAGE],
     },
     icons: {
-      icon: [{ url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" }],
+      icon: [
+        { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
       apple: "/brand/apple-touch-icon.png",
     },
   };

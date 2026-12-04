@@ -34,7 +34,7 @@ export default async function AdminPanelLayout({
       <header className="sticky top-0 z-20 border-b border-black/20 bg-secondary text-secondary-foreground">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4">
           <Link href="/admin" className="flex items-center gap-2 font-bold">
-            <Image src="/brand/logo-badge-96.webp" alt="" width={32} height={32} className="size-8 rounded-full" />
+            <Image src="/brand/clicksp-logo-128.webp" alt="" width={36} height={36} className="size-9 object-contain" />
             <span>{t("title")}</span>
           </Link>
           <div className="flex items-center gap-3 text-sm">

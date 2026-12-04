@@ -1,3 +1,4 @@
+import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("title"),
     description: t("description"),
     alternates: { canonical: `/${locale}/about`, languages: { fa: "/fa/about", en: "/en/about", "x-default": "/fa/about" } },
-    openGraph: { title: t("title"), description: t("description"), url: `/${locale}/about` },
+    openGraph: { title: t("title"), description: t("description"), url: `/${locale}/about`, images: [SITE_OG_IMAGE] },
   };
 }
 
@@ -52,7 +53,7 @@ export default async function AboutPage({ params }: Props) {
             </h1>
             <p className="max-w-2xl leading-8 text-brand-silver">{t("intro")}</p>
           </div>
-          <Image src="/brand/logo-badge.webp" alt="" width={176} height={176} className="hidden size-44 rounded-full ring-4 ring-brand-orange/40 md:block" priority />
+          <Image src="/brand/clicksp-logo-512.webp" alt="" width={192} height={192} className="hidden size-48 object-contain drop-shadow-xl md:block" priority />
         </div>
       </div>
 
