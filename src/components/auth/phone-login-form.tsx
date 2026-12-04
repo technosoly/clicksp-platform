@@ -2,14 +2,18 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { FormError } from "@/components/auth/form-error";
 import { OtpInput } from "@/components/auth/otp-input";
 import { SubmitButton } from "@/components/auth/submit-button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toNationalMobileDigits } from "@/modules/identity/domain/phone";
 import { phoneLoginAction, type OtpFormState } from "@/modules/identity/api/customer-actions";
 
-/** Two steps: mobile number, then the SMS code. */
+/**
+ * Two steps: mobile number, then the SMS code. Both are one-digit boxes; the
+ * form sends itself once the 11 digits of the number, then the 6 of the code,
+ * are in. On the code step Chrome on Android reads the code from the SMS
+ * (WebOTP) and iPhones offer it above the keyboard.
+ */
 /** `next`: where to go after signing in (checked against an allow-list on the server). */
 export function PhoneLoginForm({ next }: { next?: string }) {
   const t = useTranslations("CustomerAuth");
@@ -24,19 +28,21 @@ export function PhoneLoginForm({ next }: { next?: string }) {
       <form action={action} className="space-y-4" noValidate>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="intent" value="request" />
-        <FormError message={error} />
-        <div className="space-y-2">
-          <Label htmlFor="phone">{t("phone")}</Label>
-          <Input
+        <div className="space-y-3">
+          <Label htmlFor="phone" className="block text-center">
+            {t("phone")}
+          </Label>
+          <OtpInput
             id="phone"
             name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="09xxxxxxxxx"
-            defaultValue={state.phone ?? ""}
-            required
-            dir="ltr"
+            length={11}
+            groups={[4, 3, 4]}
+            autoComplete="tel-national"
+            clearOnError={false}
+            defaultValue={state.phone ? toNationalMobileDigits(state.phone) : ""}
+            normalizePaste={toNationalMobileDigits}
+            testId="phone-boxes"
+            error={error ? { message: error, token: state } : undefined}
           />
         </div>
         <SubmitButton label={t("sendCode")} pendingLabel={t("sending")} testId="otp-request-submit" />
@@ -53,14 +59,14 @@ export function PhoneLoginForm({ next }: { next?: string }) {
       <p className="text-sm text-muted-foreground">
         {t("codeSent")}{" "}
         <span dir="ltr" className="font-semibold">
-          {state.phone}
+          {toNationalMobileDigits(state.phone)}
         </span>
       </p>
       <div className="space-y-3">
         <Label htmlFor="code" className="block text-center">
           {t("code")}
         </Label>
-        <OtpInput id="code" error={codeError ? { message: codeError, token: state } : undefined} />
+        <OtpInput id="code" webOtp error={codeError ? { message: codeError, token: state } : undefined} />
       </div>
     </form>
   );

@@ -3,10 +3,12 @@
 import { refresh } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
+import { env } from "@/lib/env";
 import { currentRequestMeta } from "@/lib/http/server";
 import { isLocale } from "@/lib/i18n/config";
 import { redirect } from "@/lib/i18n/navigation";
 import { logger } from "@/lib/logger";
+import { withWebOtpLine } from "../domain/web-otp";
 import { currentCustomer, setMyName } from "../service/current-customer";
 import { requestPhoneOtp, verifyPhoneOtp } from "../service/customer-auth";
 import { endSession } from "../service/sessions";
@@ -37,7 +39,7 @@ async function requestOtp(form: FormData): Promise<OtpFormState> {
   try {
     const t = await getTranslations({ locale, namespace: "CustomerAuth" });
     const result = await requestPhoneOtp(
-      { phone: phone.data, renderText: (code) => t("smsText", { code }) },
+      { phone: phone.data, renderText: (code) => withWebOtpLine(t("smsText", { code }), env().APP_URL, code) },
       await currentRequestMeta(),
     );
     if (result.status === "sent") return { step: "code", phone: result.phone, expiresInSeconds: result.expiresInSeconds };

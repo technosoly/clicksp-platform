@@ -24,3 +24,14 @@ export function maskPhone(e164: string): string {
   if (e164.length < 8) return "***";
   return `${e164.slice(0, 6)}***${e164.slice(-4)}`;
 }
+
+/**
+ * Pasted or autofilled text for the 11 phone boxes: any form of an Iranian
+ * mobile number becomes 09XXXXXXXXX; anything else keeps just its digits
+ * (Persian and Arabic digits become Latin), at most 11.
+ */
+export function toNationalMobileDigits(input: string): string {
+  const e164 = normalizeIranianMobile(input);
+  if (e164) return `0${e164.slice(3)}`;
+  return toEnDigits(input).replace(/\D/g, "").slice(0, 11);
+}
