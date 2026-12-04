@@ -31,10 +31,14 @@ export function AutoEnglishInput({
   // A field that already has English text was written (or checked) by someone: don't overwrite it.
   const manual = useRef((defaultValue ?? "") !== "");
   const ref = useRef<HTMLInputElement>(null);
-  // After a save the page re-renders with the stored value.
+  // After a save the page re-renders with the stored value (state adjusted during render, not in an effect).
+  const [shownDefault, setShownDefault] = useState(defaultValue);
+  if (shownDefault !== defaultValue) {
+    setShownDefault(defaultValue);
+    setValue(defaultValue ?? "");
+  }
   useEffect(() => {
     manual.current = (defaultValue ?? "") !== "";
-    setValue(defaultValue ?? "");
   }, [defaultValue]);
 
   useEffect(() => {
