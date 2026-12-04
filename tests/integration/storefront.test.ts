@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { db as prisma } from "@/lib/db";
 import { createCategory, updateCategory } from "@/modules/catalog/service/categories";
 import { addIdentifier, createProduct, setProductStatus } from "@/modules/catalog/service/products";
-import { categoryPage, productCardsByIds, productPage, searchShop, shopHome } from "@/modules/catalog/service/storefront";
+import { categoryPage, productCardsByIds, productPage, searchShop, shopFacets, shopFiltered, shopHome } from "@/modules/catalog/service/storefront";
 import { createWarehouse, getWarehouseForAdmin } from "@/modules/inventory/service/warehouses";
 import { recordMovement, shopAvailability } from "@/modules/inventory/service/stock";
 import type { Actor } from "@/modules/rbac/domain/actor";
@@ -21,7 +21,7 @@ const ok = <T extends { status: string }>(result: T): Extract<T, { status: "ok" 
 
 const categoryInput = (parentId = "") => ({ ...testNames("دسته"), parentId, isVehicleSystem: false, isActive: true, sortOrder: "0" });
 
-async function product(actor: Actor, categoryId: string, title: string, publish = true) {
+async function product(actor: Actor, categoryId: string, title: string, publish = true, price = "250000") {
   const created = ok(
     await createProduct(actor, {
       faTitle: title,
@@ -34,7 +34,7 @@ async function product(actor: Actor, categoryId: string, title: string, publish 
       categoryIds: [],
       warrantyMonths: "6",
       sku: `SHOP-${uid()}`,
-      price: "250000",
+      price,
       compareAtPrice: "",
     }),
   );
@@ -137,6 +137,47 @@ describe("storefront catalog", () => {
     expect((await shopAvailability([p.variantId])).get(p.variantId)).toBe("low");
     ok(await recordMovement(ba, p.id, { kind: "receive", variantId: p.variantId, locationId: location, quantity: "10", reference: "", reason: "", adjustmentReason: "" }));
     expect((await shopAvailability([p.variantId])).get(p.variantId)).toBe("in_stock");
+  });
+});
+
+describe("shop filters", () => {
+  it("filters by price range and the brand / model categories, sorts by price, and pages", async () => {
+    const ba = await actorFor("business_admin");
+    const named = (fa: string, parentId = "") => ({ faName: fa, faSlug: "", enName: "", enSlug: "", parentId, isVehicleSystem: false, isActive: true, sortOrder: "0" });
+    const brand = ok(await createCategory(ba, named(`برند ${uid()}`)));
+    const honda = ok(await createCategory(ba, named(`TEST هوندا ${uid()}`, brand.id)));
+    const hondaSub = ok(await createCategory(ba, named(`TEST زیر هوندا ${uid()}`, honda.id)));
+    const model = ok(await createCategory(ba, named(`مدل ${uid()}`)));
+    const cg = ok(await createCategory(ba, named(`TEST CG ${uid()}`, model.id)));
+    const cheap = await product(ba, honda.id, `TEST ارزان ${uid()}`, true, "100000");
+    const mid = await product(ba, hondaSub.id, `TEST متوسط ${uid()}`, true, "200000");
+    const dear = await product(ba, cg.id, `TEST گران ${uid()}`, true, "300000");
+
+    const facets = await shopFacets("fa");
+    expect(facets.brands.map((b) => b.id)).toContain(honda.id);
+    expect(facets.models.map((m) => m.id)).toContain(cg.id);
+    expect(facets.priceRange).not.toBeNull();
+
+    const base = { minPrice: null, maxPrice: null, brands: [] as string[], models: [] as string[], sort: "newest" as const, page: 1 };
+    // A brand matches products filed under it or below it.
+    const byBrand = await shopFiltered("fa", facets, { ...base, brands: [honda.id], sort: "price_desc" });
+    expect(byBrand.products.map((p) => p.id)).toEqual([mid.id, cheap.id]);
+    expect(byBrand.total).toBe(2);
+    const asc = await shopFiltered("fa", facets, { ...base, brands: [honda.id], sort: "price_asc" });
+    expect(asc.products.map((p) => p.id)).toEqual([cheap.id, mid.id]);
+    // Brand and model together: a product must match both.
+    expect((await shopFiltered("fa", facets, { ...base, brands: [honda.id], models: [cg.id] })).total).toBe(0);
+    // Price range in Rial (prices were typed in Toman).
+    const ranged = await shopFiltered("fa", facets, { ...base, models: [cg.id], minPrice: 2_500_000n, maxPrice: 3_000_000n });
+    expect(ranged.products.map((p) => p.id)).toEqual([dear.id]);
+    expect((await shopFiltered("fa", facets, { ...base, models: [cg.id], maxPrice: 2_999_999n })).total).toBe(0);
+    // An id the panel doesn't offer is ignored, not trusted.
+    const ignored = await shopFiltered("fa", facets, { ...base, brands: [cheap.id] });
+    expect(ignored.total).toBeGreaterThanOrEqual(3);
+    // Past the last page: no rows, the total still right.
+    const far = await shopFiltered("fa", facets, { ...base, brands: [honda.id], page: 50 });
+    expect(far.products).toEqual([]);
+    expect(far.total).toBe(2);
   });
 });
 
