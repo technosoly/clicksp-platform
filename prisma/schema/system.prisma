@@ -163,6 +163,7 @@ model Locale {
   productTranslations                ProductTranslation[]
   productVariantTranslations         ProductVariantTranslation[]
   categoryTranslations               CategoryTranslation[]
+  subcategoryTranslations            SubcategoryTranslation[]
   brandTranslations                  BrandTranslation[]
   manufacturerTranslations           ManufacturerTranslation[]
   attributeDefinitionTranslations    AttributeDefinitionTranslation[]

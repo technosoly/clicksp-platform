@@ -5,6 +5,7 @@
  */
 import { Prisma } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
+import { writeProductSubcategories } from "./subcategory-repo";
 import type { CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails, VariantOptions } from "../domain/catalog-input";
 
 type Tx = Prisma.TransactionClient;
@@ -179,6 +180,39 @@ export async function moveCategoryRow(tx: Tx, id: string, parentId: string | nul
   }
 }
 
+/** What still points at a category: sub-categories, products, tax rules and staff scopes. */
+export async function categoryUsage(client: DbClient, id: string) {
+  const [children, products, taxRules, staffScopes] = await Promise.all([
+    client.category.count({ where: { parentId: id, deletedAt: null } }),
+    client.product.findMany({
+      where: { OR: [{ primaryCategoryId: id }, { categories: { some: { categoryId: id } } }] },
+      select: { id: true },
+      take: 10_000,
+    }),
+    client.taxRule.count({ where: { categoryId: id } }),
+    client.userRoleScope.count({ where: { categoryId: id } }),
+  ]);
+  return { children, productIds: products.map((p) => p.id), taxRules, staffScopes };
+}
+
+/**
+ * Deletes a category that has no sub-categories. Products filed under it are
+ * taken out of it (they and their other categories stay); a product whose
+ * main category it was gets its next category as the main one. Its
+ * translations, attribute links and any staff scopes on it go with it.
+ */
+export async function deleteCategoryRow(tx: Tx, id: string): Promise<void> {
+  // Soft-deleted children (none are shown anywhere) would block the delete: lift them to the parent.
+  const current = await tx.category.findUniqueOrThrow({ where: { id }, select: { parentId: true } });
+  await tx.category.updateMany({ where: { parentId: id, deletedAt: { not: null } }, data: { parentId: current.parentId } });
+  await tx.productCategory.deleteMany({ where: { categoryId: id } });
+  await tx.$executeRaw`
+    UPDATE products p
+       SET primary_category_id = (SELECT pc.category_id FROM product_categories pc WHERE pc.product_id = p.id ORDER BY pc.sort_order, pc.created_at LIMIT 1)
+     WHERE p.primary_category_id = ${id}::uuid`;
+  await tx.category.delete({ where: { id } });
+}
+
 // ---------------------------------------------------------------------------
 // Products
 // ---------------------------------------------------------------------------
@@ -304,6 +338,7 @@ export async function getProductDetail(client: DbClient, productId: string) {
       updatedAt: true,
       translations: { select: { locale: true, title: true, slug: true, shortDescription: true } },
       categories: { select: { categoryId: true }, orderBy: { sortOrder: "asc" } },
+      subcategories: { select: { subcategoryId: true } },
       variants: {
         where: { deletedAt: null },
         orderBy: [{ isDefault: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
@@ -351,6 +386,8 @@ async function writeProductTexts(tx: Tx, productId: string, details: ProductDeta
       update: { sortOrder: index },
     });
   }
+  // Brand and model tags: null leaves them as they are.
+  if (details.subcategoryIds) await writeProductSubcategories(tx, productId, details.subcategoryIds);
 }
 
 /** A new draft product with its default variant (price as given, 0 = not priced yet). */

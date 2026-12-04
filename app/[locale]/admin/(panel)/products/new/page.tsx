@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Link } from "@/lib/i18n/navigation";
 import { createProductAction } from "@/modules/catalog/api/catalog-actions";
 import { categoryOptions } from "@/modules/catalog/service/categories";
+import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { authorizeAny } from "@/modules/rbac/service/authorize";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
@@ -17,7 +18,7 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
     locale,
     async (actor) => {
       await authorizeAny(actor, ["product.create"], "products.new");
-      return { categories: await categoryOptions(actor, "product.create"), unit: await getDisplayUnit() };
+      return { categories: await categoryOptions(actor, "product.create"), subcategories: await subcategoryOptions(actor, "product.create"), unit: await getDisplayUnit() };
     },
     "/admin/products/new",
   );
@@ -38,7 +39,7 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
       ) : (
         <Card>
           <ActionForm action={createProductAction} submitLabel={t("createProduct")} testId="admin-product-create" namespace="AdminCatalog">
-            <ProductDetailsFields categories={data.categories} locale={locale} />
+            <ProductDetailsFields categories={data.categories} subcategories={data.subcategories} locale={locale} />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label={t("fields.sku")} htmlFor="sku" hint={t("fields.skuAutoHint")}>
                 <Input id="sku" name="sku" dir="ltr" maxLength={64} autoCapitalize="characters" spellCheck={false} />

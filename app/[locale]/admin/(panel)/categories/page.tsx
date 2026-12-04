@@ -4,12 +4,20 @@ import { CategoryTree } from "@/components/admin/category-tree";
 import { Card, Field, PageHeader, selectClass } from "@/components/admin/admin-ui";
 import { CategoryOptions, categoryName, NameFields } from "@/components/admin/catalog-fields";
 import { Input } from "@/components/ui/input";
+import { Link } from "@/lib/i18n/navigation";
 import { createCategoryAction, moveCategoryAction } from "@/modules/catalog/api/catalog-actions";
 import { listCategoriesForAdmin } from "@/modules/catalog/service/categories";
 import { adminPage } from "@/modules/identity/api/admin-page";
 
-export default async function AdminCategoriesPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AdminCategoriesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { locale } = await params;
+  const deleted = (await searchParams).deleted === "1";
   setRequestLocale(locale);
   const { data } = await adminPage(locale, (actor) => listCategoriesForAdmin(actor), "/admin/categories");
   const t = await getTranslations("AdminCatalog");
@@ -18,7 +26,23 @@ export default async function AdminCategoriesPage({ params }: { params: Promise<
 
   return (
     <>
-      <PageHeader title={t("categoriesTitle")} description={t("categoriesIntro")} testId="admin-categories-heading" />
+      <PageHeader
+        title={t("categoriesTitle")}
+        description={t("categoriesIntro")}
+        testId="admin-categories-heading"
+        actions={
+          data.canCreateRoot ? (
+            <Link href="/admin/subcategories" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:border-brand-orange/60 hover:bg-accent">
+              {t("subcategoriesManage")}
+            </Link>
+          ) : null
+        }
+      />
+      {deleted ? (
+        <p role="status" className="rounded-md bg-success/10 px-3 py-2 text-sm text-success" data-testid="admin-category-deleted">
+          {t("categoryDeletedNote")}
+        </p>
+      ) : null}
       <Card>
         {data.rows.length === 0 ? (
           <p className="text-sm text-muted-foreground" data-testid="admin-categories-empty">

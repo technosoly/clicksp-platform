@@ -48,6 +48,39 @@ export type CategoryInput = z.input<typeof categoryInputSchema>;
 export type CategoryData = z.output<typeof categoryInputSchema>;
 
 // ---------------------------------------------------------------------------
+// Sub-categories (brand, model)
+// ---------------------------------------------------------------------------
+
+export const SUBCATEGORY_KINDS = ["brand", "model"] as const;
+export type SubcategoryKindKey = (typeof SUBCATEGORY_KINDS)[number];
+
+/** At most this many sub-categories on one product. */
+export const MAX_PRODUCT_SUBCATEGORIES = 50;
+
+export interface SubcategoryName {
+  locale: "fa" | "en";
+  name: string;
+  searchName: string;
+}
+
+/** A brand or model: Persian name required, English optional (shown in English, else the Persian one). */
+export const subcategoryInputSchema = z
+  .object({
+    kind: z.enum(SUBCATEGORY_KINDS, "invalid_kind"),
+    faName: requiredText(100, "fa_name_required"),
+    enName: cleanText(100, "invalid_name").optional().default(""),
+    isActive: checkbox,
+    sortOrder,
+  })
+  .transform((v) => {
+    const names: SubcategoryName[] = [{ locale: "fa", name: v.faName, searchName: normalizeForSearch(v.faName) }];
+    if (v.enName) names.push({ locale: "en", name: v.enName, searchName: normalizeForSearch(v.enName) });
+    return { kind: v.kind, isActive: v.isActive, sortOrder: v.sortOrder, names };
+  });
+export type SubcategoryInput = z.input<typeof subcategoryInputSchema>;
+export type SubcategoryData = z.output<typeof subcategoryInputSchema>;
+
+// ---------------------------------------------------------------------------
 // Products
 // ---------------------------------------------------------------------------
 
@@ -81,6 +114,8 @@ export const productDetailsSchema = z
       .transform((v) => (v ? v : null))
       .pipe(z.uuid("category_required").nullable()),
     categoryIds: z.array(z.uuid("invalid_category")).max(20, "invalid_category"),
+    /** Brand and model tags; left out = keep the product's current ones. */
+    subcategoryIds: z.array(z.uuid("invalid_subcategory")).max(MAX_PRODUCT_SUBCATEGORIES, "invalid_subcategory").optional(),
     warrantyMonths: optionalInt(0, 240, "invalid_warranty").optional().default(null),
   })
   .transform((v, ctx) => {
@@ -102,7 +137,8 @@ export const productDetailsSchema = z
       ctx.addIssue({ code: "custom", message: "category_required" });
       return z.NEVER;
     }
-    return { texts, primaryCategoryId, categoryIds, warrantyMonths: v.warrantyMonths };
+    const subcategoryIds = v.subcategoryIds ? [...new Set(v.subcategoryIds)] : null;
+    return { texts, primaryCategoryId, categoryIds, subcategoryIds, warrantyMonths: v.warrantyMonths };
   });
 export type ProductDetailsInput = z.input<typeof productDetailsSchema>;
 export type ProductDetails = z.output<typeof productDetailsSchema>;

@@ -54,6 +54,7 @@ import {
 } from "../repo/catalog-repo";
 import { variantsBySku } from "../repo/import-repo";
 import { adminId, allowedCategories, allows, IS_UUID } from "./catalog-access";
+import { subcategoriesExist } from "./subcategories";
 
 /**
  * Products, variants, prices and part numbers (Phase 6).
@@ -168,8 +169,9 @@ export async function getProductForAdmin(actor: Actor, productId: string) {
 // Products
 // ---------------------------------------------------------------------------
 
-async function validateReferences(details: { categoryIds: string[] }): Promise<string | null> {
+async function validateReferences(details: { categoryIds: string[]; subcategoryIds: string[] | null }): Promise<string | null> {
   for (const id of details.categoryIds) if (!(await getCategory(db(), id))) return "invalid_category";
+  if (details.subcategoryIds && !(await subcategoriesExist(details.subcategoryIds))) return "invalid_subcategory";
   return null;
 }
 
@@ -225,6 +227,7 @@ export async function createProduct(
           titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])),
           sku: sku.data.sku,
           categoryIds: details.categoryIds,
+          subcategoryIds: details.subcategoryIds ?? [],
           price: direct && price ? price.price.toString() : null,
         },
       });
@@ -272,9 +275,19 @@ export async function updateProduct(actor: Actor, productId: string, input: Prod
         entityType: "product",
         entityId: productId,
         before: before
-          ? { titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])), categoryIds: current, warrantyMonths: before.warrantyMonths }
+          ? {
+              titles: Object.fromEntries(before.translations.map((t) => [t.locale, t.title])),
+              categoryIds: current,
+              subcategoryIds: before.subcategories.map((s) => s.subcategoryId),
+              warrantyMonths: before.warrantyMonths,
+            }
           : null,
-        after: { titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])), categoryIds: details.categoryIds, warrantyMonths: details.warrantyMonths },
+        after: {
+          titles: Object.fromEntries(details.texts.map((t) => [t.locale, t.title])),
+          categoryIds: details.categoryIds,
+          ...(details.subcategoryIds ? { subcategoryIds: details.subcategoryIds } : {}),
+          warrantyMonths: details.warrantyMonths,
+        },
       });
     });
     return { status: "ok", id: productId };

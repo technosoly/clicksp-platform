@@ -1,6 +1,6 @@
 /** Tables that hold business data: the system seed must leave every one empty. */
 export const BUSINESS_TABLES = [
-  "users", "user_profiles", "sessions", "manufacturers", "brands", "categories", "attribute_definitions",
+  "users", "user_profiles", "sessions", "manufacturers", "brands", "categories", "subcategories", "attribute_definitions",
   "products", "product_translations", "product_variants", "product_prices", "product_identifiers",
   "product_compatibilities", "compatibility_sources", "motorcycle_manufacturers", "motorcycle_brands",
   "motorcycle_models", "motorcycle_generations", "motorcycle_variants", "customer_vehicles", "warehouses",

@@ -28,7 +28,12 @@ export async function MobileCategories({ categories }: { categories: MenuCategor
     hasImage: c.renditions.length > 0,
     count: c.children.length > 0 ? t("subcategoryCount", { count: formatCount(c.children.length, locale) }) : null,
     allLabel: t("allIn", { name: c.name }),
-    children: c.children,
+    children: c.children.map((s) => ({
+      ...s,
+      allLabel: t("allIn", { name: s.name }),
+      openLabel: t("openSub", { name: s.name }),
+      count: s.children.length > 0 ? formatCount(s.children.length, locale) : null,
+    })),
   }));
   return (
     <SlidePanel name="categories" side="bottom" label={t("categories")} closeLabel={t("closeMenu")} title={t("categories")} testId="mobile-categories">

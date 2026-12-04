@@ -39,8 +39,10 @@ function toRial(amount: string | null, unit: DisplayUnit): Rial | null {
 
 /**
  * The shop page: every published product, newest first, with filters (price
- * range, brand, model) and a sort order, all applied on the server. The
- * filter panel and pages load new results in place (see ShopBrowser).
+ * range, brand, model from the sub-categories) and a sort order, all applied
+ * on the server. On wide screens sort and filters sit together in the
+ * sidebar at the reading start; phones get a drawer. New results load in
+ * place (see ShopBrowser).
  */
 export default async function ShopPage({ params, searchParams }: Props) {
   const { locale: raw } = await params;
@@ -84,7 +86,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
         <div className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <ShopFilterSidebar {...panel} />
           <div className="min-w-0 space-y-4">
-            <div className="flex items-center justify-between gap-2 lg:justify-end">
+            <div className="flex items-center justify-between gap-2 lg:hidden">
               <ShopFilterButton />
               <ShopSortSelect />
             </div>

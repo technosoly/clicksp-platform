@@ -83,7 +83,7 @@ export async function topCategories(client: DbClient, take?: number) {
   });
 }
 
-/** Active root categories with their active children, for the phone categories sheet (bounded). */
+/** Active root categories with two levels of active children, for the phone categories sheet (bounded). */
 export async function menuCategories(client: DbClient) {
   return client.category.findMany({
     where: { parentId: null, isActive: true, deletedAt: null },
@@ -97,7 +97,16 @@ export async function menuCategories(client: DbClient) {
         where: { isActive: true, deletedAt: null },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
         take: 12,
-        select: { id: true, translations: nameSelect },
+        select: {
+          id: true,
+          translations: nameSelect,
+          children: {
+            where: { isActive: true, deletedAt: null },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+            take: 12,
+            select: { id: true, translations: nameSelect },
+          },
+        },
       },
     },
   });
@@ -174,8 +183,8 @@ export type ShopSortKey = "newest" | "price_asc" | "price_desc";
 /**
  * One page of published product ids for the shop's filters, in the asked
  * order, and how many there are in all. Prices are those of the main version
- * (what the card shows). Each group is a set of category ids; a product must
- * be in at least one category of every group. Every value is a bound
+ * (what the card shows). Each group is a set of sub-category ids (brands,
+ * models); a product must carry at least one of every group. Every value is a bound
  * parameter; the sort only picks one of three fixed ORDER BY clauses.
  */
 export async function filteredProductIds(
@@ -188,7 +197,7 @@ export async function filteredProductIds(
   if (filter.minPrice !== null) conditions.push(Prisma.sql`d.price >= ${filter.minPrice}`);
   if (filter.maxPrice !== null) conditions.push(Prisma.sql`d.price <= ${filter.maxPrice}`);
   for (const group of filter.groups) {
-    conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id = ANY(${[...group]}::uuid[]))`);
+    conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM product_subcategories ps WHERE ps.product_id = p.id AND ps.subcategory_id = ANY(${[...group]}::uuid[]))`);
   }
   const where = Prisma.join(conditions, " AND ");
   const order =
@@ -216,25 +225,15 @@ export async function publishedPriceRange(client: DbClient): Promise<{ min: bigi
 }
 
 /**
- * Active categories whose name (in any language, search-normalized) starts
- * with one of the prefixes, shallowest first, with their active children:
- * the "brand" and "model" categories the shop filters by.
+ * Active sub-categories of a kind (brand or model) that at least one
+ * published product carries: what the shop's filter panel offers.
  */
-export async function categoriesNamed(client: DbClient, prefixes: readonly string[]) {
-  return client.category.findMany({
-    where: { isActive: true, deletedAt: null, translations: { some: { OR: prefixes.map((p) => ({ searchName: { startsWith: p } })) } } },
-    orderBy: [{ depth: "asc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
-    take: 5,
-    select: {
-      id: true,
-      translations: { select: { locale: true, name: true, searchName: true } },
-      children: {
-        where: { isActive: true, deletedAt: null },
-        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-        take: 100,
-        select: { id: true, translations: nameSelect },
-      },
-    },
+export async function shopSubcategories(client: DbClient, kind: "brand" | "model") {
+  return client.subcategory.findMany({
+    where: { kind, isActive: true, products: { some: { product: PUBLISHED } } },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    take: 300,
+    select: { id: true, translations: { select: { locale: true, name: true } } },
   });
 }
 

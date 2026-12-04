@@ -75,6 +75,8 @@ Each rule below has an integration test in `tests/integration/`.
 - `customer_vehicles` is "my garage" (one primary bike per customer).
 - Admin screens (Phase 6, part 2b): `src/modules/vehicles` (catalog) and `src/modules/compatibility` (links). Admins type model years as solar (1300–1499, stored +621) or Gregorian years; storage is always Gregorian.
 
+**Sub-categories** (`subcategories` with `kind` brand | model, `subcategory_translations`, `product_subcategories`): brand and model tags beside the category tree, used by the shop's brand and model filters. Hard-deleted (tags cascade; products stay). Categories are deleted from the admin only when they have no children and no tax rule: products are taken out of them first (`category.deleted` audit keeps their ids).
+
 How this supports the storefront structure Sogand chose (shop by motorcycle make → model → year → variant with parts grouped by system, shop by category, part-number search): top-level part categories flagged `is_vehicle_system` are the "systems" (engine, brakes, electrical, ...); a bike's parts are the verified fitment rows joined to the product's categories.
 
 ### Inventory
