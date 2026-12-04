@@ -83,7 +83,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           </svg>
         </PanelTrigger>
         <Link href="/" className="flex min-w-0 items-center gap-2" aria-label={name}>
-          <Image src="/brand/logo-badge-96.webp" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
+          <Image src="/brand/clicksp-logo-128.webp" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" />
           <span className="truncate font-bold">{name}</span>
         </Link>
         <div className="ms-auto flex shrink-0 items-center">
@@ -104,7 +104,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
       <MobileCategories categories={categories} />
       <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:flex lg:flex-nowrap lg:gap-x-4">
         <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={name}>
-          <Image src="/brand/logo-badge-96.webp" alt="" width={40} height={40} className="size-10 rounded-full" />
+          <Image src="/brand/clicksp-logo-128.webp" alt="" width={52} height={52} className="size-13 shrink-0 object-contain" />
           <span className="text-lg font-bold" data-testid="header-site-name">{name}</span>
         </Link>
         <SearchForm

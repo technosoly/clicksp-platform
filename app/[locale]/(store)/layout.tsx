@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { FooterSlot } from "@/components/layout/footer-slot";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteHeader } from "@/components/layout/site-header";
 import { siteWording } from "@/components/layout/site-wording";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CartStateProvider } from "@/components/store/cart-state";
+import { SITE_OG_IMAGE } from "@/components/store/seo";
 import { shopLocale } from "@/components/store/shop-locale";
 import { currentCustomer } from "@/modules/identity/service/current-customer";
 import { cartOwner } from "@/modules/sales/api/cart-owner";
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: site.seoTitle, template: `%s | ${site.name}` },
     description: site.seoDescription,
     applicationName: site.name,
-    openGraph: { siteName: site.name, locale: locale === "en" ? "en_US" : "fa_IR", type: "website" },
+    openGraph: { siteName: site.name, locale: locale === "en" ? "en_US" : "fa_IR", type: "website", images: [SITE_OG_IMAGE] },
   };
 }
 
@@ -50,7 +52,9 @@ export default async function StoreLayout({
         <main id="main" className="flex-1">
           {children}
         </main>
-        <SiteFooter site={site} />
+        <FooterSlot>
+          <SiteFooter site={site} />
+        </FooterSlot>
         <MobileTabBar count={cart.count} />
         <CartDrawer cart={cart} locale={locale} />
       </div>

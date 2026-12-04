@@ -23,7 +23,7 @@ export function InvoiceSheet({ data }: { data: InvoiceData }) {
     <article className="invoice-sheet space-y-4 bg-white text-brand-charcoal sm:space-y-5" data-testid="invoice-sheet" data-kind={data.kind}>
       <header className="overflow-hidden rounded-2xl border border-brand-charcoal/15">
         <div className="flex flex-wrap items-center gap-3 bg-brand-charcoal px-4 py-3 text-brand-offwhite sm:gap-4 sm:px-5 sm:py-4 print:bg-brand-charcoal">
-          <Image src="/brand/logo-badge-96.webp" alt="" width={56} height={56} className="size-11 shrink-0 rounded-full bg-white sm:size-14" />
+          <Image src="/brand/clicksp-logo-128.webp" alt="" width={64} height={64} className="size-12 shrink-0 object-contain sm:size-16" />
           <div className="min-w-0 flex-1">
             <p className="text-lg font-extrabold sm:text-xl" data-testid="invoice-store-name">
               {data.store.name}

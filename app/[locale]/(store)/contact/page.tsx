@@ -1,3 +1,4 @@
+import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import { siteWording } from "@/components/layout/site-wording";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t("title"),
     description: t("description"),
     alternates: { canonical: `/${locale}/contact`, languages: { fa: "/fa/contact", en: "/en/contact", "x-default": "/fa/contact" } },
-    openGraph: { title: t("title"), description: t("description"), url: `/${locale}/contact` },
+    openGraph: { title: t("title"), description: t("description"), url: `/${locale}/contact`, images: [SITE_OG_IMAGE] },
   };
 }
 
