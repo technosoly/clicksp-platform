@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed (About page redesign)
-- The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (`public/about/storefront-night.webp`, 2400 px WebP), shown whole on every screen, with short soft fades on its sides (1.5%) and bottom (3%). Below it, the store's statement (message `About.statement`) is one justified block aligned to the start side. Text, spacing and boxes scale together with the screen width.
+- The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (`public/about/storefront-night-2.webp`, 2400 px WebP), shown whole on every screen, with short soft fades on its sides (1.5%) and bottom (3%). Below it, the store's statement (message `About.statement`) is one justified block aligned to the start side. Text, spacing and boxes scale together with the screen width.
 - Removed: the dark top band with the logo, the headline, the intro, the eyebrow, the breadcrumb, "Our story", and the "What we sell" and "Have a question?" boxes. The page heading stays for screen readers.
 - The four promises (genuine parts, fitment, delivery, advice) are at the bottom of the page as light glass cards in the site colours (white to silver, brand orange icons), two per row on phones and four on wide screens.
 - Page appearance editor: the About page's elements are page, header photo, statement and promises; its "About us" content form is no longer listed, since the page no longer shows that text.

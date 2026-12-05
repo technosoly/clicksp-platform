@@ -38,7 +38,7 @@ export default async function AboutPage({ params }: Props) {
       <div className="about-hero" data-look="about.hero">
         <div className="about-hero-inner">
           <div className="about-photo">
-            <Image src="/about/storefront-night.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
+            <Image src="/about/storefront-night-2.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
           </div>
           <section className="about-statement mx-auto max-w-4xl px-5" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
             <p className="about-statement-text text-brand-charcoal">{t("statement")}</p>
