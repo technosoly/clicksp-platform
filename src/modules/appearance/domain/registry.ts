@@ -121,7 +121,7 @@ export const LOOK_PAGES = [
     group: "layout",
     path: "/",
     layout: "store",
-    elements: [look("footer", "bar"), look("footer", "inner"), tid("note", "footer-note"), tid("reach", "footer-reach"), css("socialLinks", '[data-testid="footer-social"] a'), tid("pages", "footer-pages"), css("pageLinks", '[data-testid="footer-pages"] a'), tid("tagline", "footer-tagline"), look("footer", "rights")],
+    elements: [look("footer", "bar"), look("footer", "inner"), look("footer", "brand"), look("footer", "logo"), tid("siteName", "footer-site-name"), tid("quick", "footer-quick"), css("quickLinks", '[data-testid="footer-quick"] a'), tid("reach", "footer-reach"), css("socialLinks", '[data-testid="footer-social"] a'), tid("trust", "footer-trust"), tid("note", "footer-note"), tid("pages", "footer-pages"), css("pageLinks", '[data-testid="footer-pages"] a'), look("footer", "rights")],
     texts: ["Footer"],
     content: ["footer"],
   },
