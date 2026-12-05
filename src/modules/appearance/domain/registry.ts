@@ -199,9 +199,8 @@ export const LOOK_PAGES = [
     group: "info",
     path: "/about",
     layout: "store",
-    elements: [look("about", "page"), look("about", "hero"), tid("heading", "about-heading"), tid("values", "about-values"), tid("story", "about-story"), look("about", "cta")],
+    elements: [look("about", "page"), look("about", "hero"), look("about", "statement"), tid("values", "about-values")],
     texts: ["About"],
-    content: ["about"],
   },
   {
     key: "contact",

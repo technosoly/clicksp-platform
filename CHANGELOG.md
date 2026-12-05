@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (About page redesign)
+- The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (`public/about/storefront-night.webp`, 2400 px WebP), shown whole on every screen. Only its bottom edge fades into the page colour, and the store's statement (new messages `About.statement.lead` / `About.statement.body`) starts just inside it. Text, spacing and boxes scale together with the screen width.
+- Removed: the dark top band with the logo, the headline, the intro, the eyebrow, the breadcrumb, "Our story", and the "What we sell" and "Have a question?" boxes. The page heading stays for screen readers.
+- The four promises (genuine parts, fitment, delivery, advice) are at the bottom of the page as light glass cards in the site colours (white to silver, brand orange icons), two per row on phones and four on wide screens.
+- Page appearance editor: the About page's elements are page, header photo, statement and promises; its "About us" content form is no longer listed, since the page no longer shows that text.
+
 ### Changed (Website section: one appearance editor, Super Admin only)
 - The admin panel's **Website** section now holds only **Page appearance** (`/admin/appearance`), open to the Super Admin alone. In it every page's look can be changed: site-wide colours, header, home top bar (logo, search bar, options), footer, home, shop, category, search, product, cart, checkout, about, contact, information pages, customer sign-in, admin sign-in and the not-found page.
 - Each page shows a live preview of the real page on desktop, tablet or phone, in Persian or English. Click an element in the preview (or pick it from the list) and set its colour, background, text size and weight, line height, alignment, spacing, corners, border, shadow, width, height, visibility and (where it makes sense) its position, separately for each device. Any page's wording can be replaced in both languages. Undo / redo, and the draft saves itself.

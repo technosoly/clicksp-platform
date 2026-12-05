@@ -1666,10 +1666,12 @@
   },
   "About": {
     "title": "About us",
-    "eyebrow": "About Clicksp Spare Parts",
     "description": "Clicksp Spare Parts is an online store for genuine motorcycle parts and accessories, with fitment checks for your model and delivery across Iran.",
-    "headline": "The right part for your motorcycle",
-    "intro": "We sell motorcycle spare parts and accessories with exact part numbers and fitment information, so you buy a part that really fits your bike, without guesswork.",
+    "photoAlt": "The Clicksp Spare Parts storefront at night, with motorcycles parked in front of the windows",
+    "statement": {
+      "lead": "Our store exists to offer the best, highest-quality motorcycle spare parts, accessories and body parts.",
+      "body": "We have always worked to bring our customers genuine, quality products they can buy with confidence. Quality, authenticity and customer satisfaction are our top priorities. We believe a safe purchase depends on genuine products and reliable service. Our goal is an easy, trustworthy and satisfying experience for everyone who loves motorcycles."
+    },
     "valuesLabel": "Why Clicksp",
     "values": {
       "genuine": {
@@ -1688,23 +1690,7 @@
         "title": "Expert advice",
         "text": "Not sure which part you need? Our team will help you before you buy."
       }
-    },
-    "storyTitle": "Our story",
-    "story": {
-      "p1": "Clicksp Spare Parts started with a simple goal: finding the right part for a motorcycle shouldn't be hard, slow or full of guesswork. Many riders visit several shops for a simple brake pad or oil filter and still aren't sure it fits their bike.",
-      "p2": "We organise our catalogue by manufacturer part number and compatible models, so once you choose your motorcycle you only see parts made for it. From engine and brake parts to electrical items, oil, filters and accessories, everything comes with a clear price and real stock.",
-      "p3": "We believe trust is built on honesty. That's why we describe every item accurately, answer your questions before you buy, and stay with you after the sale."
-    },
-    "rangeTitle": "What we sell",
-    "range": {
-      "consumables": "Motorcycle consumables",
-      "body": "Motorcycle body parts",
-      "accessories": "Accessories"
-    },
-    "ctaTitle": "Have a question?",
-    "ctaText": "Get in touch and we'll help you find the right part for your bike.",
-    "ctaContact": "Contact us",
-    "ctaShop": "Parts by motorcycle"
+    }
   },
   "AdminContact": {
     "save": "Save",

@@ -109,16 +109,17 @@ test("the Super Admin sets the contact details and visitors see them on the Cont
   await expect(page).toHaveURL(/\/en\/contact$/);
 });
 
-test("the About page shows the store's story and links to Contact", async ({ page }) => {
+test("the About page shows the storefront photo, the store's statement and four promises", async ({ page }) => {
   await page.goto("/fa");
   await page.getByTestId("footer-about").click();
   await expect(page).toHaveURL(/\/fa\/about$/);
-  await expect(page.getByTestId("about-heading")).toBeVisible();
+  await expect(page.getByTestId("about-heading")).toHaveText("درباره ما");
+  await expect(page.getByRole("img", { name: /فروشگاه کلیک لوازم یدکی/ })).toBeVisible();
+  await expect(page.getByTestId("about-statement")).toContainText("رضایت مشتریان");
   await expect(page.getByTestId("about-values").getByRole("heading")).toHaveCount(4);
-  await expect(page.getByTestId("about-story")).not.toBeEmpty();
+  await expect(page.getByTestId("about-story")).toHaveCount(0);
   await expect(page).toHaveTitle(/درباره ما/);
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/fa\/about$/);
-  await page.getByTestId("about-contact-link").click();
-  await expect(page).toHaveURL(/\/fa\/contact$/);
-  await expect(page.getByTestId("contact-heading")).toBeVisible();
+  await page.goto("/en/about");
+  await expect(page.getByTestId("about-statement")).toContainText("customer satisfaction");
 });
