@@ -17,13 +17,13 @@ const globe = (
  * look (desktop header) shows each language as its own bordered button with
  * a globe icon, matching the other top bar items.
  */
-export function LanguageSwitcher({ compact = false, boxed = false, itemClassName }: { compact?: boolean; boxed?: boolean; itemClassName?: string }) {
+export function LanguageSwitcher({ compact = false, boxed = false, itemClassName, look }: { compact?: boolean; boxed?: boolean; itemClassName?: string; look?: string }) {
   const t = useTranslations("LanguageSwitcher");
   const pathname = usePathname();
   const current = useLocale();
 
   return (
-    <nav aria-label={t("label")} className={cn("flex items-center", boxed ? "gap-1 text-sm" : compact ? "gap-0.5 text-xs" : "gap-1 text-sm")}>
+    <nav aria-label={t("label")} className={cn("flex items-center", boxed ? "gap-1 text-sm" : compact ? "gap-0.5 text-xs" : "gap-1 text-sm")} data-look={look}>
       {locales.map((locale) => (
         <Link
           key={locale}

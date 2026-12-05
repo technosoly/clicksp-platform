@@ -7,13 +7,13 @@ import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { parseSiteInput, readSiteAppearance, type SiteAppearance, type SiteInput } from "../domain/site-appearance";
 import { readStoreSettings, writeStoreSetting } from "../repo/settings-repo";
 
-/** The storefront's name, wording, social links and announcement bar (store setting `store.site`, settings.store). */
+/** The storefront's name, wording, social links and announcement bar (store setting `store.site`, edited in the page appearance editor with appearance.edit). */
 
 const KEY = "store.site";
 
 async function allow(actor: Actor): Promise<string> {
-  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("settings.store", "not_admin");
-  await authorize(actor, "settings.store");
+  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("appearance.edit", "not_admin");
+  await authorize(actor, "appearance.edit");
   return actor.userId;
 }
 

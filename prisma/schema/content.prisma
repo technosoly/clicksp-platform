@@ -393,3 +393,43 @@ model BannerTranslation {
   @@unique([bannerId, locale])
   @@map("banner_translations")
 }
+
+// PAGE APPEARANCE EDITOR (Super Admin only). One working draft for the whole
+// site and an append-only history of published versions; the newest
+// revision is what visitors see. The document is JSON validated by Zod in
+// src/modules/appearance (style values from fixed lists and ranges, wording
+// as plain text, and sanitized CSS); nothing in it is ever executed.
+// The article, banner, menu and builder tables above are retired (their
+// screens and code were removed) and kept only so no stored data is lost.
+
+/// The working draft (one row, key 'site'). `version` rises on every save,
+/// so two editor tabs can't silently overwrite each other.
+model AppearanceDraft {
+  key         String   @id @db.VarChar(20)
+  document    Json
+  version     Int      @default(1)
+  updatedById String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation("AppearanceDraftUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([updatedById])
+  @@map("appearance_drafts")
+}
+
+/// A published version of the whole site's look (append-only: rows are never
+/// changed or deleted; going back publishes an older document again).
+model AppearanceRevision {
+  id            String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  revisionNo    Int      @unique @map("revision_no")
+  document      Json
+  /// The revision number this one was restored from, if any.
+  restoredFrom  Int?     @map("restored_from")
+  publishedById String   @map("published_by") @db.Uuid
+  publishedAt   DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  publishedBy User @relation("AppearanceRevisionPublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+
+  @@index([publishedById])
+  @@map("appearance_revisions")
+}

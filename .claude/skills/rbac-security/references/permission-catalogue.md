@@ -43,13 +43,9 @@ Super Admin can change bundles; escalation guards still apply.
 | payment_provider.view | ✓ | ✓ | – |
 | payment_provider.configure | ✓ (MFA) | – | – |
 | shipping.configure | ✓ | ✓ | – |
-| article.manage | ✓ | ✓ | S |
-| content.manage | ✓ | ✓ | – |
-| menu.manage | ✓ | ✓ | – |
-| banner.manage | ✓ | ✓ | – |
-| pagebuilder.edit | ✓ | – | – |
-| pagebuilder.publish | ✓ | – | – |
-| theme.manage | ✓ | – | – |
+| appearance.edit | ✓ | – | – |
+| appearance.code | ✓ (MFA) | – | – |
+| appearance.publish | ✓ (MFA) | – | – |
 | user.manage_staff | ✓ | ✓ | – |
 | user.manage_admins | ✓ | – | – |
 | role.manage | ✓ (MFA) | – | – |

@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CatalogImage, ImagePlaceholder } from "@/components/media/catalog-image";
@@ -26,8 +27,9 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
   const [t, unit, cart] = await Promise.all([getTranslations("Cart"), getDisplayUnit(), cartOwner().then((owner) => viewCart(owner, locale))]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6">
-      <h1 className="text-2xl font-extrabold">{t("title")}</h1>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6" data-look="cart.page">
+      <PageLook page="cart" />
+      <h1 className="text-2xl font-extrabold" data-look="cart.heading">{t("title")}</h1>
       {cart.lines.length === 0 ? (
         <div className="space-y-3 rounded-lg border p-6 text-center" data-testid="cart-empty">
           <p>{t("empty")}</p>

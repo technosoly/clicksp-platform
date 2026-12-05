@@ -27,10 +27,6 @@ export const BUSINESS_AUDIT_PREFIXES: readonly string[] = [
   "expense.",
   "income.",
   "shipping.",
-  "article.",
-  "content.",
-  "menu.",
-  "banner.",
   "settings.store.",
 ];
 

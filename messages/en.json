@@ -51,10 +51,10 @@
           "cta": "Choose a motorcycle"
         },
         "guides": {
-          "eyebrow": "Clicksp articles",
-          "title": "Maintenance and part replacement guides",
-          "subtitle": "Service tips and simple repairs for riders.",
-          "cta": "Read the articles"
+          "eyebrow": "Clicksp shop",
+          "title": "Motorcycle parts and accessories in one place",
+          "subtitle": "Browse the shop and find the part you need.",
+          "cta": "Go to the shop"
         }
       }
     }
@@ -62,8 +62,6 @@
   "Footer": {
     "rights": "All rights reserved, {name}.",
     "pagesLabel": "Store information",
-    "blog": "Articles",
-    "moreLabel": "More links",
     "about": "About us",
     "contact": "Contact us",
     "socialLabel": "Social networks",
@@ -127,8 +125,6 @@
       "approvals": "Approvals",
       "shipping": "Shipping",
       "payments": "Payment gateways",
-      "content": "Content",
-      "pageBuilder": "Page builder",
       "users": "Admins and staff",
       "roles": "Roles and permissions",
       "audit": "Audit log",
@@ -136,12 +132,9 @@
       "account": "My account",
       "imports": "Product import",
       "returns": "Returns",
-      "articles": "Articles",
-      "banners": "Banners",
-      "menus": "Menus",
-      "siteSettings": "Site appearance",
       "customerOrders": "Customer orders",
-      "subcategories": "Sub-categories"
+      "subcategories": "Sub-categories",
+      "appearance": "Page appearance"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -471,12 +464,6 @@
       "report": "Reports",
       "payment_provider": "Payment gateways",
       "shipping": "Shipping",
-      "article": "Articles",
-      "content": "Content",
-      "menu": "Menus",
-      "banner": "Banners",
-      "pagebuilder": "Page builder",
-      "theme": "Theme",
       "user": "Admin accounts",
       "role": "Roles",
       "settings": "Settings",
@@ -484,7 +471,8 @@
       "backup": "Backups",
       "deployment": "Deployments",
       "audit": "Audit log",
-      "monitoring": "Monitoring"
+      "monitoring": "Monitoring",
+      "appearance": "Site page appearance"
     },
     "keys": {
       "product_view": "View products",
@@ -531,13 +519,6 @@
       "payment_provider_view": "View payment gateways",
       "payment_provider_configure": "Configure payment gateways",
       "shipping_configure": "Configure shipping",
-      "article_manage": "Manage articles",
-      "content_manage": "Manage website content",
-      "menu_manage": "Manage menus",
-      "banner_manage": "Manage banners",
-      "pagebuilder_edit": "Edit pages in the page builder",
-      "pagebuilder_publish": "Publish pages",
-      "theme_manage": "Manage the theme",
       "user_manage_staff": "Manage Store Staff accounts",
       "user_manage_admins": "Manage admin accounts",
       "role_manage": "Manage roles and permissions",
@@ -552,7 +533,10 @@
       "audit_view_all": "Read the full audit log",
       "audit_view_business": "Read the business audit log",
       "monitoring_view": "Technical monitoring",
-      "order_edit": "Edit orders (customer, delivery, address)"
+      "order_edit": "Edit orders (customer, delivery, address)",
+      "appearance_edit": "Edit the look and wording of site pages (draft)",
+      "appearance_publish": "Publish the page look and bring back older versions",
+      "appearance_code": "Edit page code (CSS)"
     }
   },
   "AdminAudit": {
@@ -1437,84 +1421,6 @@
       "not_found": "This gateway is not set up on this server."
     }
   },
-  "AdminContent": {
-    "title": "Content",
-    "intro": "The store's information pages. Once written, each page is linked at the bottom of every page of the site.",
-    "pagesTitle": "Information pages",
-    "pagesHelp": "A page that hasn't been written yet isn't shown on the site.",
-    "keys": {
-      "about": "About us",
-      "contact": "Contact us",
-      "shipping": "Shipping and delivery",
-      "returns": "Returns",
-      "terms": "Terms and conditions",
-      "privacy": "Privacy"
-    },
-    "publishedAt": "Published {time}",
-    "noEnglish": "No English version",
-    "notWritten": "Not written",
-    "notWrittenIntro": "This page hasn't been written yet.",
-    "revision": "Version {number}. Each save publishes a new version and earlier versions are kept.",
-    "formatHelp": "Write plain text. A line starting with \"## \" is a heading, a line starting with \"- \" is a list item, and a blank line separates paragraphs.",
-    "view": "View on the site",
-    "back": "Back to content",
-    "publish": "Save and publish",
-    "fields": {
-      "faTitle": "Persian title",
-      "faBody": "Persian text",
-      "enTitle": "English title",
-      "enBody": "English text",
-      "enHint": "Optional. When empty, the English site shows the Persian text."
-    },
-    "errors": {
-      "title_required": "Enter the Persian title.",
-      "title_too_long": "Titles are at most 200 characters.",
-      "body_required": "Enter the Persian text.",
-      "body_too_long": "The text is at most 20,000 characters.",
-      "body_too_many_blocks": "The text has more than 200 paragraphs and lists.",
-      "body_block_too_long": "A paragraph, heading or list item is too long (paragraphs 5,000, headings 200 and list items 500 characters; at most 50 items per list).",
-      "english_incomplete": "For the English version, write both the title and the text, or leave both empty.",
-      "not_found": "Not found."
-    },
-    "messages": {
-      "published": "Published."
-    },
-    "contactTitle": "Contact details",
-    "contactHelp": "Address, phone, opening hours and map for the Contact us page.",
-    "contactEdit": "Edit contact details",
-    "mapTitle": "Where do I edit each part of the site?",
-    "mapHelp": "Pick a part to open its editor.",
-    "parts": {
-      "home": {
-        "title": "Home page",
-        "help": "Section order, the top text, text sections and call-outs, with preview"
-      },
-      "slider": {
-        "title": "Slider and banners",
-        "help": "Pictures and text of the home page slider"
-      },
-      "menus": {
-        "title": "Menus",
-        "help": "Links in the header and footer menus"
-      },
-      "site": {
-        "title": "Site appearance",
-        "help": "Name, tagline, announcement bar, footer text, social links and Google text"
-      },
-      "contact": {
-        "title": "Contact details",
-        "help": "Address, phone, email, opening hours and maps"
-      },
-      "pages": {
-        "title": "Information pages",
-        "help": "About, terms, privacy, shipping and returns"
-      },
-      "articles": {
-        "title": "Articles",
-        "help": "Write and publish blog articles"
-      }
-    }
-  },
   "AdminImports": {
     "title": "Product import",
     "intro": "Load or update many products at once from a spreadsheet saved as CSV.",
@@ -1729,289 +1635,6 @@
       "refunded": "Refund recorded."
     }
   },
-  "AdminWebsite": {
-    "articles": {
-      "title": "Articles",
-      "intro": "Articles and guides on the store's blog.",
-      "new": "New article",
-      "empty": "No articles yet.",
-      "deleted": "The article was deleted.",
-      "updated": "Changed {date} · {name}",
-      "previous": "Previous",
-      "next": "Next",
-      "back": "Back to articles",
-      "view": "View on the site",
-      "create": "Create",
-      "save": "Save",
-      "createdNotice": "The article was created.",
-      "formatHelp": "Text format: a blank line starts a new paragraph, \"## \" starts a heading and \"- \" starts a list item. No HTML.",
-      "persian": "Persian",
-      "english": "English (optional)",
-      "englishHint": "Leave empty if the article is only in Persian; English visitors then see the Persian text.",
-      "draftOnly": "You can save drafts; an admin reviews and publishes them.",
-      "lockedForStaff": "This article has been published. Only an admin can change it now.",
-      "cover": "Cover picture",
-      "coverHelp": "Shown on the blog list and at the top of the article (wide, 16:9 works best).",
-      "deleteTitle": "Delete article",
-      "deleteHelp": "Removes the article from the site and this list. This can't be undone.",
-      "deleteConfirm": "Yes, delete this article",
-      "delete": "Delete",
-      "status": {
-        "draft": "Draft",
-        "published": "Published",
-        "archived": "Hidden"
-      },
-      "fields": {
-        "status": "Status",
-        "title": "Title",
-        "slug": "Address (slug)",
-        "slugHint": "Leave empty to make it from the title.",
-        "excerpt": "Summary",
-        "body": "Text",
-        "bodyHint": "Blank line = new paragraph, ## = heading, - = list item."
-      }
-    },
-    "menus": {
-      "title": "Menus",
-      "intro": "Your own links in the site header and footer.",
-      "save": "Save menu",
-      "faLabel": "Persian label",
-      "enLabel": "English label (optional)",
-      "link": "Link",
-      "rowFa": "Link {n} Persian label",
-      "rowEn": "Link {n} English label",
-      "rowLink": "Link {n} address",
-      "linkHelp": "A store address starting with / (for example /c/brakes or /pages/about), or a full https:// address (opens in a new tab). Leave a row empty to skip it.",
-      "keys": {
-        "header": "Header menu",
-        "footer": "Footer menu"
-      },
-      "help": {
-        "header": "Up to 6 links shown next to \"Motorcycles\" in the header.",
-        "footer": "Up to 12 links shown in the footer."
-      }
-    },
-    "banners": {
-      "title": "Banners",
-      "intro": "The slides at the top of the home page.",
-      "empty": "No banners yet.",
-      "deleted": "The banner was deleted.",
-      "live": "Showing",
-      "scheduled": "Scheduled",
-      "off": "Off",
-      "order": "Order {n}",
-      "new": "New banner",
-      "newHelp": "A wide picture (about 3:1, at least 1600 pixels wide) and a title. You can add a phone picture after creating it.",
-      "create": "Create",
-      "save": "Save",
-      "back": "Back to banners",
-      "editIntro": "Text, link and dates of this banner.",
-      "createdNotice": "The banner was created.",
-      "persian": "Persian",
-      "english": "English (optional)",
-      "englishHint": "Leave empty to show the Persian text to English visitors.",
-      "desktopTitle": "Wide-screen picture",
-      "desktopHelp": "About 3:1, at least 1600 pixels wide.",
-      "mobileTitle": "Phone picture (optional)",
-      "mobileHelp": "About 4:3. Without it, phones show the wide picture.",
-      "deleteTitle": "Delete banner",
-      "deleteHelp": "Removes the banner and its pictures. This can't be undone.",
-      "deleteConfirm": "Yes, delete this banner",
-      "delete": "Delete",
-      "fields": {
-        "title": "Title",
-        "subtitle": "Subtitle",
-        "cta": "Button label",
-        "ctaHint": "Optional; needs a link.",
-        "alt": "Picture description",
-        "altHint": "For screen readers; the title is used if empty.",
-        "href": "Link",
-        "hrefHint": "A store address starting with /, or a full https:// address.",
-        "sortOrder": "Order",
-        "startsOn": "First day",
-        "endsOn": "Last day",
-        "datesHint": "Optional (Tehran time).",
-        "isActive": "Show this banner",
-        "desktopImage": "Wide-screen picture",
-        "desktopImageHint": "JPEG, PNG, WebP or AVIF, up to 10 MB."
-      }
-    },
-    "errors": {
-      "fa_title_required": "Enter the Persian title.",
-      "en_title_required": "Enter the English title.",
-      "title_too_long": "The title is too long.",
-      "fa_slug_invalid": "The Persian address can use only letters, digits and dashes.",
-      "en_slug_invalid": "The English address can use only letters, digits and dashes.",
-      "fa_slug_taken": "Another article already uses this Persian address.",
-      "en_slug_taken": "Another article already uses this English address.",
-      "slug_taken": "Another article already uses this address.",
-      "excerpt_too_long": "The summary is too long.",
-      "fa_body_required": "Write the Persian text.",
-      "en_body_required": "Write the English text.",
-      "body_too_long": "The text is too long.",
-      "body_too_many_blocks": "The text has too many parts.",
-      "body_block_too_long": "A paragraph, heading or list item is too long.",
-      "english_incomplete": "For English, fill in both the title and the text, or leave all English fields empty.",
-      "invalid_status": "Choose a valid status.",
-      "not_draft": "This article was published meanwhile, so only an admin can change it now.",
-      "menu_label_required": "Each link needs a Persian label.",
-      "menu_label_too_long": "A label is too long.",
-      "invalid_link": "A link must be a store address starting with / (for example /c/brakes) or a full https:// address.",
-      "text_too_long": "One of the texts is too long.",
-      "cta_needs_link": "A button label needs a link.",
-      "invalid_order": "The order must be a whole number from 0 to 999.",
-      "invalid_date": "Enter a valid date.",
-      "end_before_start": "The last day must be on or after the first day.",
-      "image_missing": "Choose a picture file.",
-      "image_too_large": "The picture is larger than 10 MB.",
-      "image_type": "That file isn't a picture we can use (JPEG, PNG, WebP or AVIF).",
-      "image_too_small": "The picture is too small (at least 200 pixels on each side).",
-      "invalid": "The form is not valid. Reload the page and try again.",
-      "not_found": "Not found."
-    },
-    "messages": {
-      "created": "Created.",
-      "saved": "Saved.",
-      "deleted": "Deleted.",
-      "imageAdded": "The picture was saved.",
-      "imageRemoved": "The picture was removed."
-    }
-  },
-  "Blog": {
-    "title": "Articles",
-    "intro": "Guides and news about motorcycle parts and care.",
-    "empty": "No articles yet.",
-    "persianOnly": "This article is available in Persian only.",
-    "all": "All articles"
-  },
-  "AdminBuilder": {
-    "title": "Page builder",
-    "intro": "Arrange the home page from ready-made sections. Changes are saved as a draft; visitors see them only after you publish.",
-    "preview": "Preview draft",
-    "previewNotice": "Preview of the home page draft. Visitors don't see this version yet.",
-    "backToEditor": "Back to the editor",
-    "source": {
-      "draft": "Editing a draft",
-      "published": "Showing the published page",
-      "default": "Showing the default layout"
-    },
-    "draftBy": "Draft saved {date} by {name}",
-    "publishedBy": "Published version #{n}, {date}, by {name}",
-    "noDraft": "No unpublished changes. Your next change starts a draft.",
-    "publish": "Publish",
-    "note": "Note (optional)",
-    "publishNotAllowed": "Only the Super Admin can publish.",
-    "discard": "Discard draft",
-    "discardConfirm": "Yes, discard all unpublished changes",
-    "saveSection": "Save section",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "remove": "Remove",
-    "removeConfirm": "Yes, remove this section",
-    "limited": "Limited visibility",
-    "empty": "The page has no sections.",
-    "addTitle": "Add a section",
-    "addHelp": "New sections go to the end of the page (up to {max}).",
-    "add": "Add",
-    "type": "Section type",
-    "historyTitle": "Published versions",
-    "historyHelp": "Bringing back an earlier version publishes it again as a new version.",
-    "historyEmpty": "Nothing published yet.",
-    "historyLine": "{date}, {name}, {n} sections",
-    "restore": "Publish this version again",
-    "restoreConfirm": "Yes, publish it",
-    "revision": {
-      "published": "Live",
-      "superseded": "Earlier"
-    },
-    "persian": "Persian",
-    "english": "English",
-    "visibility": "Show on",
-    "breakpoints": {
-      "mobile": "Mobile",
-      "tablet": "Tablet",
-      "desktop": "Desktop"
-    },
-    "tones": {
-      "charcoal": "Charcoal",
-      "orange": "Orange",
-      "light": "Light"
-    },
-    "fields": {
-      "title": "Title",
-      "subtitle": "Text",
-      "showLogo": "Show the logo",
-      "showSearch": "Show the search box",
-      "tone": "Colour",
-      "heading": "Heading",
-      "limit": "How many",
-      "content": "Content",
-      "text": "Text",
-      "cta": "Button text",
-      "href": "Button link"
-    },
-    "blocksHint": "Blank line = new paragraph, ## = heading, - = list item.",
-    "numberHint": "Between {min} and {max}.",
-    "hrefHint": "A store address such as /c/brakes, or a full https:// address.",
-    "types": {
-      "bannerSlider": {
-        "label": "Banner slider",
-        "help": "Shows the active home page banners (edit them under Banners)."
-      },
-      "hero": {
-        "label": "Welcome section",
-        "help": "Large title, short text, the logo and the search box."
-      },
-      "motorcycles": {
-        "label": "Motorcycles",
-        "help": "Links to motorcycle models, for finding parts by motorcycle."
-      },
-      "categories": {
-        "label": "Categories",
-        "help": "Tiles of the main categories."
-      },
-      "latestProducts": {
-        "label": "Newest products",
-        "help": "The most recently published products."
-      },
-      "latestArticles": {
-        "label": "Latest articles",
-        "help": "The newest published articles; hidden when there are none."
-      },
-      "richText": {
-        "label": "Text",
-        "help": "Headings, paragraphs and lists you write."
-      },
-      "callout": {
-        "label": "Call to action box",
-        "help": "A coloured box with a title, text and an optional button link."
-      }
-    },
-    "errors": {
-      "stale": "Someone else changed the page meanwhile. Reload the page and try again.",
-      "not_found": "That version was not found.",
-      "invalid": "Something in this section is not valid.",
-      "section_missing": "That section no longer exists. Reload the page.",
-      "too_many_sections": "The page has the most sections allowed.",
-      "nothing_to_publish": "There are no changes to publish.",
-      "visibility_required": "Choose at least one screen size and one language.",
-      "persian_first": "Write the Persian text first; English is optional.",
-      "text_too_long": "A text is too long.",
-      "invalid_number": "Enter a whole number in the allowed range.",
-      "invalid_link": "Use a store address starting with / or a full https:// address.",
-      "cta_needs_link": "A button needs a link.",
-      "title_required": "The title is required.",
-      "content_required": "Write some content.",
-      "confirm_required": "Tick the box to confirm."
-    },
-    "messages": {
-      "draftSaved": "Saved to the draft.",
-      "draftDiscarded": "Draft discarded.",
-      "published": "Published. Visitors now see this version.",
-      "restored": "The earlier version is live again."
-    },
-    "restoredFrom": "Restored from #{n}"
-  },
   "Contact": {
     "title": "Contact us",
     "eyebrow": "We are here to help",
@@ -2084,10 +1707,6 @@
     "ctaShop": "Parts by motorcycle"
   },
   "AdminContact": {
-    "title": "Contact details",
-    "intro": "The address, phone numbers, opening hours and map links shown on the Contact us page. Empty fields are not shown on the site.",
-    "view": "View contact page",
-    "back": "Back to content",
     "save": "Save",
     "detailsTitle": "Address and contact",
     "mapsTitle": "Map",
@@ -2132,10 +1751,6 @@
     }
   },
   "AdminSite": {
-    "title": "Site appearance",
-    "intro": "The site name and tagline, the announcement bar, the footer text and social links, and the text search engines show. An empty field keeps the site's current wording (shown faded in the field).",
-    "view": "View site",
-    "back": "All parts of the site",
     "save": "Save and publish",
     "persian": "Persian",
     "english": "English",
@@ -2368,6 +1983,468 @@
     "cost": {
       "shipping": "Paid on delivery",
       "pickup": "No charge"
+    }
+  },
+  "AdminAppearance": {
+    "title": "Page appearance",
+    "back": "Admin panel",
+    "pageLabel": "Page being edited",
+    "deviceLabel": "Screen size",
+    "previewLanguage": "Preview language",
+    "languages": {
+      "fa": "Persian",
+      "en": "English"
+    },
+    "devices": {
+      "desktop": "Desktop",
+      "tablet": "Tablet",
+      "mobile": "Phone"
+    },
+    "deviceHelp": {
+      "desktop": "Desktop changes also show on tablets and phones unless you set those separately.",
+      "tablet": "These changes show on tablets only (and phones, unless set separately).",
+      "mobile": "These changes show on phones only."
+    },
+    "groups": {
+      "layout": "Shared parts",
+      "store": "Store pages",
+      "info": "Information pages",
+      "auth": "Sign-in"
+    },
+    "changedMark": "changed",
+    "undo": "Undo",
+    "redo": "Redo",
+    "inspector": "Page settings",
+    "tabsLabel": "Settings sections",
+    "tabs": {
+      "elements": "Look",
+      "colors": "Colours",
+      "texts": "Wording",
+      "content": "Content",
+      "code": "Code"
+    },
+    "status": {
+      "saved": "Draft saved",
+      "saving": "Saving…",
+      "error": "Not saved",
+      "mfa": "Two-factor check needed to save code",
+      "conflict": "The draft changed elsewhere",
+      "invalid": "Part of the changes was refused"
+    },
+    "publishCount": "Publish ({count} pages)",
+    "publishNothing": "Everything is live",
+    "published": "Version {number} is live; customers see it now.",
+    "verifyNow": "Verify now",
+    "reload": "Reload",
+    "cancel": "Cancel",
+    "close": "Close",
+    "pick": "Pick on the page",
+    "pickOn": "Click a part of the page",
+    "allElements": "All parts",
+    "contentHelp": "These forms go live as soon as they are saved, and the preview reloads.",
+    "errors": {
+      "mfa_required": "This needs a fresh two-factor check. You come back here afterwards and the draft is kept.",
+      "conflict": "The draft was changed in another tab or device. Reload to see the latest.",
+      "forbidden": "Only the Super Admin can change the page appearance.",
+      "invalid": "Part of the changes was refused. Fix the values marked in red.",
+      "nothing": "Nothing to publish.",
+      "not_found": "That version was not found.",
+      "unexpected": "Something went wrong. Please try again."
+    },
+    "publishDialog": {
+      "title": "Publish the changes?",
+      "text": "After publishing, every visitor sees the new look of these pages. You can bring back an earlier version from History at any time.",
+      "confirm": "Yes, publish"
+    },
+    "reset": {
+      "toPublished": "Back to the live version",
+      "toDefault": "Back to the original look",
+      "publishedTitle": "Discard unpublished changes to “{page}”?",
+      "defaultTitle": "Return “{page}” to the original look?",
+      "publishedText": "This page's look, wording and code in the draft become what is live now.",
+      "defaultText": "Every look setting, wording change and code of this page is removed from the draft. The site does not change until you publish.",
+      "confirm": "Yes, reset"
+    },
+    "colors": {
+      "help": "The site's main colours. Each one changes every button, link and box that uses it.",
+      "builtIn": "Original",
+      "baseSize": "Base text size (px)",
+      "radius": "Corner roundness (px)",
+      "tokens": {
+        "brand-orange": "Brand orange",
+        "brand-orange-strong": "Strong orange (buttons)",
+        "brand-charcoal": "Brand charcoal",
+        "brand-silver": "Brand silver",
+        "brand-offwhite": "Brand off-white",
+        "background": "Page background",
+        "foreground": "Text colour",
+        "card": "Box background",
+        "muted": "Muted background",
+        "muted-foreground": "Muted text",
+        "border": "Border colour",
+        "primary": "Main button colour",
+        "primary-foreground": "Text on buttons"
+      }
+    },
+    "style": {
+      "resetValue": "Clear “{name}”",
+      "fromDevice": "from {device}",
+      "showOn": "Show on {device}",
+      "visibilityFollow": "Same as the larger size",
+      "unchanged": "Unchanged",
+      "orderHint": "Lower comes first",
+      "groups": {
+        "visibility": "Visibility",
+        "text": "Text",
+        "box": "Box",
+        "size": "Size and order"
+      },
+      "props": {
+        "color": "Text colour",
+        "background": "Background",
+        "fontSize": "Text size",
+        "fontWeight": "Weight",
+        "lineHeight": "Line height",
+        "textAlign": "Alignment",
+        "paddingBlock": "Inner space, top and bottom",
+        "paddingInline": "Inner space, sides",
+        "marginBlock": "Outer space, top and bottom",
+        "gap": "Space between items",
+        "radius": "Corner radius",
+        "borderWidth": "Border width",
+        "borderColor": "Border colour",
+        "shadow": "Shadow",
+        "width": "Width",
+        "maxWidth": "Max width",
+        "height": "Height",
+        "opacity": "Opacity",
+        "order": "Order"
+      },
+      "weights": {
+        "300": "Light",
+        "400": "Regular",
+        "500": "Medium",
+        "600": "Semibold",
+        "700": "Bold",
+        "800": "Extra bold",
+        "900": "Black"
+      },
+      "aligns": {
+        "start": "Start",
+        "center": "Centre",
+        "end": "End"
+      },
+      "shadows": {
+        "none": "None",
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      }
+    },
+    "texts": {
+      "help": "Type over any text to replace it; an empty field keeps the original text.",
+      "search": "Search wording",
+      "onlyChanged": "Changed only",
+      "keep": "Keep these parts: {list}",
+      "fa": "Persian",
+      "en": "English",
+      "none": "This page has no editable wording here; its text is written in the Content tab.",
+      "noMatch": "No wording matches.",
+      "problems": {
+        "too_long": "Too long (600 characters at most).",
+        "control": "Keep it on one line.",
+        "markup": "The < and > signs are not allowed.",
+        "placeholders": "The parts in { } must stay as they are."
+      }
+    },
+    "code": {
+      "lockedTitle": "Edit this page's code",
+      "lockedHelp": "For changes the Look tab does not offer, you can write this page's CSS directly. Only CSS is accepted; no script ever runs on the site.",
+      "unlock": "Open the code editor",
+      "confirmTitle": "Are you sure?",
+      "confirmText": "Changing the code of “{page}” can spoil the page's look. Changes show only in the preview until you publish.",
+      "confirmSafety": "Whenever needed, “Back to the live code” or “Remove code” puts everything back.",
+      "confirmYes": "Yes, I'm sure",
+      "help": "CSS only. Outside addresses (url, import), the < sign and backslashes are refused. Saving code needs a fresh two-factor check.",
+      "label": "CSS of “{page}”",
+      "size": "{used} of {max} characters",
+      "backToPublished": "Back to the live code",
+      "remove": "Remove code",
+      "removeTitle": "Remove this page's code?",
+      "removeText": "All CSS written for this page is removed from the draft.",
+      "generated": "Code made from the Look tab settings",
+      "problems": {
+        "too_long": "The code is too long.",
+        "forbidden": "The code has something that is refused (url, import, the < sign or a backslash). It is not saved until fixed.",
+        "unbalanced": "Braces { } or quotes are not balanced. It is not saved until fixed.",
+        "control": "The code has an invalid character."
+      }
+    },
+    "history": {
+      "open": "History",
+      "title": "Published versions",
+      "help": "“Bring back” puts that version in the draft; check it in the preview, then publish.",
+      "empty": "Nothing has been published yet.",
+      "version": "Version {number}",
+      "live": "Live",
+      "restore": "Bring back"
+    },
+    "preview": {
+      "title": "Live preview",
+      "loading": "Opening the page…",
+      "noSample": "Previewing this page needs at least one published product or category.",
+      "size": "{width}px wide · {percent}%"
+    },
+    "info": {
+      "publish": "Save and publish",
+      "formatHelp": "Write plain text. A line starting with “## ” is a heading, a line starting with “- ” is a list item, and a blank line separates paragraphs.",
+      "keys": {
+        "about": "About us text",
+        "contact": "Extra Contact page text",
+        "shipping": "Shipping and delivery",
+        "returns": "Returns",
+        "terms": "Terms and conditions",
+        "privacy": "Privacy"
+      },
+      "fields": {
+        "faTitle": "Persian title",
+        "faBody": "Persian text",
+        "enTitle": "English title",
+        "enBody": "English text",
+        "enHint": "Optional. When empty, the English site shows the Persian text."
+      },
+      "errors": {
+        "title_required": "Enter the Persian title.",
+        "title_too_long": "The title is 200 characters at most.",
+        "body_required": "Enter the Persian text.",
+        "body_too_long": "The text is 20,000 characters at most.",
+        "body_too_many_blocks": "The text has more than 200 paragraphs and lists.",
+        "body_block_too_long": "A paragraph, heading or list item is too long.",
+        "english_incomplete": "Write both the English title and text, or leave both empty.",
+        "not_found": "Not found."
+      },
+      "messages": {
+        "published": "Published."
+      }
+    },
+    "pages": {
+      "site": {
+        "name": "Whole site",
+        "help": "Main colours, base text size, product cards and the site name; applies to every store page."
+      },
+      "header": {
+        "name": "Header",
+        "help": "The bar at the top of every page, the phone header, side menu, bottom tab bar and announcement bar."
+      },
+      "topbar": {
+        "name": "Top bar",
+        "help": "Logo, site name, search bar and the top bar options (shop, about, contact, cart, account and language)."
+      },
+      "footer": {
+        "name": "Footer",
+        "help": "The bottom of every page: note, numbers, social links and page links."
+      },
+      "home": {
+        "name": "Home page",
+        "help": "The video header, slider, categories and latest products. You can also change the order of the parts."
+      },
+      "shop": {
+        "name": "Shop",
+        "help": "All products with filters and sorting."
+      },
+      "category": {
+        "name": "Category page",
+        "help": "Products of one category; a real category opens in the preview."
+      },
+      "search": {
+        "name": "Search results",
+        "help": "The product search results page."
+      },
+      "product": {
+        "name": "Product page",
+        "help": "The look of every product page: photos, title, price, options and the buy button. A real product opens in the preview."
+      },
+      "cart": {
+        "name": "Cart",
+        "help": "The cart page."
+      },
+      "checkout": {
+        "name": "Checkout",
+        "help": "The address and order page. With an empty cart the preview goes to the cart."
+      },
+      "about": {
+        "name": "About us",
+        "help": "The About page and its text."
+      },
+      "contact": {
+        "name": "Contact us",
+        "help": "The Contact page, contact details and map."
+      },
+      "infoPage": {
+        "name": "Information pages",
+        "help": "Terms, privacy, shipping and returns: their shared look and each page's text."
+      },
+      "customerLogin": {
+        "name": "Customer sign-in",
+        "help": "The customer sign-in page with a mobile number."
+      },
+      "adminLogin": {
+        "name": "Admin sign-in",
+        "help": "The admin sign-in and two-factor code screens."
+      },
+      "notFound": {
+        "name": "Page not found",
+        "help": "The page shown for a wrong address."
+      }
+    },
+    "elements": {
+      "site": {
+        "body": "Page background and text",
+        "main": "Main content area",
+        "headings": "Headings",
+        "links": "Links in text",
+        "productCard": "Product card",
+        "productCardTitle": "Product name on cards",
+        "productCardPrice": "Price on cards",
+        "addButtons": "Add to cart buttons"
+      },
+      "header": {
+        "bar": "Whole header",
+        "announcement": "Announcement bar",
+        "mobileHeader": "Phone header",
+        "mobileLogo": "Phone logo",
+        "mobileMenu": "Phone side menu",
+        "mobileTabBar": "Phone bottom tab bar",
+        "cartCount": "Cart count badge"
+      },
+      "topbar": {
+        "row": "Whole top bar",
+        "logo": "Logo",
+        "siteName": "Site name",
+        "search": "Search bar",
+        "searchInput": "Search box",
+        "searchButton": "Search button",
+        "options": "Options group",
+        "shop": "Shop option",
+        "about": "About option",
+        "contact": "Contact option",
+        "cart": "Cart option",
+        "account": "Account option",
+        "language": "Language switcher"
+      },
+      "footer": {
+        "bar": "Whole footer",
+        "inner": "Footer content",
+        "note": "Footer note",
+        "reach": "Numbers and social links",
+        "socialLinks": "Social buttons",
+        "pages": "Page links",
+        "pageLinks": "Each page link",
+        "tagline": "Tagline",
+        "rights": "Rights line"
+      },
+      "home": {
+        "page": "Whole page",
+        "hero": "Video header",
+        "slider": "Slider",
+        "categories": "Categories section",
+        "categoriesHeading": "Categories heading",
+        "categoryBoxes": "Category boxes",
+        "latest": "Latest products section",
+        "latestHeading": "Latest products heading"
+      },
+      "shop": {
+        "page": "Whole page",
+        "heading": "Heading",
+        "count": "Product count",
+        "filters": "Filters column",
+        "sort": "Sorting",
+        "results": "Product list"
+      },
+      "category": {
+        "page": "Whole page",
+        "heading": "Heading",
+        "filters": "Filters column",
+        "results": "Product list"
+      },
+      "search": {
+        "page": "Whole page",
+        "summary": "Results summary",
+        "results": "Results list"
+      },
+      "product": {
+        "page": "Whole page",
+        "gallery": "Photo gallery",
+        "photo": "Main photo",
+        "thumbs": "Thumbnails",
+        "title": "Product name",
+        "price": "Price",
+        "options": "Options (colour and model)",
+        "availability": "Availability",
+        "description": "Description",
+        "addToCart": "Add to cart button",
+        "buyBar": "Phone buy bar",
+        "details": "Details table"
+      },
+      "cart": {
+        "page": "Whole page",
+        "heading": "Heading",
+        "empty": "Empty cart message",
+        "lines": "Item list",
+        "line": "Each item",
+        "lineTitle": "Item name",
+        "summary": "Summary and total",
+        "checkout": "Checkout button"
+      },
+      "checkout": {
+        "page": "Whole page",
+        "heading": "Heading",
+        "form": "Address form",
+        "summary": "Order summary"
+      },
+      "about": {
+        "page": "Whole page",
+        "hero": "Dark top section",
+        "heading": "Heading",
+        "values": "Value cards",
+        "story": "Story text",
+        "cta": "Contact box"
+      },
+      "contact": {
+        "page": "Whole page",
+        "heading": "Heading",
+        "map": "Map",
+        "extra": "Extra text"
+      },
+      "infoPage": {
+        "page": "Whole page",
+        "title": "Title",
+        "body": "Text"
+      },
+      "customerLogin": {
+        "page": "Whole page",
+        "card": "Sign-in box",
+        "heading": "Heading",
+        "subtitle": "Subtitle",
+        "phoneBoxes": "Phone number boxes",
+        "submit": "Send code button"
+      },
+      "adminLogin": {
+        "page": "Whole page",
+        "brand": "Logo and name",
+        "logo": "Logo",
+        "card": "Sign-in box",
+        "heading": "Heading",
+        "subtitle": "Subtitle",
+        "submit": "Sign-in button",
+        "forgot": "Forgot password link"
+      },
+      "notFound": {
+        "page": "Whole page",
+        "title": "Heading",
+        "description": "Description",
+        "button": "Back button"
+      }
     }
   }
 }

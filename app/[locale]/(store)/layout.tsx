@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { FooterSlot } from "@/components/layout/footer-slot";
+import { PageLook } from "@/components/look/page-look";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -47,6 +48,8 @@ export default async function StoreLayout({
     <CartStateProvider initial={cartNumbers(cart)} locale={locale} unit={unit}>
       {/* Bottom padding keeps the page clear of the phone tab bar. */}
       <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        {/* The published look of the whole site, the header, the top bar and the footer (page appearance editor). */}
+        <PageLook pages={["site", "header", "topbar", "footer"]} />
         {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
         <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />
         <main id="main" className="flex-1">

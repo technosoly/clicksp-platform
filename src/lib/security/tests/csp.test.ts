@@ -42,4 +42,11 @@ describe("Content-Security-Policy", () => {
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(createNonce()).not.toBe(a);
   });
+
+  it("forbids framing, except the page appearance editor's same-site preview", () => {
+    expect(buildCsp("static", { dev: false })).toContain("frame-ancestors 'none'");
+    expect(buildCsp("strict", { nonce: "n", dev: false })).toContain("frame-ancestors 'none'");
+    expect(buildCsp("strict", { nonce: "n", dev: false, framing: "self" })).toContain("frame-ancestors 'self'");
+    expect(buildCsp("static", { dev: false, framing: "self" })).not.toContain("frame-ancestors 'none'");
+  });
 });

@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -32,7 +33,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const [t, unit] = await Promise.all([getTranslations("Shop"), getDisplayUnit()]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6" data-look="category.page">
+      <PageLook page="category" />
       <Breadcrumbs items={[...category.crumbs.map((c) => ({ name: c.name, href: `/c/${c.slug}` })), { name: category.name }]} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-extrabold" data-testid="category-heading">

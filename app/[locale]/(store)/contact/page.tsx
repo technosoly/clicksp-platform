@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import { siteWording } from "@/components/layout/site-wording";
@@ -91,7 +92,8 @@ export default async function ContactPage({ params }: Props) {
     : null;
 
   return (
-    <div className="pb-10">
+    <div className="pb-10" data-look="contact.page">
+      <PageLook page="contact" />
       <div className="bg-brand-charcoal text-brand-offwhite">
         <div className="mx-auto max-w-6xl space-y-3 px-4 pb-10 pt-5 sm:pb-14">
           <div className="[&_a]:text-brand-silver [&_nav]:text-brand-silver/80 [&_span[aria-current]]:text-brand-offwhite">

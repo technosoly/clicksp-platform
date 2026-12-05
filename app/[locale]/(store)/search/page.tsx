@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Pagination } from "@/components/store/pagination";
@@ -27,7 +28,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const [t, result, unit] = await Promise.all([getTranslations("Shop"), searchStore(locale, q, page), getDisplayUnit()]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6" data-look="search.page">
+      <PageLook page="search" />
       <h1 className="text-2xl font-extrabold">{t("searchTitle")}</h1>
       <SearchForm defaultValue={result.query} className="max-w-xl" testId="search-page" />
       {result.query.length >= 2 ? (

@@ -6,13 +6,13 @@ import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { parseContactInput, readContactInfo, type ContactInfo, type ContactInput } from "../domain/contact-info";
 import { readStoreSettings, writeStoreSetting } from "../repo/settings-repo";
 
-/** The store's contact details (store setting `store.contact`, settings.store). */
+/** The store's contact details (store setting `store.contact`, edited in the page appearance editor with appearance.edit). */
 
 const KEY = "store.contact";
 
 async function allow(actor: Actor): Promise<string> {
-  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("settings.store", "not_admin");
-  await authorize(actor, "settings.store");
+  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("appearance.edit", "not_admin");
+  await authorize(actor, "appearance.edit");
   return actor.userId;
 }
 

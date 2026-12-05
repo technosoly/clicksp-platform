@@ -26,7 +26,7 @@ describe("permission catalogue", () => {
     for (const key of [
       "role.manage", "user.manage_admins", "settings.system", "settings.security", "integration.manage",
       "payment_provider.configure", "backup.run", "deployment.request", "audit.view_all", "monitoring.view",
-      "pagebuilder.edit", "pagebuilder.publish", "theme.manage",
+      "appearance.edit", "appearance.publish", "appearance.code",
     ]) {
       expect(PERMISSIONS.find((p) => p.key === key)?.maxLevel).toBe(1);
     }
@@ -36,13 +36,13 @@ describe("permission catalogue", () => {
     const staff = keysOf("store_staff");
     for (const allowed of [
       "product.create", "product.update", "media.upload", "category.manage", "inventory.receive",
-      "inventory.issue", "inventory.count", "order.view", "article.manage",
+      "inventory.issue", "inventory.count", "order.view",
     ]) {
       expect(staff).toContain(allowed);
     }
     for (const denied of [
       "accounting.view", "report.financial", "payment_provider.configure", "settings.system", "role.manage",
-      "product.delete_permanent", "price.update", "inventory.view_cost", "order.view_payment", "content.manage",
+      "product.delete_permanent", "price.update", "inventory.view_cost", "order.view_payment", "appearance.edit",
     ]) {
       expect(staff).not.toContain(denied);
     }

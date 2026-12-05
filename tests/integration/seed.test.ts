@@ -69,7 +69,7 @@ describe("system seed", () => {
        JOIN permissions p ON p.id = rp.permission_id WHERE r.key = 'store_staff'`,
     );
     const keys = rows.map((r) => r.key);
-    const forbidden = /^(accounting|expense|income|report|payment_provider|settings|role|user|refund|price\.update$|inventory\.view_cost|order\.view_payment|product\.delete_permanent|backup|deployment|audit|monitoring|integration|pagebuilder|theme)/;
+    const forbidden = /^(accounting|expense|income|report|payment_provider|settings|role|user|refund|price\.update$|inventory\.view_cost|order\.view_payment|product\.delete_permanent|backup|deployment|audit|monitoring|integration|appearance)/;
     expect(keys.filter((k) => forbidden.test(k))).toEqual([]);
   });
 
@@ -93,7 +93,7 @@ describe("system seed", () => {
       // An admin removed a default grant and changed a setting.
       await db.query(
         `DELETE FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE key = 'store_staff')
-           AND permission_id = (SELECT id FROM permissions WHERE key = 'article.manage')`,
+           AND permission_id = (SELECT id FROM permissions WHERE key = 'media.upload')`,
       );
       await db.query(`UPDATE store_settings SET value = '"rial"' WHERE key = 'store.display_currency_unit'`);
       // seedSystemData manages its own transaction; run it on a savepoint-free nested client.
@@ -108,7 +108,7 @@ describe("system seed", () => {
       });
       const grant = await db.query(
         `SELECT 1 FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-         WHERE r.key = 'store_staff' AND p.key = 'article.manage'`,
+         WHERE r.key = 'store_staff' AND p.key = 'media.upload'`,
       );
       expect(grant.rowCount).toBe(0);
       const setting = await db.query(`SELECT value FROM store_settings WHERE key = 'store.display_currency_unit'`);

@@ -6,9 +6,9 @@ import { hashPassword } from "../src/lib/security/password";
 import { totp } from "../src/lib/security/totp";
 
 /**
- * Information pages end to end: a Business Admin writes the contact page in
- * both languages, and visitors read it on the site and find it in the footer.
- * The text is synthetic and marked TEST.
+ * Information pages and contact details end to end: the Super Admin writes
+ * them in the appearance editor, and visitors read them on the site and find
+ * them in the footer. The text is synthetic and marked TEST.
  */
 const PASSWORD = "e2e test password 123";
 
@@ -22,11 +22,11 @@ async function sql<T extends pg.QueryResultRow>(text: string, params: unknown[] 
   }
 }
 
-async function signInBusinessAdmin(page: Page) {
+async function signInSuperAdmin(page: Page) {
   const username = `test-e2e-${randomUUID().slice(0, 8)}`;
   const [user] = await sql<{ id: string }>("INSERT INTO users (username, name) VALUES ($1, 'E2E Content') RETURNING id", [username]);
   await sql("INSERT INTO auth_accounts (user_id, provider_id, account_id, password_hash) VALUES ($1::uuid, 'credential', $2, $3)", [user!.id, user!.id, await hashPassword(PASSWORD)]);
-  await sql("INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = 'business_admin'", [user!.id]);
+  await sql("INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = 'super_admin'", [user!.id]);
   await page.goto("/en/admin/login");
   await page.getByLabel("Username or email").fill(username);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -38,20 +38,22 @@ async function signInBusinessAdmin(page: Page) {
   await expect(page).toHaveURL(/\/en\/admin$/);
 }
 
-test("a Business Admin writes an information page and visitors read it", async ({ page }, info) => {
+test("the Super Admin writes an information page and visitors read it", async ({ page }, info) => {
   const id = randomUUID().slice(0, 8);
   // Projects run side by side: each writes its own page so neither overwrites the other.
   const { key, name } = info.project.name === "mobile" ? { key: "shipping", name: "Shipping and delivery" } : { key: "returns", name: "Returns" };
-  await signInBusinessAdmin(page);
-  await page.goto("/en/admin/content");
-  await page.getByTestId("admin-info-pages").getByRole("link", { name }).click();
-  await expect(page.getByTestId("admin-info-page-heading")).toContainText(name);
-  await page.getByLabel("Persian title").fill(`TEST تماس ${id}`);
-  await page.getByLabel("Persian text").fill(`## ساعت کاری\nTEST ${id}\n\n- شنبه تا چهارشنبه`);
-  await page.getByLabel("English title").fill(`TEST Contact ${id}`);
-  await page.getByLabel("English text").fill(`## Opening hours\nTEST ${id}\n\n- <script>window.pwned = 1</script>`);
-  await page.getByTestId("admin-info-page-form-submit").click();
-  await expect(page.getByTestId("form-success")).toContainText("Published");
+  await signInSuperAdmin(page);
+  await page.goto("/en/admin/appearance");
+  await page.getByTestId("look-page").selectOption("infoPage");
+  await page.getByTestId("look-tab-content").click();
+  const form = page.getByTestId(`look-info-${key}-form`);
+  await expect(form).toContainText(name);
+  await form.locator(`#look-info-${key}-fa-title`).fill(`TEST تماس ${id}`);
+  await form.locator(`#look-info-${key}-fa-body`).fill(`## ساعت کاری\nTEST ${id}\n\n- شنبه تا چهارشنبه`);
+  await form.locator(`#look-info-${key}-en-title`).fill(`TEST Contact ${id}`);
+  await form.locator(`#look-info-${key}-en-body`).fill(`## Opening hours\nTEST ${id}\n\n- <script>window.pwned = 1</script>`);
+  await page.getByTestId(`look-info-${key}-form-submit`).click();
+  await expect(form.getByTestId("form-success")).toBeVisible();
 
   await page.goto(`/en/pages/${key}`);
   await expect(page.getByTestId("info-page-title")).toHaveText(`TEST Contact ${id}`);
@@ -71,25 +73,26 @@ test("a page that hasn't been written is not found", async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
-test("a Business Admin sets the contact details and visitors see them on the Contact page", async ({ page }, info) => {
+test("the Super Admin sets the contact details and visitors see them on the Contact page", async ({ page }, info) => {
   // One project writes the shared store setting, so the two projects can't overwrite each other.
   test.skip(info.project.name === "mobile", "the setting is shared; the desktop project writes it");
   const id = randomUUID().slice(0, 8);
-  await signInBusinessAdmin(page);
-  await page.goto("/en/admin/content");
-  await page.getByTestId("admin-contact-edit").click();
-  await expect(page.getByTestId("admin-contact-heading")).toContainText("Contact details");
+  await signInSuperAdmin(page);
+  await page.goto("/en/admin/appearance");
+  await page.getByTestId("look-page").selectOption("contact");
+  await page.getByTestId("look-tab-content").click();
+  await expect(page.getByTestId("look-contact-form")).toBeVisible();
   await page.getByLabel("Address (Persian)").fill(`TEST نشانی ${id}`);
   await page.getByLabel("Phone 1").fill("021-0000 0000");
   await page.getByLabel("Phone 2").fill("");
   await page.getByLabel("Phone 3").fill("");
   await page.getByLabel("Opening hours (Persian)").fill("TEST شنبه تا پنجشنبه");
   await page.getByLabel("Neshan link (neshan.org or nshn.ir)").fill("https://evil.test/x");
-  await page.getByTestId("admin-contact-form-submit").click();
+  await page.getByTestId("look-contact-form-submit").click();
   await expect(page.getByTestId("form-error")).toContainText("neshan.org");
   await page.getByLabel("Neshan link (neshan.org or nshn.ir)").fill("https://nshn.ir/TEST");
   await page.getByLabel("Google embedded map code (optional)").fill('<iframe src="https://www.google.com/maps/embed?pb=TEST"></iframe>');
-  await page.getByTestId("admin-contact-form-submit").click();
+  await page.getByTestId("look-contact-form-submit").click();
   await expect(page.getByTestId("form-success")).toContainText("Saved");
 
   await page.goto("/fa");

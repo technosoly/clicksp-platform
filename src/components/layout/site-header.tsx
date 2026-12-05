@@ -6,10 +6,8 @@ import { formatCount } from "@/lib/i18n/numbers";
 import { cn } from "@/lib/utils/cn";
 import { Link } from "@/lib/i18n/navigation";
 import { shopMenuCategories } from "@/modules/catalog/service/storefront";
-import { shopMenu } from "@/modules/content/service/menus";
 import { AccountMenu } from "./account-menu";
 import { LanguageSwitcher } from "./language-switcher";
-import { notFixedPage } from "./menu-link";
 import { MobileCategories } from "./mobile-categories";
 import { MobileMenu } from "./mobile-menu";
 import { SearchToggle } from "./search-toggle";
@@ -35,8 +33,7 @@ const CONTACT_ICON = icon(<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l
  * English): logo and name, search, Shop / About / Contact, cart, and the
  * language switcher at the far end. There is no categories bar on desktop:
  * the main categories are reached from the boxes on the home page and the
- * shop. Other links the owner adds to the header menu appear in the phone
- * side menu (Shop / About / Contact are left out, as the top bar has them).
+ * shop.
  *
  * Phones (below lg) get an app-style header instead: the menu button at the
  * reading start opens a side menu (Shop / About / Contact), then the logo, a
@@ -44,13 +41,7 @@ const CONTACT_ICON = icon(<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l
  * store layout) opens the categories sheet.
  */
 export async function SiteHeader({ locale, name, count, customer }: { locale: "fa" | "en"; name: string; count: number; customer: { name: string | null; phone: string } | null }) {
-  const [allLinks, categories, nav] = await Promise.all([
-    shopMenu("header", locale),
-    shopMenuCategories(locale),
-    getTranslations("Header"),
-  ]);
-  // Shop / About / Contact live in the top bar only, never again in the side menu.
-  const links = allLinks.filter(notFixedPage);
+  const [categories, nav] = await Promise.all([shopMenuCategories(locale), getTranslations("Header")]);
   const pages = (className: string, testPrefix: string) => (
     <>
       <Link href="/shop" className={className} data-testid={`${testPrefix}-shop`}>
@@ -75,7 +66,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
     </svg>
   );
   return (
-    <header className="relative border-b bg-background max-lg:sticky max-lg:top-0 max-lg:z-50">
+    <header className="relative border-b bg-background max-lg:sticky max-lg:top-0 max-lg:z-50" data-look="header.bar">
       <div className="relative flex h-14 items-center gap-1 px-2 lg:hidden" data-testid="mobile-header">
         <PanelTrigger panel="menu" label={nav("openMenu")} className="inline-flex size-10 shrink-0 items-center justify-center rounded-md hover:bg-accent" testId="mobile-menu-toggle">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -83,7 +74,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           </svg>
         </PanelTrigger>
         <Link href="/" className="flex min-w-0 items-center gap-2" aria-label={name}>
-          <Image src="/brand/clicksp-logo-128.webp" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" />
+          <Image src="/brand/clicksp-logo-128.webp" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" data-look="header.mobileLogo" />
           <span className="truncate font-bold">{name}</span>
         </Link>
         <div className="ms-auto flex shrink-0 items-center">
@@ -100,11 +91,11 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           </PanelTrigger>
         </div>
       </div>
-      <MobileMenu links={links} name={name} />
+      <MobileMenu name={name} />
       <MobileCategories categories={categories} />
-      <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:flex lg:flex-nowrap lg:gap-x-4">
+      <div className="mx-auto hidden max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 lg:flex lg:flex-nowrap lg:gap-x-4" data-look="topbar.row">
         <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={name}>
-          <Image src="/brand/clicksp-logo-128.webp" alt="" width={52} height={52} className="size-13 shrink-0 object-contain" />
+          <Image src="/brand/clicksp-logo-128.webp" alt="" width={52} height={52} className="size-13 shrink-0 object-contain" data-look="topbar.logo" />
           <span className="text-lg font-bold" data-testid="header-site-name">{name}</span>
         </Link>
         <SearchForm
@@ -113,7 +104,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
           compact
           placeholder={nav("searchPlaceholder")}
         />
-        <nav className="hidden items-center gap-2 lg:flex" aria-label={nav("menu")}>
+        <nav className="hidden items-center gap-2 lg:flex" aria-label={nav("menu")} data-look="topbar.options">
           {pages(topItem, "header")}
         </nav>
         <div className="ms-auto flex items-center gap-2 lg:gap-4">
@@ -130,7 +121,7 @@ export async function SiteHeader({ locale, name, count, customer }: { locale: "f
             <AccountMenu className={topItem} locale={locale} customer={customer} />
           </div>
           <span aria-hidden="true" className="h-7 w-px bg-brand-charcoal/15" />
-          <LanguageSwitcher boxed itemClassName={langItem} />
+          <LanguageSwitcher boxed itemClassName={langItem} look="topbar.language" />
         </div>
       </div>
     </header>

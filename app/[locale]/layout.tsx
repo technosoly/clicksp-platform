@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { LookPreviewBridge } from "@/components/look/look-preview-bridge";
 import { localeDirection, type Locale } from "@/lib/i18n/config";
 import { routing } from "@/lib/i18n/routing";
 
@@ -78,6 +79,8 @@ export default async function LocaleLayout({
           {t("skipToContent")}
         </a>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {/* Only does something inside the page appearance editor's preview frame. */}
+        <LookPreviewBridge />
       </body>
     </html>
   );
