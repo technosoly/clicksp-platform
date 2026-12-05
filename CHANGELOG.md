@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Claude tooling)
+- Vendored third-party design skills for Claude Code: `taste-skill` (Leonxlnx/taste-skill) and 21 `emil-*` skills (emilkowalski/skills), markdown and reference data only, with no scripts or hooks; Google Fonts guidance replaced with the self-hosted Vazirmatn rule. `pnpm skills:validate` now accepts vendored skills (marked by `SOURCE.md`, or `README.md` for the earlier ui-ux-pro-max and video-to-website copies, which it was rejecting), rejects any of them that declares frontmatter hooks, and requires a `LICENSE` beside a `SOURCE.md`.
+
 ### Changed (one full form for new products)
 - **New product** now has everything the full edit page has, so a product is set up completely in one go: titles, categories, brand and model tags, descriptions and warranty; photos and videos (up to 8, the first photo is the main one, reorder or remove before saving); the main version's model, colour, prices, stock and SKU; up to 10 extra versions, each with its own model / colour, prices, stock, SKU and photo; and an optional "publish once created". Extra versions are checked before anything is saved. The product and its versions are saved first, then each photo uploads in its own request (with a progress note), and the product's page opens. If a photo or version could not be saved, the page says so.
 - The "technical numbers and barcode" section is gone from the full edit page (and is not on the new product form). Part numbers already saved stay in the database and keep working for search and on the product page; the CSV import can still add OEM numbers.

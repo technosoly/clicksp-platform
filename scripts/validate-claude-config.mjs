@@ -1,6 +1,8 @@
 // Validates the project's Claude Code configuration:
 // - every .claude/skills/<name>/SKILL.md has YAML frontmatter with a `name`
-//   matching its folder and a non-empty `description`, plus the required sections;
+//   matching its folder and a non-empty `description`, plus the required sections
+//   (third-party skills, marked by a SOURCE.md or README.md, need no sections but
+//   must declare no frontmatter hooks; a SOURCE.md one must also carry its LICENSE);
 // - every .claude/agents/<name>.md has frontmatter with matching `name` and a `description`;
 // - the expected 15 skills and 11 agents exist.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -53,6 +55,14 @@ for (const dir of foundSkills) {
   const { fields, body } = frontmatter(file);
   if (fields.name !== dir) errors.push(`${file}: name "${fields.name}" does not match folder "${dir}"`);
   if (!fields.description) errors.push(`${file}: description is empty`);
+  const hasSource = existsSync(join(skillsDir, dir, "SOURCE.md"));
+  if (hasSource || existsSync(join(skillsDir, dir, "README.md"))) {
+    // Vendored third-party skill: keep its upstream layout, but it must never run
+    // anything on its own, and a SOURCE.md one must carry its license.
+    if (hasSource && !existsSync(join(skillsDir, dir, "LICENSE"))) errors.push(`${dir}: vendored skill without LICENSE`);
+    if ("hooks" in fields) errors.push(`${file}: vendored skill must not declare hooks`);
+    continue;
+  }
   for (const section of SKILL_SECTIONS) {
     if (!new RegExp(`^## ${section}`, "m").test(body)) errors.push(`${file}: missing section "${section}"`);
   }

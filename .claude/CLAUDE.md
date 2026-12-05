@@ -147,3 +147,5 @@ At the end of every phase, report:
 | quality-security-audit | test matrix, phase audits, security review |
 | ui-ux-pro-max | general UI/UX guidance and offline search (third-party, advisory; Clicksp rules, skills and brand palette win on any conflict, see its README.md) |
 | video-to-website | scroll-driven video frame pages (third-party, manual `/video-to-website` only; uses CDN, GSAP/Lenis and LTR CSS that Clicksp rules forbid, see its README.md) |
+| taste-skill | page composition and visual polish review, when the owner asks (third-party, advisory, text only; no scripts or hooks, Google Fonts advice removed, see its SOURCE.md) |
+| emil-* | 21 skills on animation, motion, gestures and UI polish by Emil Kowalski, e.g. emil-animate, emil-review-animations (third-party, advisory, markdown only, see each SOURCE.md) |
