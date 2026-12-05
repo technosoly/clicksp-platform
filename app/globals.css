@@ -465,8 +465,8 @@
 
 /*
  * About page: the storefront at night as the header, whole on every screen.
- * Only the photo's bottom edge fades into the page colour, and the store's
- * statement starts just inside it. Sizes scale together with the screen.
+ * Its edges fade softly into the page colour, and the store's statement
+ * follows below it as one justified block. Sizes scale with the screen.
  */
 .about-page {
   padding-block-end: clamp(2.5rem, 6vw, 5rem);
@@ -483,45 +483,25 @@
   height: var(--about-photo-h);
   overflow: hidden;
   background: var(--brand-charcoal);
+  /* Short, soft edges: 1.5% on each side, 3% at the bottom. */
+  mask-image:
+    linear-gradient(to right, transparent, #000 1.5%, #000 98.5%, transparent),
+    linear-gradient(to bottom, #000 97%, transparent);
+  mask-composite: intersect;
 }
 .about-photo img {
   animation: about-photo-settle 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.about-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent 78%,
-    color-mix(in oklab, var(--brand-offwhite) 70%, transparent) 92%,
-    var(--brand-offwhite) 100%
-  );
-}
 .about-statement {
-  position: relative;
-  margin-top: calc(var(--about-photo-h) * -0.05);
+  margin-top: clamp(1.75rem, 1rem + 2.5vw, 3rem);
   animation: about-statement-in 1s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.about-statement-lead {
-  font-size: clamp(1.05rem, 0.78rem + 1.25vw, 1.85rem);
-  line-height: 1.75;
-  text-wrap: balance;
-}
-.about-spark {
-  display: block;
-  width: clamp(2.25rem, 1.8rem + 1.6vw, 3.5rem);
-  height: 3px;
-  margin: clamp(0.85rem, 0.6rem + 1vw, 1.5rem) auto;
-  border-radius: 999px;
-  background: var(--brand-orange);
-}
-.about-statement-body {
-  max-width: 62ch;
-  font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+.about-statement-text {
+  font-size: clamp(0.9375rem, 0.82rem + 0.45vw, 1.1875rem);
   line-height: 2.1;
-  text-wrap: pretty;
+  text-align: justify;
+  text-align-last: start;
+  hyphens: auto;
 }
 
 /* The four promises: light glass in the site's own colours. */

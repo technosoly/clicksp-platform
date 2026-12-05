@@ -34,16 +34,14 @@ export default async function AboutPage({ params }: Props) {
         {t("title")}
       </h1>
 
-      {/* The storefront at night; the statement starts just inside the photo's bottom edge. */}
+      {/* The storefront at night, its edges softly faded; the statement follows below it. */}
       <div className="about-hero" data-look="about.hero">
         <div className="about-hero-inner">
           <div className="about-photo">
             <Image src="/about/storefront-night.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
           </div>
-          <section className="about-statement mx-auto max-w-3xl px-5 text-center" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
-            <p className="about-statement-lead font-extrabold text-brand-charcoal">{t("statement.lead")}</p>
-            <span className="about-spark" aria-hidden="true" />
-            <p className="about-statement-body mx-auto text-muted-foreground">{t("statement.body")}</p>
+          <section className="about-statement mx-auto max-w-4xl px-5" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
+            <p className="about-statement-text text-brand-charcoal">{t("statement")}</p>
           </section>
         </div>
       </div>
