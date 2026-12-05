@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (one full form for new products)
+- **New product** now has everything the full edit page has, so a product is set up completely in one go: titles, categories, brand and model tags, descriptions and warranty; photos and videos (up to 8, the first photo is the main one, reorder or remove before saving); the main version's model, colour, prices, stock and SKU; up to 10 extra versions, each with its own model / colour, prices, stock, SKU and photo; and an optional "publish once created". Extra versions are checked before anything is saved. The product and its versions are saved first, then each photo uploads in its own request (with a progress note), and the product's page opens. If a photo or version could not be saved, the page says so.
+- The "technical numbers and barcode" section is gone from the full edit page (and is not on the new product form). Part numbers already saved stay in the database and keep working for search and on the product page; the CSV import can still add OEM numbers.
+
+### Removed (code of features taken out of the panel)
+- Accounting: the module (books, postings, journal, expenses, reports), its background postings after payments and refunds, its translations and tests. Paid-order and refund events are still written to the outbox but nothing posts them to the books any more (so they no longer retry in the background). The accounting tables and any data in them are kept; nothing was dropped.
+- Shipping set-up (methods, zones, rates, quotes) and its screens' server actions; checkout keeps its two fixed delivery methods, and shipments and provinces stay.
+- Warehouse transfers and stock counts services, the unused inventory server actions, their translations and tests. Stock per variant, reservations and the inventory ledger are unchanged.
+- Old variant form code (weight, dimensions, order limits), the image alt-text edit, part-number add / remove actions, and translations of earlier removed screens (vehicles, fitment, brands).
+- Kavenegar and the mega menu had already been removed completely; nothing of them was left in the code.
+
 ### Changed (admin products list and quick edit)
 - Admin products list: tidier columns (smaller thumbnail, narrower SKU, price and status columns) and smaller title text. Each row's buttons are, in order: archive (or restore), back to draft (or publish for drafts), **full edit** (new, dark) and **quick edit ▾** (orange). Archive and back to draft are smaller. On wide screens they sit in two short lines at the end of the row; on narrower screens they wrap under the title. Button labels are never cut short.
 - Quick edit opens only from its button (clicking the row no longer opens it) and is compact: titles, prices and stock in one line of shorter fields, the hints in one short note, and categories, brands and models side by side in short scrolling lists.

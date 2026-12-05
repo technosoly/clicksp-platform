@@ -12,26 +12,21 @@ import {
   removeProductImage,
   reorderProductImage,
   setVariantImage,
-  updateProductImage,
   type ImageResult,
 } from "../service/product-images";
 import { cancelOwnPriceRequest, decidePriceRequest, type ApprovalResult } from "../service/price-approvals";
 import { setVariantStock } from "@/modules/inventory/service/stock";
-import { beforeAfterPrices, stockSchema } from "../domain/catalog-input";
+import { beforeAfterPrices, newVersionProblem, stockSchema, type NewVersionInput } from "../domain/catalog-input";
+import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 import {
-  addIdentifier,
   addOptionVariant,
-  addVariant,
   quickEditProduct,
   removeVariant,
   updateOptionVariant,
   changeCost,
-  changePrice,
   createProduct,
-  removeIdentifier,
   setProductStatus,
   updateProduct,
-  updateVariant,
   type PriceResult,
   type ProductResult,
 } from "../service/products";
@@ -118,23 +113,80 @@ const productDetails = (form: FormData) => ({
   warrantyMonths: text(form, "warrantyMonths"),
 });
 
-export async function createProductAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  let productId: string | null = null;
-  let message = "productCreated";
+/** Most extra versions (models / colours) the new product form offers at once. */
+const MAX_NEW_VERSIONS = 10;
+
+const versionFields = (form: FormData, prefix: string): NewVersionInput => ({
+  sku: text(form, `${prefix}sku`),
+  options: {
+    modelFa: text(form, `${prefix}modelFa`),
+    modelEn: text(form, `${prefix}modelEn`),
+    colorFa: text(form, `${prefix}colorFa`),
+    colorEn: text(form, `${prefix}colorEn`),
+    colorHex: form.get(`${prefix}useColor`) === "on" ? text(form, `${prefix}colorHex`) : "",
+  },
+  priceBefore: text(form, `${prefix}priceBefore`),
+  priceAfter: text(form, `${prefix}priceAfter`),
+  stock: text(form, `${prefix}stock`),
+});
+
+/** What the new product form gets back: the new ids, so it can upload the photos next. */
+export interface NewProductState extends ActionState {
+  productId?: string;
+  /** Saved version ids by their slot on the form (0 = the main version). */
+  variantIds?: Record<number, string>;
+  /** The slot of the version a refusal is about. */
+  slot?: number;
+}
+
+/**
+ * Creates a product with everything the new product form holds: details,
+ * categories, brand and model tags, the main version (model / colour,
+ * prices, stock) and extra versions. Extra versions are checked before
+ * anything is saved. Photos follow, one request each, from the form.
+ */
+export async function createProductAction(_prev: NewProductState, form: FormData): Promise<NewProductState> {
+  const extra: { slot: number; input: NewVersionInput }[] = [];
+  for (let slot = 1; slot <= MAX_NEW_VERSIONS; slot++) {
+    // A removed version's fields are disabled, so they are not in the form at all.
+    if (form.has(`v${slot}-modelFa`)) extra.push({ slot, input: versionFields(form, `v${slot}-`) });
+  }
+  let ids: { productId: string; variantIds: Record<number, string> } | null = null;
+  let failedSlot: number | undefined;
   const state = await runAdminAction(form, async (actor) => {
-    const prices = beforeAfterPrices({ priceBefore: text(form, "priceBefore"), priceAfter: text(form, "priceAfter") });
-    const result = await createProduct(actor, { ...productDetails(form), sku: text(form, "sku"), ...prices });
+    if (extra.length > 0) {
+      const unit = await getDisplayUnit();
+      for (const v of extra) {
+        const problem = newVersionProblem(v.input, unit);
+        if (problem) {
+          failedSlot = v.slot;
+          return { error: problem };
+        }
+      }
+    }
+    const main = versionFields(form, "");
+    const result = await createProduct(actor, { ...productDetails(form), sku: main.sku, options: main.options, ...beforeAfterPrices(main) });
     if (result.status !== "ok") return productFailure(result);
-    productId = result.id;
-    if (result.priceStatus === "proposed") message = "productCreatedPriceProposed";
+    ids = { productId: result.id, variantIds: {} };
+    let message = result.priceStatus === "proposed" ? "productCreatedPriceProposed" : "productCreated";
     if (result.variantId) {
-      const stock = await applyStock(actor, form, result.id, result.variantId);
-      if (stock) message = "productCreatedStockFailed";
+      ids.variantIds[0] = result.variantId;
+      if (await applyStock(actor, form, result.id, result.variantId)) message = "productCreatedStockFailed";
+    }
+    for (const v of extra) {
+      const added = await addOptionVariant(actor, result.id, v.input);
+      if (added.status !== "ok") {
+        message = "productCreatedVersionsFailed";
+        continue;
+      }
+      ids.variantIds[v.slot] = added.id;
+      if (await applyStock(actor, form, result.id, added.id, `v${v.slot}-stock`)) message = "productCreatedStockFailed";
     }
     return { ok: true, message };
   });
-  if (productId) redirect({ href: `/admin/products/${productId}?created=${message}`, locale: localeOf(form) });
-  return state;
+  if (state.error) return { ...state, slot: failedSlot };
+  const created = ids as { productId: string; variantIds: Record<number, string> } | null;
+  return created ? { ...state, productId: created.productId, variantIds: created.variantIds } : state;
 }
 
 export async function updateProductAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -151,53 +203,8 @@ export async function setProductStatusAction(_prev: ActionState, form: FormData)
   });
 }
 
-const variantDetails = (form: FormData) => ({
-  sku: text(form, "sku"),
-  weightGrams: text(form, "weightGrams"),
-  lengthMm: text(form, "lengthMm"),
-  widthMm: text(form, "widthMm"),
-  heightMm: text(form, "heightMm"),
-  minOrderQty: text(form, "minOrderQty"),
-  maxOrderQty: text(form, "maxOrderQty"),
-  isActive: form.get("isActive") === "on",
-});
-
-export async function addVariantAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await addVariant(actor, text(form, "productId"), { ...variantDetails(form), isActive: false });
-    return result.status === "ok" ? { ok: true, message: "variantAdded" } : productFailure(result);
-  });
-}
-
-export async function updateVariantAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await updateVariant(actor, text(form, "variantId"), variantDetails(form));
-    return result.status === "ok" ? { ok: true, message: "saved" } : productFailure(result);
-  });
-}
-
-export async function changePriceAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) =>
-    priceState(await changePrice(actor, text(form, "variantId"), { price: text(form, "price"), compareAtPrice: text(form, "compareAtPrice") })),
-  );
-}
-
 export async function changeCostAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   return runAdminAction(form, async (actor) => priceState(await changeCost(actor, text(form, "variantId"), { costPrice: text(form, "costPrice") })));
-}
-
-export async function addIdentifierAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await addIdentifier(actor, text(form, "productId"), { type: text(form, "type") as "oem", value: text(form, "value") });
-    return result.status === "ok" ? { ok: true, message: "identifierAdded" } : productFailure(result);
-  });
-}
-
-export async function removeIdentifierAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) => {
-    const result = await removeIdentifier(actor, text(form, "productId"), text(form, "identifierId"));
-    return result.status === "ok" ? { ok: true, message: "identifierRemoved" } : productFailure(result);
-  });
 }
 
 function approvalState(result: ApprovalResult): ActionState {
@@ -220,7 +227,7 @@ export async function cancelPriceRequestAction(_prev: ActionState, form: FormDat
 // Product photos ------------------------------------------------------------
 
 function imageState(result: ImageResult, message: string): ActionState {
-  if (result.status === "ok") return { ok: true, message };
+  if (result.status === "ok") return { ok: true, message, id: result.id };
   return { error: result.status === "invalid" ? result.field : result.status };
 }
 
@@ -236,12 +243,6 @@ export async function addProductImageAction(_prev: ActionState, form: FormData):
     );
     return imageState(result, "imageAdded");
   });
-}
-
-export async function updateProductImageAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  return runAdminAction(form, async (actor) =>
-    imageState(await updateProductImage(actor, text(form, "productId"), text(form, "imageId"), { fa: text(form, "altFa"), en: text(form, "altEn") }), "saved"),
-  );
 }
 
 export async function productImageCommandAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -324,8 +325,8 @@ const optionFields = (form: FormData) => ({
 });
 
 /** Sets the typed stock when the field was filled in (and the admin may adjust stock). */
-async function applyStock(actor: Parameters<typeof setVariantStock>[0], form: FormData, productId: string, variantId: string): Promise<string | null> {
-  const raw = text(form, "stock");
+async function applyStock(actor: Parameters<typeof setVariantStock>[0], form: FormData, productId: string, variantId: string, field = "stock"): Promise<string | null> {
+  const raw = text(form, field);
   if (raw.trim() === "" || !actor.permissions.has("inventory.adjust")) return null;
   const parsed = stockSchema.safeParse(raw);
   if (!parsed.success) return "invalid_stock";

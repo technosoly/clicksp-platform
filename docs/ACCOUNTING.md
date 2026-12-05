@@ -1,5 +1,7 @@
 # Accounting
 
+> **Status (2026-12-05):** the accounting application code was removed at the owner's request (no screens, no automatic postings). The tables, constraints and triggers described below are still in the database with any data already in them; nothing was dropped.
+
 > **Professional review required.** This is a technical double-entry foundation. It has not been reviewed by an Iranian accounting professional and makes no claim of compliance with Iranian accounting standards, tax law, VAT rules or the Moadian e-invoicing system. The owner's accountant must define the chart of accounts, tax rules and posting mappings before real use.
 
 What is implemented: the schema and the rules the database enforces (Phase 3), and the posting services, automatic postings, screens and reports (Phase 6, `src/modules/accounting`, admin area `/admin/accounting`).

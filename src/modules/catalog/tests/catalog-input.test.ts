@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  newVersionProblem,
   categoryInputSchema,
   identifierInputSchema,
   parsePriceChange,
@@ -118,5 +119,20 @@ describe("sub-category input", () => {
     expect(details.parse({ faTitle: "x", categoryIds: [id] }).subcategoryIds).toBeNull();
     expect(details.parse({ faTitle: "x", categoryIds: [id], subcategoryIds: [id, id] }).subcategoryIds).toEqual([id]);
     expect(details.safeParse({ faTitle: "x", categoryIds: [id], subcategoryIds: ["nope"] }).error?.issues[0]?.message).toBe("invalid_subcategory");
+  });
+});
+
+describe("extra versions on the new product form", () => {
+  const version = { sku: "", options: { modelFa: "", modelEn: "", colorFa: "قرمز", colorEn: "", colorHex: "" }, priceBefore: "100000", priceAfter: "", stock: "" };
+  it("accepts a version with a colour or model and a price", () => {
+    expect(newVersionProblem(version, "toman")).toBeNull();
+    expect(newVersionProblem({ ...version, priceAfter: "90000", stock: "۵" }, "toman")).toBeNull();
+  });
+  it("names the first problem before anything is saved", () => {
+    expect(newVersionProblem({ ...version, options: { ...version.options, colorFa: "" } }, "toman")).toBe("option_required");
+    expect(newVersionProblem({ ...version, priceBefore: "" }, "toman")).toBe("invalid_price");
+    expect(newVersionProblem({ ...version, priceAfter: "200000" }, "toman")).toBe("invalid_compare_at");
+    expect(newVersionProblem({ ...version, stock: "-1" }, "toman")).toBe("invalid_stock");
+    expect(newVersionProblem({ ...version, sku: "--" }, "toman")).toBe("invalid_sku");
   });
 });
