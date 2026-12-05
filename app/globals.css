@@ -475,7 +475,7 @@
   container-type: inline-size;
 }
 .about-hero-inner {
-  --about-photo-h: min(42.4cqw, 72svh); /* the whole 2400×1018 picture */
+  --about-photo-h: calc(100cqw * 1018 / 2400); /* the whole 2400×1018 picture, never cropped */
   position: relative;
 }
 .about-photo {
