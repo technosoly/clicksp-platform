@@ -20,7 +20,6 @@ import {
   productCategoryIds,
   setPrimaryProductImage,
   setVariantImageRow,
-  updateProductImageAlt,
   type ImageAlt,
 } from "../repo/catalog-repo";
 import { adminId, IS_UUID } from "./catalog-access";
@@ -119,26 +118,6 @@ async function loadImage(actor: Actor, productId: string, imageId: string) {
   if (!IS_UUID.test(imageId)) return null;
   if (!(await scopeFor(actor, productId, "product.update"))) return null;
   return getProductImage(db(), productId, imageId);
-}
-
-export async function updateProductImage(actor: Actor, productId: string, imageId: string, altInput: { fa: string; en: string }): Promise<ImageResult> {
-  const userId = adminId(actor, "product.update");
-  const image = await loadImage(actor, productId, imageId);
-  if (!image) return { status: "not_found" };
-  const alt = altSchema.safeParse(altInput);
-  if (!alt.success) return { status: "invalid", field: alt.error.issues[0]?.message ?? "invalid_alt" };
-  await transaction(async (tx) => {
-    await updateProductImageAlt(tx, imageId, toAlt(alt.data));
-    await recordAudit(tx, actor.meta, {
-      actorUserId: userId,
-      action: "product.image_updated",
-      entityType: "product",
-      entityId: productId,
-      before: { imageId, alt: image.alt },
-      after: { imageId, alt: toAlt(alt.data) },
-    });
-  });
-  return { status: "ok", id: imageId };
 }
 
 export async function makePrimaryProductImage(actor: Actor, productId: string, imageId: string): Promise<ImageResult> {

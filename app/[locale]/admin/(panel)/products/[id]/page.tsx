@@ -13,19 +13,16 @@ import { formatDate } from "@/lib/i18n/dates";
 import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
 import {
-  addIdentifierAction,
   addOptionVariantAction,
   addProductImageAction,
   changeCostAction,
   productImageCommandAction,
-  removeIdentifierAction,
   removeVariantAction,
   setProductStatusAction,
   updateOptionVariantAction,
   updateProductAction,
   variantImageAction,
 } from "@/modules/catalog/api/catalog-actions";
-import { IDENTIFIER_TYPES } from "@/modules/catalog/domain/catalog-input";
 import { categoryOptions } from "@/modules/catalog/service/categories";
 import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { listProductImagesForAdmin, PRODUCT_MEDIA_LIMIT } from "@/modules/catalog/service/product-images";
@@ -35,7 +32,7 @@ import { stockForAdmin } from "@/modules/inventory/service/stock";
 import { mediaUrl } from "@/modules/media/domain/image-rules";
 
 const STATUS_TONE = { draft: "neutral", active: "success", archived: "danger" } as const;
-const CREATED_MESSAGES = new Set(["productCreated", "productCreatedPriceProposed", "productCreatedStockFailed"]);
+const CREATED_MESSAGES = new Set(["productCreated", "productCreatedPriceProposed", "productCreatedStockFailed", "productCreatedVersionsFailed", "productCreatedMediaFailed", "productCreatedNotPublished"]);
 
 export default async function AdminProductPage({
   params,
@@ -315,52 +312,6 @@ export default async function AdminProductPage({
           </Card>
         ) : null}
       </section>
-
-      <details className="rounded-xl border bg-card p-5" data-testid="admin-product-identifiers">
-        <summary className="cursor-pointer font-semibold">{t("identifiersTitle")}</summary>
-        <p className="mt-1 text-sm text-muted-foreground">{t("identifiersHelp")}</p>
-        {product.identifiers.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{t("identifiersEmpty")}</p>
-        ) : (
-          <ul className="mt-3 divide-y text-sm">
-            {product.identifiers.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 py-2" data-testid="admin-identifier-row">
-                <span>
-                  <Badge>{t(`identifierTypes.${i.type}`)}</Badge>{" "}
-                  <bdi dir="ltr" className="font-mono">
-                    {i.value}
-                  </bdi>
-                </span>
-                {can.edit ? (
-                  <InlineAction action={removeIdentifierAction} label={t("remove")} tone="destructive">
-                    {hiddenProduct}
-                    <input type="hidden" name="identifierId" value={i.id} />
-                  </InlineAction>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {can.edit ? (
-          <ActionForm action={addIdentifierAction} submitLabel={t("addIdentifier")} submitVariant="secondary" testId="admin-identifier-add" namespace="AdminCatalog" className="mt-4">
-            {hiddenProduct}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("fields.identifierType")} htmlFor="identifierType">
-                <select id="identifierType" name="type" className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-base">
-                  {IDENTIFIER_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {t(`identifierTypes.${type}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("fields.identifierValue")} htmlFor="identifierValue" hint={t("fields.identifierHint")}>
-                <Input id="identifierValue" name="value" dir="ltr" maxLength={100} required spellCheck={false} />
-              </Field>
-            </div>
-          </ActionForm>
-        ) : null}
-      </details>
 
       <Link href="/admin/products" className="inline-block text-sm text-brand-orange-strong underline">
         {t("backToProducts")}

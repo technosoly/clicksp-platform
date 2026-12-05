@@ -15,18 +15,15 @@ import {
   productDetailsSchema,
   publishProblems,
   skuSchema,
-  variantDetailsSchema,
   variantOptionsSchema,
   type IdentifierInput,
   type VariantOptionsInput,
   type PriceChange,
   type ProductDetailsInput,
   type ProductStatusKey,
-  type VariantDetailsInput,
 } from "../domain/catalog-input";
 import {
   databaseMessage,
-  deleteIdentifierRow,
   getCategory,
   getProductDetail,
   getVariant,
@@ -34,7 +31,6 @@ import {
   insertPriceApproval,
   insertProduct,
   insertOptionVariant,
-  insertVariant,
   isUniqueViolation,
   skusTaken,
   setVariantActiveRow,
@@ -49,7 +45,6 @@ import {
   setVariantCostRow,
   setVariantPriceRow,
   updateProductRow,
-  updateVariantRow,
   type PricePayload,
 } from "../repo/catalog-repo";
 import { variantsBySku } from "../repo/import-repo";
@@ -176,14 +171,15 @@ async function validateReferences(details: { categoryIds: string[]; subcategoryI
 }
 
 /**
- * Creates a draft product with its main variant. The price is set directly
+ * Creates a draft product with its main variant (and the main variant's
+ * model / colour when given). The price is set directly
  * when the actor holds price.update for these categories; with
  * price.update.propose the product starts unpriced and a price request is
  * filed for approval in the same transaction.
  */
 export async function createProduct(
   actor: Actor,
-  input: ProductDetailsInput & { sku: string; price: string; compareAtPrice: string },
+  input: ProductDetailsInput & { sku: string; price: string; compareAtPrice: string; options?: VariantOptionsInput },
 ): Promise<ProductResult & { priceStatus?: "applied" | "proposed" | "none"; variantId?: string }> {
   const userId = adminId(actor, "product.create");
   const parsed = productDetailsSchema.safeParse(input);
@@ -197,6 +193,9 @@ export async function createProduct(
   if (reference) return { status: "invalid", field: reference };
   const sku = skuSchema.safeParse(input.sku.trim() === "" ? await freeSku(`CS${Date.now().toString(36).toUpperCase()}`) : input.sku);
   if (!sku.success) return { status: "invalid", field: firstIssue(sku.error) };
+  const options = input.options ? variantOptionsSchema.safeParse(input.options) : null;
+  if (options && !options.success) return { status: "invalid", field: firstIssue(options.error) };
+  const mainOptions = options?.success && (options.data.names.fa.modelName || options.data.names.fa.colorName) ? options.data : null;
 
   let price: PriceChange | null = null;
   if (input.price.trim() !== "" || input.compareAtPrice.trim() !== "") {
@@ -218,6 +217,7 @@ export async function createProduct(
         compareAtPrice: direct && price ? price.compareAtPrice : null,
         actorId: userId,
       });
+      if (mainOptions) await writeVariantOptions(tx, ids.variantId, mainOptions);
       await recordAudit(tx, actor.meta, {
         actorUserId: userId,
         action: "product.created",
@@ -229,6 +229,7 @@ export async function createProduct(
           categoryIds: details.categoryIds,
           subcategoryIds: details.subcategoryIds ?? [],
           price: direct && price ? price.price.toString() : null,
+          ...(mainOptions ? { options: mainOptions } : {}),
         },
       });
       if (price && !direct) {
@@ -331,60 +332,6 @@ export async function setProductStatus(actor: Actor, productId: string, status: 
     });
   });
   return { status: "ok", id: productId };
-}
-
-// ---------------------------------------------------------------------------
-// Variants
-// ---------------------------------------------------------------------------
-
-/** Adds a variant, inactive and unpriced: price it, then switch it on. */
-export async function addVariant(actor: Actor, productId: string, input: VariantDetailsInput): Promise<ProductResult> {
-  const userId = adminId(actor, "product.update");
-  if (!(await loadScope(actor, productId, "product.update"))) return { status: "not_found" };
-  const parsed = variantDetailsSchema.safeParse(input);
-  if (!parsed.success) return { status: "invalid", field: firstIssue(parsed.error) };
-  try {
-    const id = await transaction(async (tx) => {
-      await setTransactionActor(tx, userId);
-      const id = await insertVariant(tx, productId, { ...parsed.data, isActive: false });
-      await recordAudit(tx, actor.meta, { actorUserId: userId, action: "product.variant_created", entityType: "product_variant", entityId: id, after: { productId, sku: parsed.data.sku.sku } });
-      return id;
-    });
-    return { status: "ok", id };
-  } catch (error) {
-    const taken = takenField(error);
-    if (taken) return taken;
-    throw error;
-  }
-}
-
-export async function updateVariant(actor: Actor, variantId: string, input: VariantDetailsInput): Promise<ProductResult> {
-  const userId = adminId(actor, "product.update");
-  if (!IS_UUID.test(variantId)) return { status: "not_found" };
-  const variant = await getVariant(db(), variantId);
-  if (!variant || !(await loadScope(actor, variant.productId, "product.update"))) return { status: "not_found" };
-  const parsed = variantDetailsSchema.safeParse(input);
-  if (!parsed.success) return { status: "invalid", field: firstIssue(parsed.error) };
-  // An unpriced variant cannot be offered for sale.
-  if (parsed.data.isActive && !variant.isActive && variant.price <= 0n) return { status: "invalid", field: "variant_unpriced" };
-  try {
-    await transaction(async (tx) => {
-      await updateVariantRow(tx, variantId, parsed.data);
-      await recordAudit(tx, actor.meta, {
-        actorUserId: userId,
-        action: "product.variant_updated",
-        entityType: "product_variant",
-        entityId: variantId,
-        before: { sku: variant.sku, isActive: variant.isActive },
-        after: { sku: parsed.data.sku.sku, isActive: parsed.data.isActive },
-      });
-    });
-    return { status: "ok", id: variantId };
-  } catch (error) {
-    const taken = takenField(error);
-    if (taken) return taken;
-    throw error;
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -501,19 +448,6 @@ export async function addIdentifier(actor: Actor, productId: string, input: Iden
     if (isUniqueViolation(error)) return { status: "taken", field: "identifier" };
     throw error;
   }
-}
-
-export async function removeIdentifier(actor: Actor, productId: string, identifierId: string): Promise<ProductResult> {
-  const userId = adminId(actor, "product.update");
-  if (!IS_UUID.test(identifierId) || !(await loadScope(actor, productId, "product.update"))) return { status: "not_found" };
-  const removed = await transaction(async (tx) => {
-    const row = await deleteIdentifierRow(tx, productId, identifierId);
-    if (row) {
-      await recordAudit(tx, actor.meta, { actorUserId: userId, action: "product.identifier_removed", entityType: "product", entityId: productId, before: row });
-    }
-    return row;
-  });
-  return removed ? { status: "ok", id: identifierId } : { status: "not_found" };
 }
 
 /**

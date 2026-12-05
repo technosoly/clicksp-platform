@@ -1,15 +1,18 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ActionForm } from "@/components/admin/action-form";
-import { Card, Field, PageHeader } from "@/components/admin/admin-ui";
+import { Card, PageHeader } from "@/components/admin/admin-ui";
 import { ProductDetailsFields } from "@/components/admin/catalog-fields";
-import { Input } from "@/components/ui/input";
+import { NewProductForm } from "@/components/admin/new-product-form";
+import { VariantFields } from "@/components/admin/variant-fields";
 import { Link } from "@/lib/i18n/navigation";
-import { createProductAction } from "@/modules/catalog/api/catalog-actions";
 import { categoryOptions } from "@/modules/catalog/service/categories";
+import { PRODUCT_MEDIA_LIMIT } from "@/modules/catalog/service/product-images";
 import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { authorizeAny } from "@/modules/rbac/service/authorize";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
+
+/** Extra versions (models / colours) the form offers besides the main one. */
+const EXTRA_VERSIONS = 10;
 
 export default async function AdminNewProductPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -24,7 +27,6 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
   );
   const t = await getTranslations("AdminCatalog");
   const canPrice = actor.permissions.has("price.update") || actor.permissions.has("price.update.propose");
-  const direct = actor.permissions.has("price.update");
   const canStock = actor.permissions.has("inventory.adjust");
 
   return (
@@ -37,32 +39,16 @@ export default async function AdminNewProductPage({ params }: { params: Promise<
           </p>
         </Card>
       ) : (
-        <Card>
-          <ActionForm action={createProductAction} submitLabel={t("createProduct")} testId="admin-product-create" namespace="AdminCatalog">
-            <ProductDetailsFields categories={data.categories} subcategories={data.subcategories} locale={locale} />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label={t("fields.sku")} htmlFor="sku" hint={t("fields.skuAutoHint")}>
-                <Input id="sku" name="sku" dir="ltr" maxLength={64} autoCapitalize="characters" spellCheck={false} />
-              </Field>
-              {canPrice ? (
-                <>
-                  <Field label={t("fields.priceBeforeIn", { unit: t(`units.${data.unit}`) })} htmlFor="priceBefore" hint={direct ? t("fields.priceHint") : t("fields.priceProposeHint")}>
-                    <Input id="priceBefore" name="priceBefore" inputMode="decimal" dir="ltr" />
-                  </Field>
-                  <Field label={t("fields.priceAfterIn", { unit: t(`units.${data.unit}`) })} htmlFor="priceAfter" hint={t("fields.priceAfterHint")}>
-                    <Input id="priceAfter" name="priceAfter" inputMode="decimal" dir="ltr" />
-                  </Field>
-                </>
-              ) : null}
-              {canStock ? (
-                <Field label={t("fields.stock")} htmlFor="stock" hint={t("fields.stockHint")}>
-                  <Input id="stock" name="stock" inputMode="numeric" dir="ltr" />
-                </Field>
-              ) : null}
-            </div>
-            <p className="text-xs text-muted-foreground">{t("draftNote")}</p>
-          </ActionForm>
-        </Card>
+        <NewProductForm
+          testId="admin-product-create"
+          details={<ProductDetailsFields categories={data.categories} subcategories={data.subcategories} locale={locale} />}
+          mainVersion={<VariantFields idPrefix="main" unit={data.unit} canPrice={canPrice} canStock={canStock} />}
+          extraVersions={Array.from({ length: EXTRA_VERSIONS }, (_, i) => (
+            <VariantFields key={i} idPrefix={`v${i + 1}`} namePrefix={`v${i + 1}-`} unit={data.unit} canPrice={canPrice} canStock={canStock} />
+          ))}
+          mediaLimit={PRODUCT_MEDIA_LIMIT}
+          canPublish={actor.permissions.has("product.update")}
+        />
       )}
       <Link href="/admin/products" className="inline-block text-sm text-brand-orange-strong underline">
         {t("backToProducts")}

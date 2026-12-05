@@ -6,7 +6,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
 import { writeProductSubcategories } from "./subcategory-repo";
-import type { CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantDetails, VariantOptions } from "../domain/catalog-input";
+import type { CategoryData, LocalizedName, ProductDetails, ProductStatusKey, VariantOptions } from "../domain/catalog-input";
 
 type Tx = Prisma.TransactionClient;
 
@@ -366,10 +366,6 @@ export async function getProductDetail(client: DbClient, productId: string) {
           translations: { select: { locale: true, modelName: true, colorName: true } },
         },
       },
-      identifiers: {
-        orderBy: [{ type: "asc" }, { createdAt: "asc" }],
-        select: { id: true, type: true, value: true, brandId: true, variantId: true },
-      },
     },
   });
 }
@@ -438,44 +434,6 @@ export async function setProductStatusRow(tx: Tx, productId: string, status: Pro
   await tx.product.update({
     where: { id: productId },
     data: { status, updatedById: actorId, publishedAt: status === "active" ? (current.publishedAt ?? now) : current.publishedAt },
-  });
-}
-
-export async function insertVariant(tx: Tx, productId: string, details: VariantDetails): Promise<string> {
-  const row = await tx.productVariant.create({
-    data: {
-      productId,
-      sku: details.sku.sku,
-      skuNormalized: details.sku.skuNormalized,
-      isDefault: false,
-      price: 0n,
-      weightGrams: details.weightGrams,
-      lengthMm: details.lengthMm,
-      widthMm: details.widthMm,
-      heightMm: details.heightMm,
-      minOrderQty: details.minOrderQty,
-      maxOrderQty: details.maxOrderQty,
-      isActive: details.isActive,
-    },
-    select: { id: true },
-  });
-  return row.id;
-}
-
-export async function updateVariantRow(tx: Tx, variantId: string, details: VariantDetails): Promise<void> {
-  await tx.productVariant.update({
-    where: { id: variantId },
-    data: {
-      sku: details.sku.sku,
-      skuNormalized: details.sku.skuNormalized,
-      weightGrams: details.weightGrams,
-      lengthMm: details.lengthMm,
-      widthMm: details.widthMm,
-      heightMm: details.heightMm,
-      minOrderQty: details.minOrderQty,
-      maxOrderQty: details.maxOrderQty,
-      isActive: details.isActive,
-    },
   });
 }
 
@@ -601,13 +559,6 @@ export async function insertIdentifier(
     select: { id: true },
   });
   return row.id;
-}
-
-export async function deleteIdentifierRow(tx: Tx, productId: string, identifierId: string) {
-  const row = await tx.productIdentifier.findFirst({ where: { id: identifierId, productId }, select: { type: true, value: true } });
-  if (!row) return null;
-  await tx.productIdentifier.delete({ where: { id: identifierId } });
-  return row;
 }
 
 // ---------------------------------------------------------------------------
@@ -783,10 +734,6 @@ export async function insertProductImage(tx: Tx, productId: string, mediaId: str
     select: { id: true },
   });
   return row.id;
-}
-
-export async function updateProductImageAlt(tx: Tx, imageId: string, alt: ImageAlt): Promise<void> {
-  await tx.productImage.update({ where: { id: imageId }, data: { alt: alt as unknown as Prisma.InputJsonValue } });
 }
 
 export async function setPrimaryProductImage(tx: Tx, productId: string, imageId: string): Promise<void> {

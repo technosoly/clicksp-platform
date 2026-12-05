@@ -3,30 +3,24 @@ import { createProduct, setProductStatus } from "@/modules/catalog/service/produ
 import { createWarehouse, getWarehouseForAdmin } from "@/modules/inventory/service/warehouses";
 import { recordMovement } from "@/modules/inventory/service/stock";
 import type { Actor } from "@/modules/rbac/domain/actor";
-import { addRate, createMethod, createZone } from "@/modules/shipping/service/shipping-admin";
 import { actorFor, q, testNames } from "./admin-actors";
 import { uid } from "./helpers";
 
-/** Catalogue, stock, shipping and customers for order tests (shared by checkout and payments). */
+/** Catalogue, stock and customers for order tests (shared by checkout and payments). */
 
 export const ok = <T extends { status: string }>(result: T): Extract<T, { status: "ok" }> => {
   if (result.status !== "ok") throw new Error(JSON.stringify(result));
   return result as Extract<T, { status: "ok" }>;
 };
 
-let shared: { ba: Actor; categoryId: string; locationId: string; methodId: string } | null = null;
+let shared: { ba: Actor; categoryId: string; locationId: string } | null = null;
 export async function setup() {
   if (shared) return shared;
   const ba = await actorFor("business_admin");
   const category = ok(await createCategory(ba, { ...testNames("دسته"), parentId: "", isVehicleSystem: false, isActive: true, sortOrder: "0" }));
   const w = ok(await createWarehouse(ba, { code: `K-${uid()}`.toUpperCase().slice(0, 30), name: "TEST", city: "", address: "", phone: "", priority: "", isActive: true }));
   const locationId = (await getWarehouseForAdmin(ba, w.id))!.locations[0]!.id;
-  const code = () => `t_${uid().toLowerCase().replace(/[^a-z0-9]/g, "")}`;
-  const zone = ok(await createZone(ba, { code: code(), faName: "TEST اصفهان", enName: "", provinces: ["IR-10"], isActive: true }));
-  const method = ok(await createMethod(ba, { code: code(), kind: "post", faName: "TEST پست", enName: "TEST post", faDescription: "", enDescription: "", minDays: "", maxDays: "", sortOrder: "", isActive: true }));
-  // 30,000 Toman + 10,000 per started kg.
-  ok(await addRate(ba, method.id, { zoneId: zone.id, baseAmount: "30000", perKgAmount: "10000", freeAbove: "", minWeightGrams: "", maxWeightGrams: "" }));
-  shared = { ba, categoryId: category.id, locationId, methodId: method.id };
+  shared = { ba, categoryId: category.id, locationId };
   return shared;
 }
 

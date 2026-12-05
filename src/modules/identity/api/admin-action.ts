@@ -18,6 +18,8 @@ export interface ActionState {
   message?: string;
   /** New backup codes, shown once. */
   backupCodes?: string[];
+  /** The id of what the action made (a new product photo, for example). */
+  id?: string;
 }
 
 export function localeOf(form: FormData): "fa" | "en" {

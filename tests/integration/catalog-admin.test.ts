@@ -16,7 +16,6 @@ import {
   makePrimaryProductImage,
   removeProductImage,
   reorderProductImage,
-  updateProductImage,
 } from "@/modules/catalog/service/product-images";
 import { imageRenditions, openPublicImage } from "@/modules/media/service/images";
 import { setCategoryImage } from "@/modules/catalog/service/catalog-pictures";
@@ -24,16 +23,14 @@ import { createCategory, listCategoriesForAdmin, updateCategory } from "@/module
 import { cancelOwnPriceRequest, decidePriceRequest, listApprovalInbox, listOwnApprovalRequests } from "@/modules/catalog/service/price-approvals";
 import {
   addIdentifier,
-  addVariant,
+  addOptionVariant,
   changeCost,
   changePrice,
   createProduct,
   getProductForAdmin,
   listProductsForAdmin,
-  removeIdentifier,
   setProductStatus,
   updateProduct,
-  updateVariant,
 } from "@/modules/catalog/service/products";
 import { setCategoryScopes } from "@/modules/identity/service/admin-users";
 import type { Actor } from "@/modules/rbac/domain/actor";
@@ -342,38 +339,36 @@ describe("products and prices", () => {
     expect(await decidePriceRequest(both, proposed.approvalId, "approve", "")).toEqual({ status: "self" });
   });
 
-  it("variants, SKUs and part numbers (normalized, unique)", async () => {
+  it("versions, SKUs and part numbers (normalized, unique)", async () => {
     const ba = await actorFor("business_admin");
     const category = await newCategory(ba);
-    const { productId } = await newProduct(ba, category, "100000");
-    const sku = `tst ${uid()}-b`;
-    const variant = await addVariant(ba, productId, { sku, weightGrams: "۲۵۰", lengthMm: "", widthMm: "", heightMm: "", minOrderQty: "", maxOrderQty: "", isActive: true });
-    if (variant.status !== "ok") throw new Error(variant.status);
-    // A new variant starts switched off and can't be switched on before it has a price.
-    expect((await q<{ is_active: boolean }>("SELECT is_active FROM product_variants WHERE id = $1", [variant.id]))[0]!.is_active).toBe(false);
-    const details = { sku, weightGrams: "", lengthMm: "", widthMm: "", heightMm: "", minOrderQty: "", maxOrderQty: "", isActive: true };
-    expect(await updateVariant(ba, variant.id, details)).toEqual({ status: "invalid", field: "variant_unpriced" });
-    expect(await changePrice(ba, variant.id, { price: "50000", compareAtPrice: "" })).toEqual({ status: "applied" });
-    expect(await updateVariant(ba, variant.id, details)).toMatchObject({ status: "ok" });
-    expect(await addVariant(ba, productId, { sku: sku.toUpperCase().replace(" ", ""), weightGrams: "", lengthMm: "", widthMm: "", heightMm: "", minOrderQty: "", maxOrderQty: "", isActive: true })).toEqual({
-      status: "taken",
-      field: "sku",
-    });
-    expect(await addVariant(ba, productId, { sku: "x", weightGrams: "", lengthMm: "", widthMm: "", heightMm: "", minOrderQty: "5", maxOrderQty: "2", isActive: true })).toEqual({
-      status: "invalid",
-      field: "invalid_quantity",
-    });
+    // The main version's model and colour are saved with the new product.
+    const created = await createProduct(ba, { ...productInput(category, { price: "100000" }), options: { modelFa: "مدل ۱۴۰۲", colorFa: "قرمز", colorHex: "#FF0000" } });
+    if (created.status !== "ok" || !created.variantId) throw new Error(created.status);
+    const productId = created.id;
+    expect(await q<{ locale: string; model_name: string; color_name: string }>("SELECT locale, model_name, color_name FROM product_variant_translations WHERE variant_id = $1 ORDER BY locale", [created.variantId])).toEqual([
+      { locale: "en", model_name: expect.any(String), color_name: expect.any(String) },
+      { locale: "fa", model_name: "مدل ۱۴۰۲", color_name: "قرمز" },
+    ]);
+    expect((await q<{ color_hex: string }>("SELECT color_hex FROM product_variants WHERE id = $1", [created.variantId]))[0]!.color_hex).toBe("#ff0000");
 
+    const sku = `tst ${uid()}-b`;
+    const option = { modelFa: "", modelEn: "", colorFa: "آبی", colorEn: "", colorHex: "" };
+    const variant = await addOptionVariant(ba, productId, { sku, options: option, priceBefore: "50000", priceAfter: "" });
+    if (variant.status !== "ok") throw new Error(variant.status);
+    expect((await q<{ is_active: boolean }>("SELECT is_active FROM product_variants WHERE id = $1", [variant.id]))[0]!.is_active).toBe(true);
+    expect(await addOptionVariant(ba, productId, { sku: sku.toUpperCase().replace(" ", ""), options: option, priceBefore: "50000", priceAfter: "" })).toEqual({ status: "taken", field: "sku" });
+    expect(await addOptionVariant(ba, productId, { sku: "", options: { ...option, colorFa: "" }, priceBefore: "50000", priceAfter: "" })).toEqual({ status: "invalid", field: "option_required" });
+    expect(await addOptionVariant(ba, productId, { sku: "", options: option, priceBefore: "", priceAfter: "" })).toEqual({ status: "invalid", field: "invalid_price" });
+
+    // Part numbers come from the CSV import now; they stay normalized and unique.
     const added = await addIdentifier(ba, productId, { type: "oem", value: "۱۲۳-ab 45" });
     if (added.status !== "ok") throw new Error(added.status);
     const [identifier] = await q<{ value: string; normalized_value: string }>("SELECT value, normalized_value FROM product_identifiers WHERE id = $1", [added.id]);
     expect(identifier).toEqual({ value: "123-ab 45", normalized_value: "123AB45" });
     expect(await addIdentifier(ba, productId, { type: "oem", value: "123AB45" })).toEqual({ status: "taken", field: "identifier" });
-    expect(await addIdentifier(ba, productId, { type: "barcode", value: "12AB" })).toEqual({ status: "invalid", field: "invalid_barcode" });
     // Found by part number in the list, whatever the separators.
     expect((await listProductsForAdmin(ba, { q: "123 ab-45" })).rows.map((r) => r.id)).toContain(productId);
-    expect(await removeIdentifier(ba, productId, added.id)).toMatchObject({ status: "ok" });
-    expect(await removeIdentifier(ba, productId, added.id)).toEqual({ status: "not_found" });
   });
 
   it("cost prices are visible and editable only with a finance permission", async () => {
@@ -454,14 +449,11 @@ describe("product photos", () => {
 
     expect(await reorderProductImage(ba, productId, second.id, "up")).toMatchObject({ status: "ok" });
     expect(await makePrimaryProductImage(ba, productId, second.id)).toMatchObject({ status: "ok" });
-    expect(await updateProductImage(ba, productId, first.id, { fa: "  نمای   جلو ", en: "" })).toMatchObject({ status: "ok" });
-    expect(await updateProductImage(ba, productId, first.id, { fa: "", en: "x" })).toEqual({ status: "invalid", field: "alt_fa_required" });
     images = await listProductImagesForAdmin(ba, productId);
     expect(images.map((i) => [i.id, i.isPrimary])).toEqual([
       [second.id, true],
       [first.id, false],
     ]);
-    expect(images[1]!.alt).toEqual({ fa: "نمای جلو" });
 
     // Removing the main photo makes the next one main and deletes the files.
     const removedKey = images[0]!.renditions[0]!.key;
@@ -522,7 +514,6 @@ describe("product photos", () => {
     await expect(addProductImage(customer, inScope.productId, await file(), noAlt)).rejects.toBeInstanceOf(AuthzError);
     expect((await listProductImagesForAdmin(ba, outOfScope.productId)).length).toBe(1);
     // Every other change to an out-of-scope photo is refused too.
-    await expect(updateProductImage(staff, outOfScope.productId, baImage.id, { fa: "x", en: "" })).rejects.toBeInstanceOf(AuthzError);
     await expect(makePrimaryProductImage(staff, outOfScope.productId, baImage.id)).rejects.toBeInstanceOf(AuthzError);
     await expect(reorderProductImage(staff, outOfScope.productId, baImage.id, "up")).rejects.toBeInstanceOf(AuthzError);
     // product.update without media.upload can't add photos.

@@ -157,19 +157,6 @@ export const skuSchema = z
     return { sku, skuNormalized: normalized };
   });
 
-export const variantDetailsSchema = z.object({
-  sku: skuSchema,
-  weightGrams: optionalInt(1, 10_000_000, "invalid_weight"),
-  lengthMm: optionalInt(1, 100_000, "invalid_dimension"),
-  widthMm: optionalInt(1, 100_000, "invalid_dimension"),
-  heightMm: optionalInt(1, 100_000, "invalid_dimension"),
-  minOrderQty: optionalInt(1, 100_000, "invalid_quantity").transform((v) => v ?? 1),
-  maxOrderQty: optionalInt(1, 100_000, "invalid_quantity"),
-  isActive: checkbox,
-}).refine((v) => v.maxOrderQty === null || v.maxOrderQty >= v.minOrderQty, "invalid_quantity");
-export type VariantDetailsInput = z.input<typeof variantDetailsSchema>;
-export type VariantDetails = z.output<typeof variantDetailsSchema>;
-
 const optionText = (max: number) =>
   z
     .string()
@@ -301,4 +288,36 @@ export function publishProblems(product: { variants: { isDefault: boolean; isAct
 
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "invalid";
+}
+
+/** One extra version (model / colour) typed on the new product form. */
+export interface NewVersionInput {
+  sku: string;
+  options: VariantOptionsInput;
+  priceBefore: string;
+  priceAfter: string;
+  stock: string;
+}
+
+/**
+ * Checks an extra version of a new product before anything is saved, so a
+ * mistake in the third version does not leave a half-made product behind.
+ * Returns the error key, or null when the version can be added.
+ */
+export function newVersionProblem(input: NewVersionInput, unit: DisplayUnit): string | null {
+  const options = variantOptionsSchema.safeParse(input.options);
+  if (!options.success) return firstIssue(options.error);
+  if (!options.data.names.fa.modelName && !options.data.names.fa.colorName) return "option_required";
+  if (input.priceBefore.trim() === "" && input.priceAfter.trim() === "") return "invalid_price";
+  const price = parsePriceChange(beforeAfterPrices(input), unit);
+  if ("error" in price) return price.error;
+  if (input.sku.trim() !== "") {
+    const sku = skuSchema.safeParse(input.sku);
+    if (!sku.success) return firstIssue(sku.error);
+  }
+  if (input.stock.trim() !== "") {
+    const stock = stockSchema.safeParse(input.stock);
+    if (!stock.success) return firstIssue(stock.error);
+  }
+  return null;
 }

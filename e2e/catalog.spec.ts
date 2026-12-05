@@ -113,10 +113,6 @@ test.describe("catalog", () => {
     await page.getByTestId("admin-product-status-active-submit").click();
     await expect(page.getByTestId("admin-product-status")).toHaveText("Published");
 
-    await page.locator("#identifierValue").fill(`${id}-KZ ۰۱`);
-    await page.getByTestId("admin-identifier-add-submit").click();
-    await expect(page.getByTestId("admin-identifier-row")).toContainText(`${id}-KZ 01`);
-
     // A photo: uploaded, shown resized, made the main one by default, then removed.
     await expect(page.getByTestId("admin-images-empty")).toBeVisible();
     const photo = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#e85d1a" } }).jpeg().toBuffer();
@@ -133,10 +129,6 @@ test.describe("catalog", () => {
     await page.getByTestId("admin-image-remove-submit").click();
     await expect(page.getByTestId("admin-images-empty")).toBeVisible();
     expect((await page.request.get(src)).status()).toBe(404);
-
-    // Found by part number whatever the separators.
-    await page.goto(`/en/admin/products?q=${id}kz01`);
-    await expect(page.getByTestId("admin-product-row")).toContainText(`E2E Brake pads ${id}`);
   });
 
   test("Store Staff propose a price in their category; a Business Admin approves it", async ({ page, browser }) => {
