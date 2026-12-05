@@ -159,6 +159,7 @@ test("the Super Admin changes the site's name, announcement, footer and social l
     await page.getByTestId("look-footer-form-submit").click();
     await expect(page.getByTestId("look-footer-form").getByTestId("form-error")).toContainText("Telegram");
     await page.getByTestId("look-social-telegram").fill("https://t.me/TEST");
+    await page.getByTestId("look-social-instagram").fill("https://www.instagram.com/TEST");
     await page.getByTestId("look-footer-form-submit").click();
     await expect(page.getByTestId("look-footer-form").getByTestId("form-success")).toContainText("Saved");
 
@@ -166,7 +167,7 @@ test("the Super Admin changes the site's name, announcement, footer and social l
     await expect(page.getByTestId("header-site-name")).toHaveText(`TEST نام ${id}`);
     await expect(page.getByTestId("announcement-bar")).toContainText(`TEST اطلاعیه ${id}`);
     await expect(page.getByTestId("footer-note")).toHaveText(`TEST فوتر ${id}`);
-    await expect(page.getByTestId("footer-social").getByRole("link", { name: "تلگرام" })).toHaveAttribute("href", "https://t.me/TEST");
+    await expect(page.getByTestId("footer-social").getByRole("link", { name: "اینستاگرام" })).toHaveAttribute("href", "https://www.instagram.com/TEST");
   } finally {
     await sql("DELETE FROM store_settings WHERE key = 'store.site'");
   }

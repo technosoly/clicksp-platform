@@ -74,7 +74,11 @@
       "rubika": "Rubika",
       "aparat": "Aparat",
       "youtube": "YouTube"
-    }
+    },
+    "quickTitle": "Quick access",
+    "shop": "Shop",
+    "callNumber": "Call {phone}",
+    "trust": "Your trust is our pride"
   },
   "NotFound": {
     "title": "Page not found",
@@ -2319,12 +2323,17 @@
         "bar": "Whole footer",
         "inner": "Footer content",
         "note": "Footer note",
-        "reach": "Numbers and social links",
+        "reach": "Social section",
         "socialLinks": "Social buttons",
         "pages": "Page links",
         "pageLinks": "Each page link",
-        "tagline": "Tagline",
-        "rights": "Rights line"
+        "rights": "Rights line",
+        "quick": "Quick access",
+        "quickLinks": "Each quick access link",
+        "trust": "Trust badge frame",
+        "brand": "Logo and name",
+        "logo": "Logo",
+        "siteName": "Site name"
       },
       "home": {
         "page": "Whole page",

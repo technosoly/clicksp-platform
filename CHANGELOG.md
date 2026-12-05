@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (footer redesign)
+- The storefront footer is dark (brand charcoal) with light text. At the start side: the logo, large, with the site name under it. Then **Quick access** (Shop, About us, Contact us, with brand-orange markers) and **Social networks** (Instagram and WhatsApp with their own logos, and each store phone number with an orange call button), and a framed space reading "اعتماد شما افتخار ماست" kept for the Enamad badge, added once issued. The written information pages (privacy) stay small in the bottom corner, opposite the rights line.
+- Instagram and WhatsApp come from the footer's social links, else from the contact details; a network that hasn't been set is not shown. Other social networks and the email and tagline are no longer shown in the footer.
+- Page appearance editor: footer elements are now logo and name, logo, site name, quick access, quick access links, social section, social buttons, trust frame, note, page links and rights line ("Tagline" removed).
+
 ### Changed (About page redesign)
 - The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (`public/about/storefront-night-2.webp`, 2400 px WebP), shown whole on every screen, with short soft fades on its sides (1.5%) and bottom (3%). Below it, the store's statement (message `About.statement`) is one justified block aligned to the start side. Text, spacing and boxes scale together with the screen width.
 - Removed: the dark top band with the logo, the headline, the intro, the eyebrow, the breadcrumb, "Our story", and the "What we sell" and "Have a question?" boxes. The page heading stays for screen readers.
