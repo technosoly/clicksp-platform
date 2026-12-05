@@ -109,7 +109,7 @@ test("the Super Admin sets the contact details and visitors see them on the Cont
   await expect(page).toHaveURL(/\/en\/contact$/);
 });
 
-test("the About page shows the storefront photo, the store's statement, its story and four promises", async ({ page }) => {
+test("the About page shows the storefront photo, the store's statement and four promises", async ({ page }) => {
   await page.goto("/fa");
   await page.getByTestId("footer-about").click();
   await expect(page).toHaveURL(/\/fa\/about$/);
@@ -117,7 +117,7 @@ test("the About page shows the storefront photo, the store's statement, its stor
   await expect(page.getByRole("img", { name: /فروشگاه کلیک لوازم یدکی/ })).toBeVisible();
   await expect(page.getByTestId("about-statement")).toContainText("رضایت مشتریان");
   await expect(page.getByTestId("about-values").getByRole("heading")).toHaveCount(4);
-  await expect(page.getByTestId("about-story")).not.toBeEmpty();
+  await expect(page.getByTestId("about-story")).toHaveCount(0);
   await expect(page).toHaveTitle(/درباره ما/);
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(/\/fa\/about$/);
   await page.goto("/en/about");
