@@ -9,8 +9,14 @@ type Action = (state: ActionState, form: FormData) => Promise<ActionState>;
 
 const TONES = {
   default: "bg-brand-orange-strong text-white hover:bg-brand-orange-strong/90",
+  outline: "border border-brand-orange-strong/50 text-brand-orange-strong hover:bg-brand-orange-strong/10",
   secondary: "border bg-background hover:bg-accent",
   destructive: "border border-destructive/40 text-destructive hover:bg-destructive/10",
+} as const;
+
+const SIZES = {
+  md: "h-9 px-3 text-sm",
+  sm: "h-7 px-2 text-xs",
 } as const;
 
 /**
@@ -22,6 +28,7 @@ export function InlineAction({
   action,
   label,
   tone = "secondary",
+  size = "md",
   namespace = "AdminCatalog",
   children,
   testId,
@@ -30,6 +37,8 @@ export function InlineAction({
   action: Action;
   label: string;
   tone?: keyof typeof TONES;
+  /** "sm" for secondary row actions next to bigger buttons. */
+  size?: keyof typeof SIZES;
   namespace?: string;
   children?: ReactNode;
   testId?: string;
@@ -58,7 +67,7 @@ export function InlineAction({
     >
       <input type="hidden" name="locale" value={locale} />
       {children}
-      <button type="submit" disabled={pending} className={cn("inline-flex h-9 items-center rounded-md px-3 text-sm font-medium disabled:opacity-60", TONES[tone])}>
+      <button type="submit" disabled={pending} className={cn("inline-flex items-center whitespace-nowrap rounded-md font-medium disabled:opacity-60", SIZES[size], TONES[tone])}>
         {pending ? common("working") : label}
       </button>
       {error ? (

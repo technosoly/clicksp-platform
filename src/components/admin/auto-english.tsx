@@ -17,6 +17,7 @@ export function AutoEnglishInput({
   defaultValue,
   maxLength,
   placeholder,
+  inputClassName,
 }: {
   /** id of the Persian <input> (in the same form) to translate from. */
   sourceId: string;
@@ -25,6 +26,8 @@ export function AutoEnglishInput({
   defaultValue?: string;
   maxLength: number;
   placeholder?: string;
+  /** Extra classes for the text box (e.g. a shorter one in quick edit). */
+  inputClassName?: string;
 }) {
   const t = useTranslations("AdminCatalog");
   const [value, setValue] = useState(defaultValue ?? "");
@@ -72,6 +75,7 @@ export function AutoEnglishInput({
         dir="ltr"
         lang="en"
         placeholder={placeholder}
+        className={inputClassName}
         onChange={(e) => {
           manual.current = true;
           setValue(e.target.value);

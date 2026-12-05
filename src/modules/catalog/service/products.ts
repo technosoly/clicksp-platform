@@ -564,7 +564,15 @@ export type QuickEditResult = { status: "ok"; price: PriceResult["status"] | "no
 export async function quickEditProduct(
   actor: Actor,
   productId: string,
-  input: { faTitle: string; enTitle: string; categoryIds: string[]; priceBefore: string; priceAfter: string },
+  input: {
+    faTitle: string;
+    enTitle: string;
+    categoryIds: string[];
+    /** Brand and model tags; left out = keep the product's current ones. */
+    subcategoryIds?: string[];
+    priceBefore: string;
+    priceAfter: string;
+  },
 ): Promise<QuickEditResult> {
   adminId(actor, "product.update");
   if (!IS_UUID.test(productId)) return { status: "not_found" };
@@ -585,6 +593,7 @@ export async function quickEditProduct(
     enShort: en?.shortDescription ?? "",
     primaryCategoryId: input.categoryIds.includes(current.primaryCategoryId ?? "") ? (current.primaryCategoryId ?? "") : "",
     categoryIds: input.categoryIds,
+    subcategoryIds: input.subcategoryIds,
     warrantyMonths: current.warrantyMonths?.toString() ?? "",
   });
   if (updated.status !== "ok") return updated;

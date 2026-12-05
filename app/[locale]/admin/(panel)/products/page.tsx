@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ActionForm } from "@/components/admin/action-form";
-import { Badge, Card, Field, PageHeader, selectClass } from "@/components/admin/admin-ui";
+import { Badge, Card, PageHeader, selectClass } from "@/components/admin/admin-ui";
 import { AutoEnglishInput } from "@/components/admin/auto-english";
-import { CategoryChecklist, CategoryOptions, categoryName, money, moneyInputValue } from "@/components/admin/catalog-fields";
+import { CategoryChecklist, CategoryOptions, categoryName, money, moneyInputValue, SubcategoryChecklist } from "@/components/admin/catalog-fields";
 import { InlineAction } from "@/components/admin/inline-action";
+import { ProductRow } from "@/components/admin/product-row";
+import { PRODUCT_ROW_COLUMNS } from "@/components/admin/product-row-columns";
 import { CatalogImage } from "@/components/media/catalog-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +14,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { quickEditProductAction, setProductStatusAction } from "@/modules/catalog/api/catalog-actions";
 import { PRODUCT_STATUSES } from "@/modules/catalog/domain/catalog-input";
 import { categoryOptions } from "@/modules/catalog/service/categories";
+import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { listProductsForAdmin } from "@/modules/catalog/service/products";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { stockForAdmin } from "@/modules/inventory/service/stock";
@@ -18,6 +22,20 @@ import { formatCount } from "@/lib/i18n/numbers";
 import type { Rendition } from "@/modules/media/domain/image-rules";
 
 const STATUS_TONE = { draft: "neutral", active: "success", archived: "danger" } as const;
+
+const QUICK_INPUT = "h-9 px-2 text-base sm:text-sm";
+
+/** A label over a short field, for the compact quick-edit form. */
+function QuickField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <label htmlFor={htmlFor} className="block text-xs font-medium text-muted-foreground">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 export default async function AdminProductsPage({
   params,
@@ -39,6 +57,8 @@ export default async function AdminProductsPage({
       return {
         list,
         categories: await categoryOptions(actor, "product.view"),
+        // Brand and model boxes for quick edit; only loaded when some row can be edited.
+        subcategories: list.rows.some((r) => r.can.edit) ? await subcategoryOptions(actor, "product.update") : [],
         stock: await stockForAdmin(variantIds),
         canStock: actor.permissions.has("inventory.adjust"),
       };
@@ -100,14 +120,13 @@ export default async function AdminProductsPage({
           </p>
         ) : (
           <div data-testid="admin-products-table">
-            <div className="hidden grid-cols-[3.5rem_minmax(0,1fr)_10rem_10rem_6rem_14rem_1.5rem] items-center gap-3 border-b px-4 py-2 text-xs text-muted-foreground lg:grid">
+            <div className={`hidden items-center gap-3 border-b px-4 py-2 text-xs font-medium text-muted-foreground xl:grid ${PRODUCT_ROW_COLUMNS}`}>
               <span />
               <span>{t("fields.title")}</span>
               <span>{t("fields.sku")}</span>
               <span>{t("fields.price")}</span>
               <span>{t("fields.status")}</span>
-              <span>{t("actions")}</span>
-              <span />
+              <span className="text-end">{t("actions")}</span>
             </div>
             {list.rows.map((p) => {
               const title = (locale === "en" ? p.enTitle : null) ?? p.faTitle ?? "";
@@ -115,123 +134,135 @@ export default async function AdminProductsPage({
               const thumb = Array.isArray(p.thumbnail) ? (p.thumbnail as Rendition[]) : [];
               const canPrice = p.can.setPrice || p.can.proposePrice;
               const stock = p.variantId ? data.stock.get(p.variantId) : undefined;
+              const notes = [
+                canPrice && !p.can.setPrice ? t("proposeHelp") : null,
+                canPrice && p.variantCount > 1 ? t("fields.mainVariantPriceHint") : null,
+                data.canStock && p.variantId && p.variantCount > 1 ? t("fields.mainVariantStockHint") : null,
+              ].filter((n): n is string => n !== null);
               return (
-                <details key={p.id} className="group border-b last:border-0" data-testid="admin-product-row">
-                  <summary className="grid cursor-pointer list-none grid-cols-[3.5rem_minmax(0,1fr)_1.5rem] items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-muted/40 lg:grid-cols-[3.5rem_minmax(0,1fr)_10rem_10rem_6rem_14rem_1.5rem] [&::-webkit-details-marker]:hidden">
-                    <span className="row-span-2 size-14 overflow-hidden rounded-md border bg-muted lg:row-span-1">
-                      {thumb.length > 0 ? <CatalogImage renditions={thumb} alt="" sizes="56px" width={320} className="aspect-square" /> : null}
-                    </span>
-                    <span className="min-w-0">
-                      <Link href={`/admin/products/${p.id}`} className="block truncate font-medium hover:text-brand-orange-strong">
-                        {title}
-                      </Link>
-                      {locale !== "en" && p.enTitle ? (
-                        <span dir="ltr" className="block truncate text-start text-xs text-muted-foreground">
-                          {p.enTitle}
-                        </span>
-                      ) : null}
-                      {categories.length > 0 ? <span className="block truncate text-xs text-muted-foreground">{categories.map((c) => categoryName(c, locale)).join(" · ")}</span> : null}
-                    </span>
-                    <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-180 lg:order-last">
-                      ▾
-                    </span>
-                    {/* The SKU sits in its own padded cell, written left to right, so it never runs into the price. */}
-                    <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm lg:contents">
-                      <span className="min-w-0 truncate font-mono text-xs text-muted-foreground lg:px-1" title={p.sku ?? ""}>
-                        <bdi dir="ltr">{p.sku}</bdi>
+                <ProductRow
+                  key={p.id}
+                  testId="admin-product-row"
+                  quickEditLabel={t("quickEdit")}
+                  cells={
+                    <>
+                      <span className="row-span-2 size-12 overflow-hidden rounded-md border bg-muted xl:row-span-1">
+                        {thumb.length > 0 ? <CatalogImage renditions={thumb} alt="" sizes="48px" width={320} className="aspect-square" /> : null}
                       </span>
-                      <span className="whitespace-nowrap">
-                        {p.price && p.price > 0n ? (
-                          <>
-                            <span className="font-semibold">{money(p.price, locale, unit)}</span>
-                            {p.compareAtPrice ? <span className="ms-2 text-xs text-muted-foreground line-through">{money(p.compareAtPrice, locale, unit)}</span> : null}
-                          </>
-                        ) : (
-                          <Badge>{t("noPrice")}</Badge>
-                        )}
-                        {stock ? (
-                          <span className={`block text-xs ${stock.onHand > 0 ? "text-muted-foreground" : "text-destructive"}`} data-testid="admin-row-stock">
-                            {t("stockShort", { count: formatCount(stock.onHand, locale) })}
+                      <span className="min-w-0">
+                        <Link href={`/admin/products/${p.id}`} className="block truncate text-sm font-semibold hover:text-brand-orange-strong">
+                          {title}
+                        </Link>
+                        {locale !== "en" && p.enTitle ? (
+                          <span dir="ltr" className="block truncate text-start text-xs text-muted-foreground">
+                            {p.enTitle}
                           </span>
                         ) : null}
+                        {categories.length > 0 ? <span className="block truncate text-xs text-muted-foreground">{categories.map((c) => categoryName(c, locale)).join(" · ")}</span> : null}
                       </span>
-                      <span>
-                        <Badge tone={STATUS_TONE[p.status]}>{t(`status.${p.status}`)}</Badge>
+                      {/* Below wide screens SKU, price and status share one line under the title. */}
+                      <span className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm xl:contents">
+                        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={p.sku ?? ""}>
+                          <bdi dir="ltr">{p.sku}</bdi>
+                        </span>
+                        <span className="whitespace-nowrap">
+                          {p.price && p.price > 0n ? (
+                            <>
+                              <span className="font-semibold">{money(p.price, locale, unit)}</span>
+                              {p.compareAtPrice ? <span className="block text-xs text-muted-foreground line-through">{money(p.compareAtPrice, locale, unit)}</span> : null}
+                            </>
+                          ) : (
+                            <Badge>{t("noPrice")}</Badge>
+                          )}
+                          {stock ? (
+                            <span className={`block text-xs ${stock.onHand > 0 ? "text-muted-foreground" : "text-destructive"}`} data-testid="admin-row-stock">
+                              {t("stockShort", { count: formatCount(stock.onHand, locale) })}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span>
+                          <Badge tone={STATUS_TONE[p.status]}>{t(`status.${p.status}`)}</Badge>
+                        </span>
                       </span>
-                      <span className="flex flex-wrap gap-1.5">
-                        {p.can.edit && p.status !== "active" && p.status !== "archived" ? (
-                          <InlineAction action={setProductStatusAction} label={t("publish")} tone="default" testId="admin-row-publish">
-                            <input type="hidden" name="productId" value={p.id} />
-                            <input type="hidden" name="status" value="active" />
-                          </InlineAction>
-                        ) : null}
-                        {p.can.edit && p.status === "active" ? (
-                          <InlineAction action={setProductStatusAction} label={t("unpublish")} testId="admin-row-unpublish">
-                            <input type="hidden" name="productId" value={p.id} />
-                            <input type="hidden" name="status" value="draft" />
-                          </InlineAction>
-                        ) : null}
-                        {p.can.archive && p.status !== "archived" ? (
-                          <InlineAction action={setProductStatusAction} label={t("archive")} tone="destructive" testId="admin-row-archive">
-                            <input type="hidden" name="productId" value={p.id} />
-                            <input type="hidden" name="status" value="archived" />
-                          </InlineAction>
-                        ) : null}
-                        {p.can.archive && p.status === "archived" ? (
-                          <InlineAction action={setProductStatusAction} label={t("restore")} testId="admin-row-restore">
-                            <input type="hidden" name="productId" value={p.id} />
-                            <input type="hidden" name="status" value="draft" />
-                          </InlineAction>
-                        ) : null}
-                      </span>
-                    </span>
-                  </summary>
-                  <div className="border-t bg-muted/30 px-4 py-4">
-                    {p.can.edit ? (
-                      <ActionForm action={quickEditProductAction} submitLabel={t("save")} testId="admin-quick-edit" namespace="AdminCatalog">
+                    </>
+                  }
+                  statusActions={
+                    <>
+                      {p.can.archive && p.status !== "archived" ? (
+                        <InlineAction action={setProductStatusAction} label={t("archive")} tone="destructive" size="sm" testId="admin-row-archive">
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input type="hidden" name="status" value="archived" />
+                        </InlineAction>
+                      ) : null}
+                      {p.can.archive && p.status === "archived" ? (
+                        <InlineAction action={setProductStatusAction} label={t("restore")} size="sm" testId="admin-row-restore">
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input type="hidden" name="status" value="draft" />
+                        </InlineAction>
+                      ) : null}
+                      {p.can.edit && p.status === "active" ? (
+                        <InlineAction action={setProductStatusAction} label={t("unpublish")} size="sm" testId="admin-row-unpublish">
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input type="hidden" name="status" value="draft" />
+                        </InlineAction>
+                      ) : null}
+                      {p.can.edit && p.status === "draft" ? (
+                        <InlineAction action={setProductStatusAction} label={t("publish")} tone="outline" size="sm" testId="admin-row-publish">
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input type="hidden" name="status" value="active" />
+                        </InlineAction>
+                      ) : null}
+                    </>
+                  }
+                  fullEdit={
+                    <Link
+                      href={`/admin/products/${p.id}`}
+                      className="inline-flex h-8 items-center whitespace-nowrap rounded-md bg-brand-charcoal px-3 text-sm font-medium text-brand-offwhite hover:bg-brand-charcoal/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      data-testid="admin-row-full-edit"
+                    >
+                      {t("fullEdit")}
+                    </Link>
+                  }
+                  panel={
+                    p.can.edit ? (
+                      <ActionForm action={quickEditProductAction} submitLabel={t("save")} testId="admin-quick-edit" namespace="AdminCatalog" className="space-y-2.5">
                         <input type="hidden" name="productId" value={p.id} />
-                        <div className="grid gap-3 lg:grid-cols-2">
-                          <Field label={t("fields.title")} htmlFor={`qfa-${p.id}`}>
-                            <Input id={`qfa-${p.id}`} name="faTitle" defaultValue={p.faTitle ?? ""} required maxLength={250} dir="rtl" lang="fa" />
-                          </Field>
-                          <Field label={t("fields.titleEn")} htmlFor={`qen-${p.id}`} hint={t("fields.autoEnHint")}>
-                            <AutoEnglishInput sourceId={`qfa-${p.id}`} id={`qen-${p.id}`} name="enTitle" defaultValue={p.enTitle ?? ""} maxLength={250} />
-                          </Field>
+                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
+                          <QuickField label={t("fields.title")} htmlFor={`qfa-${p.id}`}>
+                            <Input id={`qfa-${p.id}`} name="faTitle" defaultValue={p.faTitle ?? ""} required maxLength={250} dir="rtl" lang="fa" className={QUICK_INPUT} />
+                          </QuickField>
+                          <QuickField label={t("fields.titleEn")} htmlFor={`qen-${p.id}`}>
+                            <AutoEnglishInput sourceId={`qfa-${p.id}`} id={`qen-${p.id}`} name="enTitle" defaultValue={p.enTitle ?? ""} maxLength={250} inputClassName={QUICK_INPUT} />
+                          </QuickField>
                           {canPrice ? (
                             <>
-                              <Field label={t("fields.priceBeforeIn", { unit: unitLabel })} htmlFor={`qpb-${p.id}`} hint={p.variantCount > 1 ? t("fields.mainVariantPriceHint") : undefined}>
-                                <Input
-                                  id={`qpb-${p.id}`}
-                                  name="priceBefore"
-                                  inputMode="decimal"
-                                  dir="ltr"
-                                  defaultValue={moneyInputValue(p.compareAtPrice ?? p.price, unit)}
-                                />
-                              </Field>
-                              <Field label={t("fields.priceAfterIn", { unit: unitLabel })} htmlFor={`qpa-${p.id}`} hint={p.can.setPrice ? t("fields.priceAfterHint") : t("proposeHelp")}>
-                                <Input id={`qpa-${p.id}`} name="priceAfter" inputMode="decimal" dir="ltr" defaultValue={p.compareAtPrice ? moneyInputValue(p.price, unit) : ""} />
-                              </Field>
+                              <QuickField label={t("fields.priceBeforeIn", { unit: unitLabel })} htmlFor={`qpb-${p.id}`}>
+                                <Input id={`qpb-${p.id}`} name="priceBefore" inputMode="decimal" dir="ltr" defaultValue={moneyInputValue(p.compareAtPrice ?? p.price, unit)} className={QUICK_INPUT} />
+                              </QuickField>
+                              <QuickField label={t("fields.priceAfterIn", { unit: unitLabel })} htmlFor={`qpa-${p.id}`}>
+                                <Input id={`qpa-${p.id}`} name="priceAfter" inputMode="decimal" dir="ltr" defaultValue={p.compareAtPrice ? moneyInputValue(p.price, unit) : ""} className={QUICK_INPUT} />
+                              </QuickField>
                             </>
                           ) : null}
                           {data.canStock && p.variantId ? (
-                            <Field label={t("fields.stock")} htmlFor={`qst-${p.id}`} hint={p.variantCount > 1 ? t("fields.mainVariantStockHint") : t("fields.stockHint")}>
+                            <QuickField label={t("fields.stock")} htmlFor={`qst-${p.id}`}>
                               <input type="hidden" name="variantId" value={p.variantId} />
-                              <Input id={`qst-${p.id}`} name="stock" inputMode="numeric" dir="ltr" defaultValue={stock ? String(stock.onHand) : ""} />
-                            </Field>
+                              <Input id={`qst-${p.id}`} name="stock" inputMode="numeric" dir="ltr" defaultValue={stock ? String(stock.onHand) : ""} className={QUICK_INPUT} />
+                            </QuickField>
                           ) : null}
                         </div>
-                        <Field label={t("fields.categories")} htmlFor={`q-${p.id}-${data.categories[0]?.id ?? "none"}`} hint={t("fields.categoriesHint")}>
-                          <CategoryChecklist categories={data.categories} selected={p.categoryIds} locale={locale} idPrefix={`q-${p.id}`} inactiveLabel={t("inactive")} />
-                        </Field>
+                        {notes.length > 0 ? <p className="text-xs text-muted-foreground">{notes.join(" ")}</p> : null}
+                        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          <fieldset className="min-w-0 rounded-md border bg-background p-1.5">
+                            <legend className="px-1 text-xs font-semibold">{t("fields.categories")}</legend>
+                            <CategoryChecklist categories={data.categories} selected={p.categoryIds} locale={locale} idPrefix={`q-${p.id}`} inactiveLabel={t("inactive")} compact />
+                          </fieldset>
+                          <SubcategoryChecklist options={data.subcategories} selected={p.subcategoryIds} locale={locale} idPrefix={`qs-${p.id}`} compact />
+                        </div>
                       </ActionForm>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
-                    )}
-                    <Link href={`/admin/products/${p.id}`} className="mt-3 inline-block text-sm text-brand-orange-strong underline">
-                      {t("fullEdit")}
-                    </Link>
-                  </div>
-                </details>
+                    ) : undefined
+                  }
+                />
               );
             })}
           </div>

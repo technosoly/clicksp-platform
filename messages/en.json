@@ -906,6 +906,7 @@
     "actions": "Actions",
     "readOnly": "View only",
     "fullEdit": "Full edit",
+    "quickEdit": "Quick edit",
     "galleryTitle": "Photos and video",
     "galleryHelp": "Up to {count} items. Photos are cropped square (1:1). Video: MP4 or WebM up to 10 MB. The first photo is the main one.",
     "addMedia": "Add photo or video",
