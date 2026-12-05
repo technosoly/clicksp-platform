@@ -91,18 +91,29 @@ export function CategoryChecklist({
   locale,
   idPrefix = "cat",
   inactiveLabel,
+  compact = false,
 }: {
   categories: CategoryOption[];
   selected: readonly string[];
   locale: string;
   idPrefix?: string;
   inactiveLabel: string;
+  /** One short scrolling column (quick edit in the products list). */
+  compact?: boolean;
 }) {
   const ticked = new Set(selected);
   return (
-    <div className="grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2" role="group">
+    <div
+      className={compact ? "grid max-h-36 gap-y-0.5 overflow-y-auto" : "grid max-h-64 gap-x-4 gap-y-1 overflow-y-auto rounded-md border p-2 sm:grid-cols-2"}
+      role="group"
+    >
       {categories.map((c) => (
-        <label key={c.id} htmlFor={`${idPrefix}-${c.id}`} className="flex min-h-8 items-center gap-2 text-sm" style={{ paddingInlineStart: `${c.depth * 1}rem` }}>
+        <label
+          key={c.id}
+          htmlFor={`${idPrefix}-${c.id}`}
+          className={compact ? "flex min-h-7 items-center gap-2 rounded px-1 text-sm hover:bg-accent" : "flex min-h-8 items-center gap-2 text-sm"}
+          style={{ paddingInlineStart: `${c.depth * (compact ? 0.75 : 1)}rem` }}
+        >
           <input id={`${idPrefix}-${c.id}`} type="checkbox" name="categoryIds" value={c.id} defaultChecked={ticked.has(c.id)} className="size-4 accent-brand-orange" />
           <span className={c.depth === 0 ? "font-medium" : undefined}>{categoryName(c, locale)}</span>
           {c.isActive ? null : <span className="text-xs text-muted-foreground">({inactiveLabel})</span>}
@@ -124,29 +135,45 @@ export interface SubcategoryOption {
  * hidden marker tells the server the boxes were on the form, so an empty
  * selection clears the product's tags rather than leaving them alone.
  */
-async function SubcategoryChecklist({ options, selected, locale }: { options: SubcategoryOption[]; selected: readonly string[]; locale: string }) {
+export async function SubcategoryChecklist({
+  options,
+  selected,
+  locale,
+  idPrefix = "sub",
+  compact = false,
+}: {
+  options: SubcategoryOption[];
+  selected: readonly string[];
+  locale: string;
+  /** Keeps the tick boxes' ids unique when several forms are on one page. */
+  idPrefix?: string;
+  /** Short scrolling columns (quick edit in the products list). */
+  compact?: boolean;
+}) {
   const t = await getTranslations("AdminCatalog");
   const ticked = new Set(selected);
   const label = (o: SubcategoryOption) => (locale === "en" ? o.names.en?.name : undefined) ?? o.names.fa?.name ?? "";
   return (
-    <div className="space-y-2" data-testid="admin-product-subcategories">
+    <div className={compact ? "contents" : "space-y-2"} data-testid="admin-product-subcategories">
       <input type="hidden" name="subcategoriesShown" value="1" />
       {options.length === 0 ? (
-        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">{t("subcategoriesNone")}</p>
+        <p className={compact ? "rounded-md border border-dashed p-2 text-xs text-muted-foreground lg:col-span-2" : "rounded-md border border-dashed p-3 text-sm text-muted-foreground"}>
+          {t("subcategoriesNone")}
+        </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={compact ? "contents" : "grid gap-3 sm:grid-cols-2"}>
           {(["brand", "model"] as const).map((kind) => {
             const list = options.filter((o) => o.kind === kind && (o.isActive || ticked.has(o.id)));
             return (
-              <fieldset key={kind} className="rounded-md border p-2">
-                <legend className="px-1 text-sm font-semibold">{t(`subcategoryKinds.${kind}`)}</legend>
+              <fieldset key={kind} className={compact ? "min-w-0 rounded-md border bg-background p-1.5" : "rounded-md border p-2"}>
+                <legend className={compact ? "px-1 text-xs font-semibold" : "px-1 text-sm font-semibold"}>{t(`subcategoryKinds.${kind}`)}</legend>
                 {list.length === 0 ? (
                   <p className="p-1 text-xs text-muted-foreground">{t(`subcategoriesEmpty.${kind}`)}</p>
                 ) : (
-                  <div className="grid max-h-48 gap-x-3 gap-y-1 overflow-y-auto sm:grid-cols-2">
+                  <div className={compact ? "grid max-h-36 gap-y-0.5 overflow-y-auto" : "grid max-h-48 gap-x-3 gap-y-1 overflow-y-auto sm:grid-cols-2"}>
                     {list.map((o) => (
-                      <label key={o.id} htmlFor={`sub-${o.id}`} className="flex min-h-8 items-center gap-2 rounded px-1 text-sm hover:bg-accent">
-                        <input id={`sub-${o.id}`} type="checkbox" name="subcategoryIds" value={o.id} defaultChecked={ticked.has(o.id)} className="size-4 accent-brand-orange" />
+                      <label key={o.id} htmlFor={`${idPrefix}-${o.id}`} className={compact ? "flex min-h-7 items-center gap-2 rounded px-1 text-sm hover:bg-accent" : "flex min-h-8 items-center gap-2 rounded px-1 text-sm hover:bg-accent"}>
+                        <input id={`${idPrefix}-${o.id}`} type="checkbox" name="subcategoryIds" value={o.id} defaultChecked={ticked.has(o.id)} className="size-4 accent-brand-orange" />
                         <span className="min-w-0 truncate">{label(o)}</span>
                         {o.isActive ? null : <span className="text-xs text-muted-foreground">({t("inactive")})</span>}
                       </label>

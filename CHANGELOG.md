@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (admin products list and quick edit)
+- Admin products list: tidier columns (smaller thumbnail, narrower SKU, price and status columns) and smaller title text. Each row's buttons are, in order: archive (or restore), back to draft (or publish for drafts), **full edit** (new, dark) and **quick edit ▾** (orange). Archive and back to draft are smaller. On wide screens they sit in two short lines at the end of the row; on narrower screens they wrap under the title. Button labels are never cut short.
+- Quick edit opens only from its button (clicking the row no longer opens it) and is compact: titles, prices and stock in one line of shorter fields, the hints in one short note, and categories, brands and models side by side in short scrolling lists.
+- Quick edit now has the brand and model sub-categories; saving there updates the product's brand and model tags (audited like the full form).
+
 ### Changed (new logo, finger-drag panels, product page footer on phones)
 - **New main logo** from the owner (round badge, man with glasses, gear, shock absorber and chain) replaces the previous badge everywhere: store header (phone and desktop), about page, invoice letterhead, admin sign-in and admin panel header, favicon (`/favicon.ico` 16/32/48 px and a 32 px PNG), home-screen icon (180 px, on the off-white background), web app manifest icons (192, 512 and a maskable 512) and a new share picture (`/brand/og-image.jpg`, 1200 x 630) used by every page without a picture of its own. The 1000 px original (1.5 MB) is resized to 128 / 192 / 512 px WebP files (10 to 73 KB) with transparency kept. The old files are removed. The logo is no longer clipped to a circle, so its edges are not cut.
 - New web app manifest at `/manifest.webmanifest` (Persian name, RTL, theme colours).

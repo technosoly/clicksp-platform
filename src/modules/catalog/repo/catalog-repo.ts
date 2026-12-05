@@ -228,6 +228,8 @@ export interface ProductListRow {
   compareAtPrice: bigint | null;
   variantCount: number;
   categoryIds: string[];
+  /** Brand and model tags (sub-categories). */
+  subcategoryIds: string[];
   /** Renditions of the main photo (public, ready), for a thumbnail. */
   thumbnail: unknown;
   updatedAt: Date;
@@ -277,6 +279,7 @@ export async function listProducts(
       compare_at_price: bigint | null;
       variant_count: number;
       category_ids: string[] | null;
+      subcategory_ids: string[] | null;
       thumbnail: unknown;
       updated_at: Date;
     }[]
@@ -287,6 +290,7 @@ export async function listProducts(
            v.id::text AS variant_id, v.sku, v.price, v.compare_at_price,
            (SELECT count(*)::int FROM product_variants x WHERE x.product_id = p.id AND x.deleted_at IS NULL) AS variant_count,
            ARRAY(SELECT pc.category_id::text FROM product_categories pc WHERE pc.product_id = p.id ORDER BY pc.sort_order) AS category_ids,
+           ARRAY(SELECT ps.subcategory_id::text FROM product_subcategories ps WHERE ps.product_id = p.id) AS subcategory_ids,
            (SELECT m.renditions FROM product_images i JOIN media_library m ON m.id = i.media_id
              WHERE i.product_id = p.id AND m.kind = 'image' AND m.status = 'ready' AND m.visibility = 'public' AND m.deleted_at IS NULL
              ORDER BY i.is_primary DESC, i.sort_order LIMIT 1) AS thumbnail,
@@ -308,6 +312,7 @@ export async function listProducts(
       compareAtPrice: r.compare_at_price,
       variantCount: r.variant_count,
       categoryIds: r.category_ids ?? [],
+      subcategoryIds: r.subcategory_ids ?? [],
       thumbnail: r.thumbnail,
       updatedAt: r.updated_at,
     })),

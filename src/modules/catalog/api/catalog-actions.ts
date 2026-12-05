@@ -301,6 +301,7 @@ export async function quickEditProductAction(_prev: ActionState, form: FormData)
       faTitle: text(form, "faTitle"),
       enTitle: text(form, "enTitle"),
       categoryIds: form.getAll("categoryIds").filter((v): v is string => typeof v === "string" && v !== ""),
+      subcategoryIds: form.get("subcategoriesShown") === "1" ? form.getAll("subcategoryIds").filter((v): v is string => typeof v === "string" && v !== "") : undefined,
       priceBefore: text(form, "priceBefore"),
       priceAfter: text(form, "priceAfter"),
     });
