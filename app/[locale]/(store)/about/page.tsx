@@ -3,22 +3,21 @@ import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Breadcrumbs } from "@/components/store/breadcrumbs";
-import { Icon, type IconName } from "@/components/store/info/icons";
+import { AboutIcon, type AboutIconName } from "@/components/store/info/about-icons";
 import { RichBlocks } from "@/components/store/rich-blocks";
 import { shopLocale } from "@/components/store/shop-locale";
-import { Link } from "@/lib/i18n/navigation";
 import { shopInfoPage } from "@/modules/content/service/info-pages";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ locale: string }> };
 
-const VALUES: { key: string; icon: IconName }[] = [
-  { key: "genuine", icon: "shield" },
-  { key: "fitment", icon: "gear" },
-  { key: "shipping", icon: "truck" },
-  { key: "support", icon: "headset" },
+/** The four promises, each with its own tone from the brand's warm palette (classes in globals.css). */
+const VALUES: { key: AboutIconName; tone: string }[] = [
+  { key: "genuine", tone: "about-tone-gold" },
+  { key: "fitment", tone: "about-tone-orange" },
+  { key: "shipping", tone: "about-tone-steel" },
+  { key: "support", tone: "about-tone-red" },
 ];
 const STORY = ["p1", "p2", "p3"] as const;
 
@@ -41,76 +40,51 @@ export default async function AboutPage({ params }: Props) {
   const [written, t] = await Promise.all([shopInfoPage(locale, "about"), getTranslations("About")]);
   const story = written && !written.isFallback ? written : null;
   return (
-    <div className="pb-12" data-look="about.page">
+    <div className="pb-16" data-look="about.page">
       <PageLook page="about" />
-      <div className="bg-brand-charcoal text-brand-offwhite" data-look="about.hero">
-        <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-12 pt-5 md:grid-cols-[1fr_auto] md:pb-16">
-          <div className="space-y-3">
-            <div className="[&_a]:text-brand-silver [&_nav]:text-brand-silver/80 [&_span[aria-current]]:text-brand-offwhite">
-              <Breadcrumbs items={[{ name: t("title") }]} />
-            </div>
-            <p className="text-sm font-semibold text-brand-orange">{t("eyebrow")}</p>
-            <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl" data-testid="about-heading">
-              {t("headline")}
-            </h1>
-            <p className="max-w-2xl leading-8 text-brand-silver">{t("intro")}</p>
+      <h1 className="sr-only" data-testid="about-heading">
+        {t("title")}
+      </h1>
+
+      {/* The storefront at night; the statement starts inside the photo's bottom tenth. */}
+      <div className="about-hero" data-look="about.hero">
+        <div className="about-hero-inner">
+          <div className="about-photo">
+            <Image src="/about/storefront-night.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
           </div>
-          <Image src="/brand/clicksp-logo-512.webp" alt="" width={192} height={192} className="hidden size-48 object-contain drop-shadow-xl md:block" priority />
+          <section className="about-statement mx-auto max-w-3xl px-5 text-center" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
+            <p className="about-statement-lead text-[1.45rem] font-extrabold leading-[1.75] text-brand-charcoal sm:text-3xl sm:leading-[1.7] lg:text-[2.1rem]">{t("statement.lead")}</p>
+            <span className="about-spark mt-6" aria-hidden="true" />
+            <p className="about-statement-body mx-auto mt-6 max-w-[62ch] text-base leading-9 text-[#3c3f44] sm:text-lg sm:leading-10">{t("statement.body")}</p>
+          </section>
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4">
-        <section className="-mt-6 grid gap-3 sm:-mt-8 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("valuesLabel")} data-testid="about-values">
+        <article className="mx-auto mt-14 max-w-3xl space-y-4 leading-8 sm:mt-20" lang={story?.lang} data-testid="about-story">
+          {story ? (
+            <RichBlocks blocks={story.blocks} />
+          ) : (
+            <>
+              <h2 className="text-xl font-bold">{t("storyTitle")}</h2>
+              {STORY.map((k) => (
+                <p key={k}>{t(`story.${k}`)}</p>
+              ))}
+            </>
+          )}
+        </article>
+
+        <section className="about-values mt-16 grid gap-4 sm:mt-20 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("valuesLabel")} data-testid="about-values">
           {VALUES.map((v) => (
-            <div key={v.key} className="space-y-2 rounded-xl border bg-card p-5 shadow-sm">
-              <span className="flex size-11 items-center justify-center rounded-full bg-brand-orange/10 text-brand-orange-strong">
-                <Icon name={v.icon} className="size-6" />
+            <div key={v.key} className={`about-glass ${v.tone} space-y-3 rounded-2xl p-5 sm:p-6`}>
+              <span className="about-glass-icon flex size-12 items-center justify-center rounded-xl">
+                <AboutIcon name={v.key} className="size-6" />
               </span>
-              <h2 className="font-bold">{t(`values.${v.key}.title`)}</h2>
-              <p className="text-sm leading-7 text-muted-foreground">{t(`values.${v.key}.text`)}</p>
+              <h2 className="font-bold text-brand-charcoal">{t(`values.${v.key}.title`)}</h2>
+              <p className="text-sm leading-7 text-[#45484d]">{t(`values.${v.key}.text`)}</p>
             </div>
           ))}
         </section>
-
-        <div className="mt-10 grid gap-8 lg:grid-cols-3">
-          <article className="space-y-4 leading-8 lg:col-span-2" lang={story?.lang} data-testid="about-story">
-            {story ? (
-              <RichBlocks blocks={story.blocks} />
-            ) : (
-              <>
-                <h2 className="text-xl font-bold">{t("storyTitle")}</h2>
-                {STORY.map((k) => (
-                  <p key={k}>{t(`story.${k}`)}</p>
-                ))}
-              </>
-            )}
-          </article>
-          <aside className="space-y-4">
-            <section className="rounded-xl border bg-card p-5 shadow-sm">
-              <h2 className="mb-3 font-bold">{t("rangeTitle")}</h2>
-              <ul className="space-y-2 text-sm leading-7">
-                {(["consumables", "body", "accessories"] as const).map((k) => (
-                  <li key={k} className="flex items-start gap-2">
-                    <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand-orange" aria-hidden="true" />
-                    {t(`range.${k}`)}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section className="space-y-3 rounded-xl bg-brand-orange-strong p-5 text-primary-foreground" data-look="about.cta">
-              <h2 className="text-lg font-bold">{t("ctaTitle")}</h2>
-              <p className="text-sm leading-7 opacity-90">{t("ctaText")}</p>
-              <div className="flex flex-wrap gap-2">
-                <Link href="/contact" className="inline-flex min-h-11 items-center rounded-lg bg-brand-charcoal px-4 text-sm font-semibold text-brand-offwhite hover:bg-black" data-testid="about-contact-link">
-                  {t("ctaContact")}
-                </Link>
-                <Link href="/motorcycles" className="inline-flex min-h-11 items-center rounded-lg bg-white/15 px-4 text-sm font-semibold hover:bg-white/25">
-                  {t("ctaShop")}
-                </Link>
-              </div>
-            </section>
-          </aside>
-        </div>
       </div>
     </div>
   );

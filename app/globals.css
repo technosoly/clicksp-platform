@@ -462,3 +462,170 @@
     transition: none !important;
   }
 }
+
+/*
+ * About page: the storefront at night as the header. The photo fades into the
+ * page colour, and the store's statement starts inside the photo's bottom
+ * tenth (--about-photo-h × 0.1). Phones crop to the sign; wider screens show
+ * the whole picture, capped so the statement still shows on the first screen.
+ */
+.about-hero {
+  container-type: inline-size;
+}
+.about-hero-inner {
+  --about-photo-h: 75cqw; /* 4:3 crop on phones */
+  position: relative;
+}
+@media (min-width: 768px) {
+  .about-hero-inner {
+    --about-photo-h: min(42.4cqw, 72svh); /* the whole 2400×1018 picture */
+  }
+}
+.about-photo {
+  position: relative;
+  height: var(--about-photo-h);
+  overflow: hidden;
+  background: var(--brand-charcoal);
+}
+.about-photo img {
+  object-position: 90% 40%;
+  animation: about-photo-settle 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (min-width: 768px) {
+  .about-photo img {
+    object-position: center 40%;
+  }
+}
+/* Dusk into the page: a warm glow from the shop lights, then the off-white. */
+.about-photo::after {
+  --about-fade-from: 58%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom,
+      rgb(23 25 28 / 0.18) 0%,
+      transparent 18%,
+      transparent var(--about-fade-from),
+      color-mix(in oklab, var(--brand-offwhite) 60%, transparent) calc(var(--about-fade-from) + 22%),
+      color-mix(in oklab, var(--brand-offwhite) 94%, transparent) 92%,
+      var(--brand-offwhite) 100%
+    ),
+    radial-gradient(60% 40% at 50% 78%, rgb(198 90 25 / 0.28), transparent 75%);
+}
+@media (min-width: 768px) {
+  .about-photo::after {
+    --about-fade-from: 50%;
+  }
+}
+.about-statement {
+  position: relative;
+  margin-top: calc(var(--about-photo-h) * -0.1);
+  animation: about-statement-in 1s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.about-statement-lead {
+  text-wrap: balance;
+  text-shadow: 0 1px 12px var(--brand-offwhite);
+}
+.about-statement-body {
+  text-wrap: pretty;
+}
+.about-spark {
+  display: block;
+  width: 3.5rem;
+  height: 3px;
+  margin-inline: auto;
+  border-radius: 999px;
+  background: linear-gradient(to left, #d48a1c, var(--brand-orange), #c2362b);
+}
+
+/* The four promises: light glass over soft fields of the brand's warm colours. */
+.about-values {
+  position: relative;
+  isolation: isolate;
+}
+.about-values::before {
+  content: "";
+  position: absolute;
+  inset: -2rem -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 60% at 12% 30%, rgb(212 138 28 / 0.2), transparent 70%),
+    radial-gradient(34% 60% at 42% 75%, rgb(198 90 25 / 0.2), transparent 70%),
+    radial-gradient(34% 60% at 70% 25%, rgb(47 110 142 / 0.16), transparent 70%),
+    radial-gradient(34% 60% at 92% 70%, rgb(194 54 43 / 0.15), transparent 70%);
+  filter: blur(8px);
+}
+.about-glass {
+  --tone: var(--brand-orange);
+  position: relative;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.82),
+    rgb(255 255 255 / 0.5) 55%,
+    color-mix(in oklab, var(--tone) 12%, rgb(255 255 255 / 0.25))
+  );
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 14px 32px -16px color-mix(in oklab, var(--tone) 45%, rgb(23 25 28 / 0.4));
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.about-glass:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 22px 40px -18px color-mix(in oklab, var(--tone) 60%, rgb(23 25 28 / 0.4));
+}
+.about-glass-icon {
+  color: var(--tone);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--tone) 10%, white),
+    color-mix(in oklab, var(--tone) 22%, white)
+  );
+  box-shadow: 0 6px 14px -8px var(--tone);
+}
+.about-tone-gold {
+  --tone: #b5730f;
+}
+.about-tone-orange {
+  --tone: var(--brand-orange);
+}
+.about-tone-steel {
+  --tone: #2f6e8e;
+}
+.about-tone-red {
+  --tone: #c2362b;
+}
+
+@keyframes about-photo-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+@keyframes about-statement-in {
+  from {
+    opacity: 0.001;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-photo img,
+  .about-statement {
+    animation: none;
+  }
+  .about-glass {
+    transition: none;
+  }
+  .about-glass:hover {
+    transform: none;
+  }
+}
