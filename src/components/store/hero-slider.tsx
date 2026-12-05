@@ -16,22 +16,14 @@ type SlideText = {
   href: SlideHref;
 };
 
-/** A banner from the admin panel: a picture with optional text over it. */
-export type HeroImageSlide = SlideText & {
-  kind: "image";
-  alt: string;
-  desktop: { src: string; srcSet: string; width: number; height: number };
-  mobile: { srcSet: string } | null;
-};
-
-/** A built-in slide drawn in the brand colours, shown while no banner is live. */
+/** A built-in slide drawn in the brand colours; its wording comes from the Home.slider.defaults messages. */
 export type HeroBrandSlide = SlideText & {
   kind: "brand";
   tone: "charcoal" | "orange" | "light";
   eyebrow: string | null;
 };
 
-export type HeroSlide = HeroImageSlide | HeroBrandSlide;
+export type HeroSlide = HeroBrandSlide;
 
 const INTERVAL = 6000;
 
@@ -209,11 +201,11 @@ const BRAND_TONE = {
   light: { box: "bg-brand-silver text-brand-charcoal", accent: "text-brand-orange/25", cta: "bg-brand-orange-strong text-white" },
 } as const;
 
-function SlideCopy({ slide, overlay, eyebrow, ctaClass }: { slide: SlideText; overlay: boolean; eyebrow?: string | null; ctaClass: string }) {
+function SlideCopy({ slide, eyebrow, ctaClass }: { slide: SlideText; eyebrow?: string | null; ctaClass: string }) {
   return (
-    <div className={cn("mx-auto w-full max-w-6xl space-y-2 px-5 sm:space-y-3 sm:px-20", overlay ? "pb-12 text-white sm:pb-14" : "")} lang={slide.lang}>
+    <div className="mx-auto w-full max-w-6xl space-y-2 px-5 sm:space-y-3 sm:px-20" lang={slide.lang}>
       {eyebrow ? <p className="text-xs font-bold tracking-wide opacity-80 sm:text-sm">{eyebrow}</p> : null}
-      <p className={cn("max-w-2xl text-2xl font-extrabold leading-tight sm:text-4xl lg:text-5xl", overlay && "drop-shadow")}>{slide.title}</p>
+      <p className="max-w-2xl text-2xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">{slide.title}</p>
       {slide.subtitle ? <p className="line-clamp-3 max-w-xl text-sm opacity-90 sm:text-lg">{slide.subtitle}</p> : null}
       {slide.ctaLabel ? (
         <span className={cn("mt-1 inline-flex min-h-11 items-center gap-2 rounded-md px-5 text-sm font-bold shadow sm:text-base", ctaClass)}>
@@ -226,37 +218,14 @@ function SlideCopy({ slide, overlay, eyebrow, ctaClass }: { slide: SlideText; ov
 }
 
 function Slide({ slide, first }: { slide: HeroSlide; first: boolean }) {
-  const body =
-    slide.kind === "image" ? (
-      <div className={cn("relative", FRAME)}>
-        <picture>
-          {slide.mobile ? <source media="(max-width: 767px)" srcSet={slide.mobile.srcSet} sizes="100vw" /> : null}
-          <img
-            src={slide.desktop.src}
-            srcSet={slide.desktop.srcSet}
-            sizes="100vw"
-            width={slide.desktop.width}
-            height={slide.desktop.height}
-            alt={slide.alt}
-            lang={slide.lang}
-            loading={first ? "eager" : "lazy"}
-            fetchPriority={first ? "high" : undefined}
-            decoding="async"
-            className="absolute inset-0 size-full object-cover"
-          />
-        </picture>
-        <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/70 via-black/15 to-transparent">
-          <SlideCopy slide={slide} overlay ctaClass="bg-brand-orange-strong text-white" />
-        </div>
+  const body = (
+    <div className={cn("relative flex items-center overflow-hidden", FRAME, BRAND_TONE[slide.tone].box)}>
+      <BrandArt className={BRAND_TONE[slide.tone].accent} />
+      <div className="relative w-full pb-6">
+        <SlideCopy slide={slide} eyebrow={slide.eyebrow} ctaClass={BRAND_TONE[slide.tone].cta} />
       </div>
-    ) : (
-      <div className={cn("relative flex items-center overflow-hidden", FRAME, BRAND_TONE[slide.tone].box)}>
-        <BrandArt className={BRAND_TONE[slide.tone].accent} />
-        <div className="relative w-full pb-6">
-          <SlideCopy slide={slide} overlay={false} eyebrow={slide.eyebrow} ctaClass={BRAND_TONE[slide.tone].cta} />
-        </div>
-      </div>
-    );
+    </div>
+  );
   if (!slide.href) return body;
   if (slide.href.kind === "external") {
     return (

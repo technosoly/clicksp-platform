@@ -27,7 +27,7 @@ const input = {
 
 describe("contact details", () => {
   it("saves the details, shows them to visitors and audits the change", async () => {
-    const admin = await actorFor("business_admin");
+    const admin = await actorFor("super_admin");
     expect(await saveContactInfo(admin, input)).toEqual({ status: "ok" });
     const shown = await shopContactInfo();
     expect(shown).toMatchObject({ address: { fa: "TEST نشانی آزمایشی" }, phones: ["02100000000"], email: "test@example.test", maps: { google: "https://maps.app.goo.gl/TEST" } });
@@ -51,11 +51,12 @@ describe("contact details", () => {
     expect(await shopContactInfo()).toEqual(before);
   });
 
-  it("denies Store Staff, admins without settings.store and customers", async () => {
+  it("denies Store Staff, Business Admins, admins without appearance.edit and customers", async () => {
     const staff = await actorFor("store_staff");
     await expect(contactInfoForAdmin(staff)).rejects.toBeInstanceOf(AuthzError);
     await expect(saveContactInfo(staff, input)).rejects.toBeInstanceOf(AuthzError);
     const admin = await actorFor("business_admin");
+    await expect(contactInfoForAdmin(admin)).rejects.toBeInstanceOf(AuthzError);
     const without = { ...admin, permissions: new Map() };
     await expect(contactInfoForAdmin(without)).rejects.toBeInstanceOf(AuthzError);
     await expect(saveContactInfo(without, input)).rejects.toBeInstanceOf(AuthzError);

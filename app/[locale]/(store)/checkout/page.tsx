@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CheckoutForm } from "@/components/store/checkout-form";
@@ -30,7 +31,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
   const saved = addresses[0] ?? null;
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_20rem]">
+    <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_20rem]" data-look="checkout.page">
+      <PageLook page="checkout" />
       <div className="space-y-4">
         <h1 className="text-2xl font-extrabold" data-testid="checkout-heading">
           {t("title")}

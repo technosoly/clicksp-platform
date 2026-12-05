@@ -32,11 +32,11 @@ const input: SiteInput = {
 describe("site appearance", () => {
   it("is empty (built-in wording) before anything is saved", async () => {
     await q("DELETE FROM store_settings WHERE key = 'store.site'");
-    expect(await siteAppearanceForAdmin(await actorFor("business_admin"))).toEqual(EMPTY_SITE);
+    expect(await siteAppearanceForAdmin(await actorFor("super_admin"))).toEqual(EMPTY_SITE);
   });
 
   it("saves the settings and audits the change with the value it replaced", async () => {
-    const admin = await actorFor("business_admin");
+    const admin = await actorFor("super_admin");
     expect(await saveSiteAppearance(admin, input)).toEqual({ status: "ok" });
     expect(await siteAppearanceForAdmin(admin)).toMatchObject({
       name: { fa: "TEST نام", en: "" },
@@ -60,11 +60,12 @@ describe("site appearance", () => {
     expect(await siteAppearanceForAdmin(admin)).toEqual(before);
   });
 
-  it("denies Store Staff, admins without settings.store and customers", async () => {
+  it("denies Store Staff, Business Admins, admins without appearance.edit and customers", async () => {
     const staff = await actorFor("store_staff");
     await expect(siteAppearanceForAdmin(staff)).rejects.toBeInstanceOf(AuthzError);
     await expect(saveSiteAppearance(staff, input)).rejects.toBeInstanceOf(AuthzError);
     const admin = await actorFor("business_admin");
+    await expect(siteAppearanceForAdmin(admin)).rejects.toBeInstanceOf(AuthzError);
     const without = { ...admin, permissions: new Map() };
     await expect(siteAppearanceForAdmin(without)).rejects.toBeInstanceOf(AuthzError);
     await expect(saveSiteAppearance(without, input)).rejects.toBeInstanceOf(AuthzError);

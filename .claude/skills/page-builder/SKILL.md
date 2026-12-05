@@ -1,62 +1,53 @@
 ---
 name: page-builder
-description: Safe visual page builder for Clicksp Super Admins — structured JSON page documents validated by Zod against a code-defined component registry, drafts, preview, publish, revision history, rollback, templates, navigation and footer, bilingual content. Use when adding builder components, changing the page document schema, the editor UI, rendering of builder pages, or revision/publish logic.
+description: Clicksp's page appearance editor for the Super Admin — the look document (theme colours, per-device element styles, checked custom CSS, wording overrides), the code-defined page and element registry, draft, live preview, publish, history and restore. Use when adding an editable page or element, changing the look document or its CSS checks, the editor UI, the preview bridge, or rendering of the published look.
 ---
 
-# Page builder
+# Page appearance editor
+
+The old section-based page builder, banners, menus and articles were removed (2026-12-05). This skill now covers the editor that replaced them. Read ADR 0004 and the "Page appearance editor" section of `docs/ARCHITECTURE.md` first.
 
 ## Activation conditions
-- Code in `src/modules/pagebuilder`, `app/[locale]/admin/builder/`, builder renderers.
-- Adding a section type (hero, banner carousel, category grid, product rail, rich text, etc.).
+- Code in `src/modules/appearance`, `src/components/look`, `app/[locale]/admin/(editor)/appearance`.
+- Adding `data-look` attributes to a page or component, or a page to the registry.
+- Changes to framing headers for the preview (`next.config.ts`, `proxy.ts`, `src/lib/security/csp.ts`).
 
 ## Purpose
-Let the Super Admin compose and publish pages without touching code, with zero possibility of injecting executable code. Real code changes go through Git and the controlled deployment pipeline, never through the builder.
+Let the Super Admin change how every page looks and reads, live on desktop, tablet and phone, without being able to run script or load anything from elsewhere. Real code changes still go through Git and the deployment pipeline.
 
 ## Model
-- `pages(id, key, type: home | landing | custom, status)` + `page_revisions(id, page_id, version, document JSONB, status: draft | published | archived, created_by, created_at, published_by, published_at, note)`.
-- `page_templates(document JSONB)`; `page_builder_components(type, enabled, settings)` controls which registry components are enabled.
-- `menus`, `banners` are reusable data referenced by ID from documents.
-- Exactly one `published` revision per page (partial unique index).
+- `appearance_drafts` (one row, key `site`): the working document and an optimistic `version`.
+- `appearance_revisions`: append-only published documents (`revision_no`, `restored_from`, `published_by`, `published_at`); a trigger refuses update and delete.
+- Document: `{ v: 1, tokens, pages: { [page]: { elements: { [el]: { desktop?, tablet?, mobile? } }, css? } }, text: { [messageKey]: { fa?, en? } } }`.
 
-## Document schema
-See `references/document-schema.md`. Summary: a page is `{ version, sections: Section[] }`; each section is `{ id, type, props, visibility: { breakpoints, locales }, content: { fa, en? } }`. `type` must exist in the **component registry** (`src/modules/pagebuilder/registry.ts`), which maps type → Zod props schema + React Server Component renderer.
+## Workflow: make an element editable
+1. Put `data-look="<page>.<element>"` on the element (or reuse a stable `data-testid`).
+2. Add it to the page's `elements` in `domain/registry.ts` (`look(...)`, `tid(...)`, or `css(...)` for a fixed selector written in code). Mark `movable` only when it sits in a flex or grid column where `order` makes sense.
+3. Add its label to `AdminAppearance.elements.<page>.<element>` in both message files.
+4. Make sure the page renders `<PageLook page="<page>" />` (or the layout does, for header, top bar, footer and site).
 
-## Workflow: add a component
-1. Write the RSC renderer in `src/components/builder/<Type>.tsx` (uses design tokens; no client JS unless essential).
-2. Write its Zod props schema (all strings length-limited; URLs restricted to relative or allow-listed hosts; references by ID resolved server-side).
-3. Register in `registry.ts` with editor metadata (label fa/en, icon, default props).
-4. Add tests (schema accept/reject, render snapshot both locales).
-
-## Workflow: edit → publish
-1. Editor loads the latest draft (or creates one from the published revision).
-2. Each save validates the whole document with Zod server-side; invalid → rejected with path-level errors.
-3. Preview renders the draft at `/[locale]/preview/<token>` (signed, short-lived, `noindex`, admin session required).
-4. Publish: new revision `published`, previous published → `archived`; cache tags revalidated; audit log.
-5. Rollback: publish a copy of an older revision as a new version (history is never rewritten).
-
-## Technical requirements
-- Editor UI: client component with drag-and-drop ordering (`dnd-kit`), property forms generated from registry metadata, side-by-side fa/en content, breakpoint preview (mobile/tablet/desktop).
-- Storefront rendering resolves product/category references in one batched query per page.
-- Document size limit (e.g. 256 KB) and max sections.
+## Workflow: make a page editable
+1. Add it to `LOOK_PAGES` with its group, preview `path` (`{product}`/`{category}` are filled from real data), `layout` (`store` or `plain`), elements, message prefixes it shows and content panels.
+2. Add `<PageLook>` and `data-look` attributes to the page; add `pageForPath` handling in the editor if its URL is new.
+3. Add names and descriptions to `AdminAppearance.pages`.
 
 ## Security requirements
-- **Never** execute JavaScript, render raw HTML, accept `<script>`, `on*` attributes, `style` strings, `javascript:`/`data:` URLs, or arbitrary CSS classes from documents.
-- Colours/spacing chosen from token enums, not free CSS.
-- Only `pagebuilder.edit` / `pagebuilder.publish` (Super Admin by default) may access; Business Admin and Staff cannot reach builder routes or APIs.
-- The builder has no access to files, Git, environment variables or the database beyond its own tables.
-
-## Expected outputs
-- Registry, schemas, editor, renderer, revision services, docs in `docs/ARCHITECTURE.md` section "Page builder".
-
-## Documentation references
-- Zod: https://zod.dev
-- dnd-kit: https://docs.dndkit.com
-- Next.js draft mode / preview: https://nextjs.org/docs/app/building-your-application/configuring/draft-mode
-- OWASP XSS Prevention: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+- Selectors only from the registry, never from a document.
+- Element styles are typed values only (ranges, hex colours, enums).
+- Custom CSS passes `checkCss` on save **and** on render; never relax its forbidden list (`<`, `\`, `@import`, `@font-face`, `url(` and the other forms in ADR 0004) without a new ADR.
+- Wording overrides: plain text, same placeholders, only keys the registry offers; merged into next-intl messages (escaped by React).
+- `<style>` output carries the CSP nonce; no `style` attributes from documents.
+- Only `?look-preview=1` requests may be framed, and only by the site itself. The preview bridge accepts messages only from the same origin.
+- `appearance.*` permissions stay at max level 1; code changes and publishing need a fresh two-factor check and are audited.
 
 ## Testing requirements
-- Schema rejects unknown types, script payloads, `javascript:` URLs, oversize docs, invalid references.
-- Publish/rollback creates new revisions, keeps exactly one published.
-- Preview requires admin session and is `noindex`.
-- Business Admin and Staff get 403 on builder pages and APIs.
-- Rendered page in `fa` and `en` matches snapshot; RTL ordering correct.
+- Domain: `src/modules/appearance/tests/document.test.ts` (CSS checks, wording checks, validation, generated CSS).
+- Service: `tests/integration/appearance.test.ts` (draft, conflict, MFA, publish, restore, append-only, denial for Business Admin and Store Staff).
+- E2E: `e2e/appearance.spec.ts`.
+- Follow CLAUDE.md §5a for when tests run.
+
+## Documentation references
+- Next.js `headers` and proxy: https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+- CSP `frame-ancestors`: https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors
+- `window.postMessage` origin checks: https://developer.mozilla.org/docs/Web/API/Window/postMessage
+- OWASP XSS Prevention: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html

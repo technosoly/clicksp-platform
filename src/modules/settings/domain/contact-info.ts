@@ -3,7 +3,7 @@ import { normalizeForStorage, toEnDigits } from "@/lib/persian-text";
 
 /**
  * The store's contact details for the Contact page (store setting
- * `store.contact`, edited by admins with settings.store). Nothing is seeded:
+ * `store.contact`, edited by the Super Admin in the page appearance editor, appearance.edit). Nothing is seeded:
  * an empty value means "not set yet", and the page then says so instead of
  * showing invented details (CLAUDE.md: no fictional business data).
  *

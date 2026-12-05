@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * The home page header slider is always visible (banners from the admin
- * panel, or the built-in brand slides while none is live), works in both
- * directions and on phones and desktops, and can be paused.
+ * The home page header slider (the built-in brand slides) is always visible,
+ * works in both directions and on phones and desktops, and can be paused.
  */
 for (const locale of ["fa", "en"] as const) {
   test(`the home slider shows and moves (${locale})`, async ({ page }, testInfo) => {

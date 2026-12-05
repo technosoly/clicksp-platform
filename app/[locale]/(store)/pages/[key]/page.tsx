@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -32,7 +33,8 @@ export default async function InfoPage({ params }: Props) {
   if (!page) notFound();
   const t = await getTranslations("Shop");
   return (
-    <article className="mx-auto max-w-3xl space-y-4 px-4 py-8 leading-8" data-testid="info-page">
+    <article className="mx-auto max-w-3xl space-y-4 px-4 py-8 leading-8" data-testid="info-page" data-look="infoPage.page">
+      <PageLook page="infoPage" />
       {page.isFallback ? (
         <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground" data-testid="info-page-fallback">
           {t("persianOnly")}

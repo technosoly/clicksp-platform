@@ -48,7 +48,7 @@ Each rule below has an integration test in `tests/integration/`.
 ### Identity, RBAC, audit
 - Users are never deleted (disable instead). E-mail is stored lower-case, phone numbers in E.164, at least one identifier is required.
 - Sessions and verification tokens store only SHA-256 hashes (CHECK on hex format). Admin password links use the `verification_purpose` values `admin_invite` (72 hours, migration `20261127090000_admin_invite_tokens`) and `password_reset` (30 minutes); a link is used through a conditional `UPDATE` (single use), and issuing a link, changing the account's role or disabling it retires every unused link.
-- **Permission ceiling:** each permission has a `max_level`. A role can hold a permission only if `1 <= role.level <= max_level`, so no Business Admin or Staff role, system or custom, can ever hold a Super Admin-only permission (role management, system and security settings, deployments, backups, integrations, payment gateway configuration, page builder, full audit log). Customer roles hold no permissions. Lowering a ceiling or changing a role's level is refused when it would break this.
+- **Permission ceiling:** each permission has a `max_level`. A role can hold a permission only if `1 <= role.level <= max_level`, so no Business Admin or Staff role, system or custom, can ever hold a Super Admin-only permission (role management, system and security settings, deployments, backups, integrations, payment gateway configuration, the page appearance editor, full audit log). Customer roles hold no permissions. Lowering a ceiling or changing a role's level is refused when it would break this.
 - **Permission keys are immutable** (code checks keys, so a rename could move a Super Admin-only meaning onto a lower grant). A permission's scope type cannot change while it is granted scoped.
 - System roles cannot be deleted or have their key, level or system flag changed.
 - The last active Super Admin cannot be disabled, lose the role, or have the role deactivated. Only grants **without an expiry date** count, so an expiry cannot lock everyone out later. These changes are refused under `REPEATABLE READ` (the check needs a fresh snapshot).
@@ -116,6 +116,8 @@ See [ACCOUNTING.md](ACCOUNTING.md). In short: journal entries are inserted into 
 
 ### Content
 - Page revisions keep their document forever (immutable); published revisions cannot be deleted; a page can only publish its own revision.
+- Appearance: `appearance_revisions` is append-only (a trigger refuses update and delete), `revision_no` is unique and positive, and `restored_from` must name an earlier revision; `appearance_drafts` holds one working document with a positive `version`. Both documents must be JSON objects.
+- Retired tables (`banners`, `menus`, `menu_items`, `articles` with their translations and tags) are kept with their data since the 2026-12-05 removal of those features; no code reads or writes them.
 - Media: allow-listed MIME types per kind (no SVG or HTML), SHA-256 recorded. Banner links must be relative paths or `https://` and canonical paths relative; both reject `//`, `/\`, backslashes and control characters.
 
 ## Seeded data

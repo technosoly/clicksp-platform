@@ -8,7 +8,8 @@ import { bodyText, INFO_PAGE_KEYS, InfoPageDocument, isInfoPageKey, parseInfoPag
 import { pageByKey, pagesByKeys, publishRevision } from "../repo/info-page-repo";
 
 /**
- * The store's information pages (content.manage). Each save is a new,
+ * The store's information pages, written in the page appearance editor
+ * (appearance.edit, Super Admin only). Each save is a new,
  * published revision; older revisions are kept. The storefront shows a page
  * once it has been written, and only its published revision.
  */
@@ -16,8 +17,8 @@ import { pageByKey, pagesByKeys, publishRevision } from "../repo/info-page-repo"
 export type InfoPageResult = { status: "ok"; revisionNo: number } | { status: "not_found" } | { status: "invalid"; field: string };
 
 async function allow(actor: Actor): Promise<string> {
-  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("content.manage", "not_admin");
-  await authorize(actor, "content.manage");
+  if (actor.kind !== "admin" || !actor.userId) throw new AuthzError("appearance.edit", "not_admin");
+  await authorize(actor, "appearance.edit");
   return actor.userId;
 }
 

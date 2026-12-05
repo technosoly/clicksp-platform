@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -54,7 +55,8 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     // Phones and tablets: room at the bottom for the fixed price and "add to cart" bar.
-    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-40 lg:pb-10">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-40 lg:pb-10" data-look="product.page">
+      <PageLook page="product" />
       <Breadcrumbs items={[...(product.category ? [{ name: product.category.name, href: `/c/${product.category.slug}` }] : []), { name: product.title }]} />
       <ProductShowcase
         gallery={gallery}
@@ -71,7 +73,7 @@ export default async function ProductPage({ params }: Props) {
         outOfStock={<p className="text-destructive">{t("availability.out")}</p>}
         details={
           product.identifiers.length > 0 || product.warrantyMonths ? (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-card p-4 text-sm">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-card p-4 text-sm" data-look="product.details">
               {product.identifiers.map((i) => (
                 <div key={`${i.type}-${i.value}`} className="contents">
                   <dt className="text-muted-foreground">{t(`identifierTypes.${i.type}`)}</dt>

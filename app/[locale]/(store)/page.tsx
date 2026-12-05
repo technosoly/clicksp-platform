@@ -1,23 +1,73 @@
-import { setRequestLocale } from "next-intl/server";
-import { BuilderSections } from "@/components/builder/builder-sections";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageLook } from "@/components/look/page-look";
+import { defaultHeroSlides } from "@/components/store/hero-defaults";
+import { HeroSlider } from "@/components/store/hero-slider";
+import { MainCategoryBox } from "@/components/store/main-category-box";
+import { ProductGrid } from "@/components/store/product-grid";
 import { ScrollHero } from "@/components/store/scroll-hero";
 import { shopLocale } from "@/components/store/shop-locale";
-import { shopHomeDocument } from "@/modules/pagebuilder/service/builder";
+import { shopHome } from "@/modules/catalog/service/storefront";
+import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
-// Catalog data and the published layout change from the admin; render per request.
+// Catalog data changes from the admin; render per request.
 export const dynamic = "force-dynamic";
 
+const LATEST = 8;
+const wrap = "mx-auto max-w-6xl space-y-3 px-4 py-5";
+
 /**
- * The home page: the scroll-video header, then the layout published in the
- * page builder (or the default one).
+ * The home page: the scroll-video header, the brand slider, the three main
+ * categories and the latest products. Its wording and look (colours, sizes,
+ * order of the parts, what shows on each screen size) are edited in the
+ * page appearance editor (Website > Page appearance), Super Admin only.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
   setRequestLocale(raw);
+  const locale = shopLocale(raw);
+  const [home, unit, t, ts, th, tSlides] = await Promise.all([
+    shopHome(locale, { categories: 3, latest: LATEST }),
+    getDisplayUnit(),
+    getTranslations("Home"),
+    getTranslations("Shop"),
+    getTranslations("Header"),
+    getTranslations({ locale, namespace: "Home.slider.defaults" }),
+  ]);
+  const categories = home.categories.slice(0, 3);
   return (
-    <>
-      <ScrollHero />
-      <BuilderSections document={await shopHomeDocument()} locale={shopLocale(raw)} />
-    </>
+    <div className="flex flex-col" data-look="home.page">
+      <PageLook page="home" />
+      <div data-look="home.hero">
+        <ScrollHero />
+      </div>
+      <div data-look="home.slider">
+        <HeroSlider slides={defaultHeroSlides(tSlides, locale)} />
+      </div>
+      <h1 className="sr-only" data-testid="home-heading">
+        {t("heading")}
+      </h1>
+      <section aria-labelledby="home-categories-heading" className={wrap} data-look="home.categories">
+        <h2 id="home-categories-heading" className="text-xl font-bold" data-look="home.categoriesHeading">
+          {ts("categories")}
+        </h2>
+        {categories.length === 0 ? (
+          <p className="text-muted-foreground" data-testid="home-categories-empty">
+            {ts("categoriesEmpty")}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="home-categories">
+            {categories.map((c) => (
+              <MainCategoryBox key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} cta={th("viewProducts")} />
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-labelledby="home-latest-heading" className={wrap} data-look="home.latest">
+        <h2 id="home-latest-heading" className="text-xl font-bold" data-look="home.latestHeading">
+          {ts("latest")}
+        </h2>
+        <ProductGrid products={home.latest} locale={locale} unit={unit} empty={ts("productsEmpty")} />
+      </section>
+    </div>
   );
 }

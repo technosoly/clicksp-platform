@@ -10,7 +10,7 @@ afterAll(async () => {
 
 describe("information pages", () => {
   it("publishes each save as a new revision, keeps the old ones and audits it", async () => {
-    const admin = await actorFor("business_admin");
+    const admin = await actorFor("super_admin");
     const first = await saveInfoPage(admin, "returns", { faTitle: "بازگشت کالا", faBody: "## شرایط\n- تا ۷ روز", enTitle: "", enBody: "" });
     expect(first.status).toBe("ok");
     const second = await saveInfoPage(admin, "returns", { faTitle: "بازگشت کالا", faBody: "متن تازه", enTitle: "Returns", enBody: "New text" });
@@ -31,7 +31,7 @@ describe("information pages", () => {
   });
 
   it("shows the Persian text on the English site when there is no English version, and drops the old English title", async () => {
-    const admin = await actorFor("business_admin");
+    const admin = await actorFor("super_admin");
     await saveInfoPage(admin, "privacy", { faTitle: "حریم خصوصی", faBody: "متن", enTitle: "Privacy", enBody: "Text" });
     await saveInfoPage(admin, "privacy", { faTitle: "حریم خصوصی", faBody: "متن", enTitle: "", enBody: "" });
     expect(await shopInfoPage("en", "privacy")).toMatchObject({ title: "حریم خصوصی", lang: "fa", isFallback: true, hasEnglish: false });
@@ -58,11 +58,12 @@ describe("information pages", () => {
     expect((await infoPagesForAdmin(admin)).map((p) => p.key)).toEqual(["about", "contact", "shipping", "returns", "terms", "privacy"]);
   });
 
-  it("denies Store Staff and admins without content.manage", async () => {
+  it("denies Store Staff, Business Admins, admins without appearance.edit and customers", async () => {
     const staff = await actorFor("store_staff");
     await expect(infoPagesForAdmin(staff)).rejects.toBeInstanceOf(AuthzError);
     await expect(saveInfoPage(staff, "terms", { faTitle: "x", faBody: "x", enTitle: "", enBody: "" })).rejects.toBeInstanceOf(AuthzError);
     const admin = await actorFor("business_admin");
+    await expect(infoPagesForAdmin(admin)).rejects.toBeInstanceOf(AuthzError);
     const without = { ...admin, permissions: new Map() };
     await expect(infoPagesForAdmin(without)).rejects.toBeInstanceOf(AuthzError);
     await expect(infoPageForAdmin(without, "about")).rejects.toBeInstanceOf(AuthzError);

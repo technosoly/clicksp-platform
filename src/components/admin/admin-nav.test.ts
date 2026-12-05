@@ -12,17 +12,24 @@ describe("admin navigation per level (default bundles)", () => {
     expect(hrefsFor("super_admin")).toEqual(ADMIN_NAV.flatMap((g) => g.items.map((i) => i.href)));
   });
 
-  it("Business Admin: no roles, page builder or technical area", () => {
+  it("Business Admin: no roles, page appearance editor or technical area", () => {
     const hrefs = hrefsFor("business_admin");
-    expect(hrefs).toEqual(expect.arrayContaining(["/admin/people/users", "/admin/orders", "/admin/customers", "/admin/audit", "/admin/settings", "/admin/content", "/admin/banners", "/admin/menus"]));
-    for (const hidden of ["/admin/people/roles", "/admin/page-builder", "/admin/system"]) expect(hrefs).not.toContain(hidden);
+    expect(hrefs).toEqual(expect.arrayContaining(["/admin/people/users", "/admin/orders", "/admin/customers", "/admin/audit"]));
+    for (const hidden of ["/admin/people/roles", "/admin/appearance", "/admin/system"]) expect(hrefs).not.toContain(hidden);
   });
 
   it("Store Staff: catalog and orders; no approvals inbox", () => {
     const hrefs = hrefsFor("store_staff");
-    expect(hrefs).toEqual(expect.arrayContaining(["/admin", "/admin/products", "/admin/orders", "/admin/account", "/admin/articles"]));
-    for (const hidden of ["/admin/banners", "/admin/menus", "/admin/people/users", "/admin/people/roles", "/admin/customers", "/admin/audit", "/admin/settings", "/admin/system", "/admin/payments", "/admin/page-builder", "/admin/content", "/admin/imports", "/admin/approvals"]) {
+    expect(hrefs).toEqual(expect.arrayContaining(["/admin", "/admin/products", "/admin/orders", "/admin/account"]));
+    for (const hidden of ["/admin/appearance", "/admin/people/users", "/admin/people/roles", "/admin/customers", "/admin/audit", "/admin/system", "/admin/payments", "/admin/imports", "/admin/approvals"]) {
       expect(hrefs).not.toContain(hidden);
+    }
+  });
+
+  it("the website area holds only the Super Admin page appearance editor", () => {
+    expect(ADMIN_NAV.find((g) => g.labelKey === "website")!.items.map((i) => i.href)).toEqual(["/admin/appearance"]);
+    for (const gone of ["/admin/settings", "/admin/content", "/admin/articles", "/admin/banners", "/admin/menus", "/admin/page-builder"]) {
+      expect(ADMIN_NAV.flatMap((g) => g.items.map((i) => i.href))).not.toContain(gone);
     }
   });
 

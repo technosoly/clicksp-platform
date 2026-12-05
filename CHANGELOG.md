@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (Website section: one appearance editor, Super Admin only)
+- The admin panel's **Website** section now holds only **Page appearance** (`/admin/appearance`), open to the Super Admin alone. In it every page's look can be changed: site-wide colours, header, home top bar (logo, search bar, options), footer, home, shop, category, search, product, cart, checkout, about, contact, information pages, customer sign-in, admin sign-in and the not-found page.
+- Each page shows a live preview of the real page on desktop, tablet or phone, in Persian or English. Click an element in the preview (or pick it from the list) and set its colour, background, text size and weight, line height, alignment, spacing, corners, border, shadow, width, height, visibility and (where it makes sense) its position, separately for each device. Any page's wording can be replaced in both languages. Undo / redo, and the draft saves itself.
+- **Code**: each page has a custom CSS box that stays locked until "are you sure?" is confirmed; it has "back to published" and remove. Only CSS is accepted, and anything that could load something from elsewhere or run script is refused (ADR 0004). Changing it and publishing need a fresh two-factor check and are logged.
+- Changes reach visitors only when published. Every publication is kept; any earlier version can be taken back into the draft from the history.
+- The site name, announcement bar, footer note and social links, contact details, about page and information pages are now edited in the same editor (under each page's "Content" tab).
+- New permissions `appearance.edit`, `appearance.code` and `appearance.publish` (Super Admin only). The Business Admin no longer edits the site's texts, contact details or information pages.
+
+### Removed (old Website screens)
+- Site appearance and content screens, banners, menus, the page builder and articles: their admin screens, routes (`/blog`, the builder preview), services, translations and tests, and the permissions `article.manage`, `content.manage`, `menu.manage`, `banner.manage`, `pagebuilder.edit`, `pagebuilder.publish` and `theme.manage`. The home page is now a fixed layout (scroll hero, brand slider, categories, newest products) whose look is set in the editor. The tables of the removed features and any data in them are kept; nothing was dropped.
+
 ### Added (Claude tooling)
 - Vendored third-party design skills for Claude Code: `taste-skill` (Leonxlnx/taste-skill) and 21 `emil-*` skills (emilkowalski/skills), markdown and reference data only, with no scripts or hooks; Google Fonts guidance replaced with the self-hosted Vazirmatn rule. `pnpm skills:validate` now accepts vendored skills (marked by `SOURCE.md`, or `README.md` for the earlier ui-ux-pro-max and video-to-website copies, which it was rejecting), rejects any of them that declares frontmatter hooks, and requires a `LICENSE` beside a `SOURCE.md`.
 

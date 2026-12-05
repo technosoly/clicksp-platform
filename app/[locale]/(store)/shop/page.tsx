@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
@@ -71,7 +72,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
   return (
     <ShopBrowser filters={filters}>
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6" data-look="shop.page">
+        <PageLook page="shop" />
         <Breadcrumbs items={[{ name: t("shopTitle") }]} />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-extrabold" data-testid="shop-heading">

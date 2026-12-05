@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PhoneLoginForm } from "@/components/auth/phone-login-form";
@@ -22,13 +23,14 @@ export default async function CustomerLoginPage({ params, searchParams }: { para
   const t = await getTranslations("CustomerAuth");
   const available = isPhoneLoginAvailable();
   return (
-    <div className="mx-auto max-w-lg px-4 py-10">
-      <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-10">
+    <div className="mx-auto max-w-lg px-4 py-10" data-look="customerLogin.page">
+      <PageLook page="customerLogin" />
+      <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-10" data-look="customerLogin.card">
         <div className="space-y-1">
           <h1 className="text-xl font-bold" data-testid="customer-login-heading">
             {t("title")}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          <p className="text-sm text-muted-foreground" data-look="customerLogin.subtitle">{t("subtitle")}</p>
         </div>
         {available ? (
           <PhoneLoginForm next={next} />

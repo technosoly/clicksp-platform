@@ -1,3 +1,4 @@
+import { PageLook } from "@/components/look/page-look";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -40,8 +41,9 @@ export default async function AboutPage({ params }: Props) {
   const [written, t] = await Promise.all([shopInfoPage(locale, "about"), getTranslations("About")]);
   const story = written && !written.isFallback ? written : null;
   return (
-    <div className="pb-12">
-      <div className="bg-brand-charcoal text-brand-offwhite">
+    <div className="pb-12" data-look="about.page">
+      <PageLook page="about" />
+      <div className="bg-brand-charcoal text-brand-offwhite" data-look="about.hero">
         <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pb-12 pt-5 md:grid-cols-[1fr_auto] md:pb-16">
           <div className="space-y-3">
             <div className="[&_a]:text-brand-silver [&_nav]:text-brand-silver/80 [&_span[aria-current]]:text-brand-offwhite">
@@ -95,7 +97,7 @@ export default async function AboutPage({ params }: Props) {
                 ))}
               </ul>
             </section>
-            <section className="space-y-3 rounded-xl bg-brand-orange-strong p-5 text-primary-foreground">
+            <section className="space-y-3 rounded-xl bg-brand-orange-strong p-5 text-primary-foreground" data-look="about.cta">
               <h2 className="text-lg font-bold">{t("ctaTitle")}</h2>
               <p className="text-sm leading-7 opacity-90">{t("ctaText")}</p>
               <div className="flex flex-wrap gap-2">

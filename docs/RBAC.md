@@ -125,18 +125,14 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 | payment_provider.view | ✓ | ✓ | – | 3 | |
 | payment_provider.configure | ✓ | – | – | 1 | ✓ |
 | shipping.configure | ✓ | ✓ | – | 3 | |
-| article.manage | ✓ | ✓ | S | 3 | |
-| content.manage | ✓ | ✓ | – | 2 | |
-| menu.manage, banner.manage | ✓ | ✓ | – | 3 | |
-| pagebuilder.edit, pagebuilder.publish, theme.manage | ✓ | – | – | 1 | |
+| appearance.edit | ✓ | – | – | 1 | Page appearance editor (`/admin/appearance`), site texts, contact details, information pages |
+| appearance.code, appearance.publish | ✓ | – | – | 1 | ✓ |
 | user.manage_staff | ✓ | ✓ | – | 2 | ✓ |
 | user.manage_admins, role.manage | ✓ | – | – | 1 | ✓ |
-| settings.store | ✓ | ✓ | – | 2 | Site appearance (`/admin/settings`), contact details |
+| settings.store | ✓ | ✓ | – | 2 | |
 | settings.system, settings.security, integration.manage | ✓ | – | – | 1 | ✓ |
 | backup.view, deployment.view, monitoring.view, audit.view_all | ✓ | – | – | 1 | |
 | backup.run, deployment.request | ✓ | – | – | 1 | ✓ |
 | audit.view_business | ✓ | ✓ | – | 2 | |
-
-Articles have no product category, so `article.manage` works in two tiers: an unscoped grant (Super and Business Admins) writes, publishes, hides and deletes articles and sets covers; a per-category grant (Store Staff) that names at least one category writes and edits **drafts** only and can't change an article once it has left draft. A staff grant naming no category is refused.
 
 Staff financial access (accounting, reports, costs, payment data) is off by default but can be granted explicitly by a Super Admin, as the brief allows ("without explicit authorization"). Staff can never receive permissions with `max ≤ 2`.

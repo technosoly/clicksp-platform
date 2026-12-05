@@ -39,7 +39,12 @@ export function createNonce(): string {
 /** The only frames any page may load: our own and Google's map embed (Contact page). */
 export const MAP_FRAME_SRC = "frame-src 'self' https://www.google.com/maps/embed";
 
-export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean }): string {
+/**
+ * `framing: "self"` only for pages opened with ?look-preview=1: the page
+ * appearance editor shows them in a frame on this same site. Every other
+ * page may not be framed at all.
+ */
+export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean; framing?: "none" | "self" }): string {
   const devEval = options.dev ? " 'unsafe-eval'" : "";
   const script =
     kind === "strict"
@@ -61,7 +66,7 @@ export function buildCsp(kind: CspKind, options: { nonce?: string; dev: boolean 
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors '${options.framing ?? "none"}'`,
   ];
   if (!options.dev) directives.push("upgrade-insecure-requests");
   return directives.join("; ");
