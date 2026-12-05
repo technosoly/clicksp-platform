@@ -1,6 +1,6 @@
 # Video to Website (vendored third-party skill)
 
-Recipe for turning a video into a scroll-driven page: FFmpeg extracts 150–300 still frames, a `<canvas>` redraws them as the visitor scrolls (the video "plays" with the scroll), and GSAP + Lenis add smooth scrolling, staggered text entrances, counters and a large text marquee. It is **advisory only** and **manual only**: its front matter sets `disable-model-invocation: true`, so Claude never loads it on its own; someone has to type `/video-to-website <video-path>`.
+Recipe for turning a video into a scroll-driven page: FFmpeg extracts 150–300 still frames, a `<canvas>` redraws them as the visitor scrolls (the video "plays" with the scroll), and GSAP + Lenis add smooth scrolling, staggered text entrances, counters and a large text marquee. It is **advisory only**. Use it by asking Claude to turn a video into a scroll page, or with `/video-to-website <video-path>` in Claude Code opened at the repo root.
 
 For Clicksp the project rules always win:
 
@@ -18,7 +18,7 @@ For Clicksp the project rules always win:
 | Contents | one file, `SKILL.md` (15,310 bytes, dated 2026-03-12) |
 | License | none included in the zip; no upstream repository or author contact given |
 
-`SKILL.md` is a byte-for-byte copy of the file in the zip. `SHA256SUMS` lists its hash; check it with `sha256sum -c SHA256SUMS` from this folder. To update, repeat the review on the new zip.
+`SKILL.md` is the file from the zip with one local change to its front matter: the original `user_invocable: true` (not a Claude Code key) and `disable-model-invocation: true` were removed and the `description` narrowed to explicit requests. With `disable-model-invocation` set, Claude in the Claude app and in cloud sessions could not load the skill at all, so asking for it there failed. The body is unchanged. Original file SHA256: `6d241c963da29d0e2bf0039ee5bf130bbcb39f7718775aa8cb5e907c9e3e7e8c`. `SHA256SUMS` lists the hash of the edited file; check it with `sha256sum -c SHA256SUMS` from this folder. To update, repeat the review on the new zip.
 
 ## What was reviewed
 

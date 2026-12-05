@@ -1,8 +1,6 @@
 ---
 name: video-to-website
-description: Use when someone asks to turn a video into a website, create a scroll-driven animated page from video frames, or build a premium scroll experience with canvas rendering.
-user_invocable: true
-disable-model-invocation: true
+description: Use only when the user explicitly asks to turn a video file into a scroll-driven animated web page (video frames drawn on a canvas as the page scrolls). Before applying it to Clicksp, read README.md in this folder; Clicksp rules win.
 argument-hint: <video-file-path>
 ---
 
