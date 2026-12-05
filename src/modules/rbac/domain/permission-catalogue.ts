@@ -116,14 +116,12 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   p("payment_provider.configure", SA, { mfa: true, maxLevel: 1 }),
   p("shipping.configure", SA_BA),
 
-  // Content
-  p("article.manage", ALL, { scope: "category" }),
-  p("content.manage", SA_BA, { maxLevel: 2 }),
-  p("menu.manage", SA_BA),
-  p("banner.manage", SA_BA),
-  p("pagebuilder.edit", SA, { maxLevel: 1 }),
-  p("pagebuilder.publish", SA, { maxLevel: 1 }),
-  p("theme.manage", SA, { maxLevel: 1 }),
+  // Page appearance editor: Super Admin only (maxLevel 1, so the database
+  // refuses to grant these to any other level). Publishing and the raw CSS
+  // ("code") mode need a fresh two-factor check.
+  p("appearance.edit", SA, { maxLevel: 1 }),
+  p("appearance.publish", SA, { mfa: true, maxLevel: 1 }),
+  p("appearance.code", SA, { mfa: true, maxLevel: 1 }),
 
   // Users, roles, settings
   p("user.manage_staff", SA_BA, { mfa: true, maxLevel: 2 }),

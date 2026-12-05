@@ -141,6 +141,8 @@ model User {
   incomeRecords           IncomeRecord[]
   articles                Article[]
   pageRevisions           PageRevision[]          @relation("PageRevisionCreatedBy")
+  appearanceDrafts        AppearanceDraft[]       @relation("AppearanceDraftUpdatedBy")
+  appearanceRevisions     AppearanceRevision[]    @relation("AppearanceRevisionPublishedBy")
   pageRevisionsPublished  PageRevision[]          @relation("PageRevisionPublishedBy")
   mediaUploads            MediaAsset[]
 
