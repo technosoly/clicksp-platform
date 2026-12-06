@@ -76,7 +76,7 @@ test.describe("admin navigation per level", () => {
   test("Super Admin sees every area, including roles and technical settings", async ({ page }) => {
     await signInAndEnrol(page, await createAdmin("super_admin"));
     const hrefs = await areas(page);
-    for (const href of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/audit", "/en/admin/system", "/en/admin/appearance", "/en/admin/orders"]) {
+    for (const href of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/audit", "/en/admin/system", "/en/admin/builder", "/en/admin/orders"]) {
       expect(hrefs).toContain(href);
     }
     await page.goto("/en/admin/people/roles");
@@ -92,10 +92,10 @@ test.describe("admin navigation per level", () => {
     expect(hrefs).toContain("/en/admin/customers");
     expect(hrefs).not.toContain("/en/admin/people/roles");
     expect(hrefs).not.toContain("/en/admin/system");
-    expect(hrefs).not.toContain("/en/admin/appearance");
+    expect(hrefs).not.toContain("/en/admin/builder");
     await expectForbidden(page, "/en/admin/people/roles");
     await expectForbidden(page, "/en/admin/system");
-    await expectForbidden(page, "/en/admin/appearance");
+    await expectForbidden(page, "/en/admin/builder");
 
     // Only Store Staff roles can be given; Super Admin accounts are not listed.
     await page.goto("/en/admin/people/users/new");
@@ -150,7 +150,7 @@ test.describe("managing accounts", () => {
     const hrefs = await areas(staffPage);
     expect(hrefs).toContain("/en/admin/products");
     expect(hrefs).toContain("/en/admin/inventory");
-    for (const hidden of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/customers", "/en/admin/audit", "/en/admin/appearance"]) {
+    for (const hidden of ["/en/admin/people/users", "/en/admin/people/roles", "/en/admin/customers", "/en/admin/audit", "/en/admin/builder"]) {
       expect(hrefs).not.toContain(hidden);
     }
     await expectForbidden(staffPage, "/en/admin/people/users");

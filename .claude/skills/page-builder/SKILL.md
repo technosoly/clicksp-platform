@@ -1,14 +1,25 @@
 ---
 name: page-builder
-description: Clicksp's page appearance editor for the Super Admin — the look document (theme colours, per-device element styles, checked custom CSS, wording overrides), the code-defined page and element registry, draft, live preview, publish, history and restore. Use when adding an editable page or element, changing the look document or its CSS checks, the editor UI, the preview bridge, or rendering of the published look.
+description: Clicksp's page builder for the Super Admin — page documents (JSON element trees checked against a code-defined registry), the canvas and three-panel editor, per-device styles, isolated custom code, drafts, publish and revisions — plus the look document it keeps for site settings and built-in parts. Use when adding a builder element, changing the document schema, the editor or canvas, rendering of builder pages, or the look document.
 ---
 
-# Page appearance editor
+# Page builder (ADR 0005) and look document (ADR 0004)
 
-The old section-based page builder, banners, menus and articles were removed (2026-12-05). This skill now covers the editor that replaced them. Read ADR 0004 and the "Page appearance editor" section of `docs/ARCHITECTURE.md` first.
+Read ADR 0005, ADR 0004 and the "Page builder" and "Page appearance editor" sections of `docs/ARCHITECTURE.md` first.
+
+## Page builder
+- Code: `src/modules/pagebuilder` (domain / repo / service / api), `src/components/builder` (render, canvas), `app/[locale]/admin/(editor)/builder` (editor).
+- **Add an element**: add its definition to `domain/elements.ts` (Zod props, defaults, default style, `fields` for the editor, `inner` style props, `code` / `data` flags), its renderer case in `src/components/builder/render/nodes.tsx` (or `store.tsx` for store data), and its labels in both message files (`BuilderEditor.elements.<type>`, `BuilderEditor.fields.<key>`, `BuilderEditor.options.<key>.<value>`). The editor's content form is generated from `fields`.
+- **Add a store page**: add it to `SYSTEM_PAGES` in `domain/pages.ts` (natives, preview path, look keys), wrap the page's content in `<BuilderPage page=... natives={{ "<page>.main": main }} />`, and add `Builder.pages.<key>` and `BuilderEditor.natives.<page>_main`.
+- Security: documents are validated on save and on read; custom HTML is sanitized (`domain/html.ts`); scripts run only in the sandboxed frames of `app/api/builder/embed`; any change to code needs `appearance.code`; drafts reach only the canvas, for a Super Admin (`builderEditContext`). Never render a document's code in the admin app or the store's origin.
+- Editor rules: every user-facing string from messages; logical CSS properties; nothing runs from a document in the editor window (the canvas is a separate same-origin page that renders documents with the site's renderer).
+
+# Look document (ADR 0004)
+
+The old section-based page builder, banners, menus and articles were removed (2026-12-05); the appearance editor screen was replaced by the page builder (ADR 0005), which edits this document as its site settings and the built-in parts' inner styles and wording.
 
 ## Activation conditions
-- Code in `src/modules/appearance`, `src/components/look`, `app/[locale]/admin/(editor)/appearance`.
+- Code in `src/modules/appearance`, `src/components/look`, `src/modules/pagebuilder`, `src/components/builder`, `app/[locale]/admin/(editor)/builder`.
 - Adding `data-look` attributes to a page or component, or a page to the registry.
 - Changes to framing headers for the preview (`next.config.ts`, `proxy.ts`, `src/lib/security/csp.ts`).
 
@@ -28,7 +39,7 @@ Let the Super Admin change how every page looks and reads, live on desktop, tabl
 
 ## Workflow: make a page editable
 1. Add it to `LOOK_PAGES` with its group, preview `path` (`{product}`/`{category}` are filled from real data), `layout` (`store` or `plain`), elements, message prefixes it shows and content panels.
-2. Add `<PageLook>` and `data-look` attributes to the page; add `pageForPath` handling in the editor if its URL is new.
+2. Add `<PageLook>` and `data-look` attributes to the page, and its look key to the matching entry of `SYSTEM_PAGES` (`domain/pages.ts` of the page builder).
 3. Add names and descriptions to `AdminAppearance.pages`.
 
 ## Security requirements

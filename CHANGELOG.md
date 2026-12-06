@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (page builder, part 2: the editor)
+- Website > Page builder (`/admin/builder`, Super Admin only) replaces "Page appearance" (the old address leads there). Three panels: elements, layers, pages and site settings on one side; the real page in the middle at desktop, tablet or phone width; the selected element's content, style and advanced settings on the other.
+- Drag elements onto the page or click to add them; select, move (toolbar handle or layers), nest, duplicate, copy and paste, delete; edit headings, buttons and text in place on the page; undo and redo; autosave of the draft with clear messages when a save is refused; keyboard shortcuts.
+- Styles per screen size (desktop by default, tablet and phone overrides): typography, spacing, size, layout (flex and grid), background (colour, gradient, picture), border and corners, shadow, opacity, filters, transitions, hover; visibility per device; anchor, classes, click actions and element CSS.
+- Pages: create, copy, rename, change the address, SEO title and description, noindex, show or hide the header and footer, page CSS, publish, unpublish, delete; the header and footer are edited like pages.
+- Site settings: colours, base size and radius, body and heading fonts, content width and spacing, button style, menus (with sub-links) for the Menu element, site-wide CSS and isolated custom code.
+- Versions: take back an earlier published version of a page or of the site settings.
+- Built-in parts keep their inner-part styles, wording and content forms in the element's panel.
+
+### Removed (page builder, part 2)
+- The old page appearance editor screen and its preview frame component.
+
 ### Added (page builder, part 1: documents and rendering)
 - Store pages (home, shop, category, search, product, cart, checkout, about, contact, information pages, customer sign-in) and the shared header and footer are now drawn from page builder documents. Until something is published in the builder, each shows its built-in parts exactly as before.
 - 39 element types: heading, text, image, video, button, icon, divider, spacer, menu, HTML / custom code, container, section, columns, grid, flexbox, gallery, carousel, tabs, accordion, icon box, testimonials, countdown, contact form, search bar, custom HTML block, product grid, product image, title, price, add to cart, categories, product gallery, related products; styles per device with tablet and phone overrides.

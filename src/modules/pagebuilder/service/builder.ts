@@ -5,6 +5,10 @@ import fa from "../../../../messages/fa.json";
 import { db, transaction } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { recordAudit } from "@/modules/audit/service/audit";
+import { mediaUrl } from "@/modules/media/domain/image-rules";
+import { imageRenditions, storeImage } from "@/modules/media/service/images";
+import { publicMediaKey } from "@/modules/media/service/media-info";
+import { storeVideo } from "@/modules/media/service/videos";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { codeOf, emptyDocument, readDocument, validateDocument, walk, type BuilderDocument, type DocProblem } from "../domain/document";
@@ -380,4 +384,33 @@ export async function embedCode(pageId: string, nodeId: string, draftFor: Actor 
   if (!doc) return null;
   for (const { node } of walk(doc.nodes)) if (node.id === nodeId && node.type === "html") return String(node.props.code ?? "");
   return null;
+}
+
+/** Refuses anyone but a Super Admin with appearance.edit (builder preview helpers). */
+export async function assertBuilderAccess(actor: Actor): Promise<void> {
+  await allow(actor, "appearance.edit");
+}
+
+// Uploads -----------------------------------------------------------------------------------------
+
+export type UploadResult = { status: "ok"; src: string; w?: number; h?: number } | { status: "invalid"; problem: string };
+
+/**
+ * A picture or a short video for a builder element (appearance.edit and
+ * media.upload). Pictures are checked and re-encoded by the media module;
+ * the largest rendition is used (pages are already sized by their CSS).
+ */
+export async function uploadBuilderMedia(actor: Actor, file: { name: string; bytes: Uint8Array }, kind: "image" | "video"): Promise<UploadResult> {
+  await allow(actor, "appearance.edit");
+  if (kind === "video") {
+    const stored = await storeVideo(actor, file, { categoryIds: [] });
+    if (stored.status !== "ok") return { status: "invalid", problem: stored.field };
+    const key = await publicMediaKey(stored.mediaId);
+    return key ? { status: "ok", src: mediaUrl(key) } : { status: "invalid", problem: "video_type" };
+  }
+  const stored = await storeImage(actor, file, { categoryIds: [] });
+  if (stored.status !== "ok") return { status: "invalid", problem: stored.field };
+  const largest = (await imageRenditions(stored.mediaId)).at(-1);
+  if (!largest) return { status: "invalid", problem: "image_type" };
+  return { status: "ok", src: mediaUrl(largest.key), w: largest.width, h: largest.height };
 }

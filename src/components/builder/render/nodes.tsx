@@ -26,10 +26,15 @@ export type RenderCtx = {
   menus: readonly Menu[];
   store: (node: Node) => ReactNode;
   /** The editor's preview: marks elements for selection and inline editing. */
-  editor?: { embedVersion: number; nativeLabel: (key: string) => string; emptyLabel: string };
+  editor?: { embedVersion: number; nativeLabel: (key: string) => string; emptyLabel: string; nonces?: Readonly<Record<string, number>> };
+  /** Drafts shown in the builder's canvas (code frames load the draft). */
+  draft?: boolean;
   /** Labels for the search bar and other built-in wording. */
   labels: { search: string; searchPlaceholder: string; embedTitle: string };
 };
+
+/** React key of an element: the editor bumps a nonce to draw an element afresh after editing its text in place. */
+const keyOf = (node: Node, ctx: RenderCtx) => (ctx.editor?.nonces?.[node.id] ? `${node.id}:${ctx.editor.nonces[node.id]}` : node.id);
 
 export const pick = (l: LText | undefined, locale: "fa" | "en"): string => l?.[locale] || l?.fa || l?.en || "";
 const pickRich = (l: LRich | undefined, locale: "fa" | "en"): RichText => (l?.[locale]?.length ? l[locale]! : l?.fa?.length ? l.fa : (l?.en ?? []));
@@ -169,7 +174,7 @@ function content(node: Node, ctx: RenderCtx): ReactNode {
     }
     case "html": {
       if (!String(p.code ?? "").trim() || !ctx.pageId) return <Placeholder ctx={ctx} text={ctx.editor?.emptyLabel ?? ""} />;
-      const src = `/api/builder/embed/${ctx.pageId}/${node.id}${ctx.editor ? `?draft=1&v=${ctx.editor.embedVersion}` : ""}`;
+      const src = `/api/builder/embed/${ctx.pageId}/${node.id}${ctx.editor ? `?draft=1&v=${ctx.editor.embedVersion}` : ctx.draft ? "?draft=1" : ""}`;
       return <EmbedFrame key={src} src={src} title={L("title") || ctx.labels.embedTitle} height={p.height as number} />;
     }
     case "customHtml": {
@@ -305,7 +310,7 @@ export function NodeView({ node, ctx }: { node: Node; ctx: RenderCtx }) {
     ...(ctx.editor ? { "data-pb-id": node.id, "data-pb-type": node.type } : {}),
   };
   if (LAYOUT.has(node.type)) {
-    const children = (node.children ?? []).map((c) => <NodeView key={c.id} node={c} ctx={ctx} />);
+    const children = (node.children ?? []).map((c) => <NodeView key={keyOf(c, ctx)} node={c} ctx={ctx} />);
     const holder = ctx.editor ? { "data-pb-children": node.id } : {};
     const link = node.type === "container" && !ctx.editor ? linkProps(p.link as Link | undefined) : null;
     const Tag = (link ? "a" : (p.tag as string) || "div") as "div";
@@ -339,5 +344,5 @@ export function NodeView({ node, ctx }: { node: Node; ctx: RenderCtx }) {
 }
 
 export function BuilderNodes({ nodes, ctx }: { nodes: readonly Node[]; ctx: RenderCtx }) {
-  return nodes.map((n) => <NodeView key={n.id} node={n} ctx={ctx} />);
+  return nodes.map((n) => <NodeView key={keyOf(n, ctx)} node={n} ctx={ctx} />);
 }

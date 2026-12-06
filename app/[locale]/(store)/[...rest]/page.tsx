@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { BuilderCustomPage } from "@/components/builder/builder-page";
+import { BuilderCanvasPage, BuilderCustomPage, builderCanvasPage } from "@/components/builder/builder-page";
 import { shopLocale } from "@/components/store/shop-locale";
 import { publishedCustomPage } from "@/modules/pagebuilder/service/builder";
 
@@ -9,16 +9,19 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ locale: string; rest: string[] }> };
 
-/** A one-segment address can be a page made in the page builder; anything else is not found. */
-async function pageFor(rest: string[]) {
+function slugOf(rest: string[]): string | null {
   if (rest.length !== 1) return null;
-  let slug: string;
   try {
-    slug = decodeURIComponent(rest[0]!);
+    return decodeURIComponent(rest[0]!);
   } catch {
     return null;
   }
-  return publishedCustomPage(slug);
+}
+
+/** A one-segment address can be a page made in the page builder; anything else is not found. */
+async function pageFor(rest: string[]) {
+  const slug = slugOf(rest);
+  return slug ? publishedCustomPage(slug) : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -42,6 +45,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CatchAllPage({ params }: Props) {
   const { locale: raw, rest } = await params;
   setRequestLocale(raw);
+  // In the page builder's frame: the draft, published or not.
+  const slug = slugOf(rest);
+  const canvas = slug ? await builderCanvasPage(slug) : null;
+  if (canvas) return <BuilderCanvasPage page={canvas} locale={shopLocale(raw)} />;
   const page = await pageFor(rest);
   if (!page) notFound();
   return <BuilderCustomPage page={page} locale={shopLocale(raw)} />;

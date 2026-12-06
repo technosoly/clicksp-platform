@@ -50,7 +50,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     labelKey: "website",
     items: [
       // Super Admin only: the permission can't be held below level 1.
-      item("/admin/appearance", "appearance", ["appearance.edit"], true),
+      item("/admin/builder", "appearance", ["appearance.edit"], true),
     ],
   },
   {
