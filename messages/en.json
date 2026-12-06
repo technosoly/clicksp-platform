@@ -78,6 +78,7 @@
     "quickTitle": "Quick access",
     "shop": "Shop",
     "callNumber": "Call {phone}",
+    "address": "Store address",
     "trust": "Your trust is our pride"
   },
   "NotFound": {
@@ -1071,7 +1072,7 @@
   "Cart": {
     "title": "Your cart",
     "empty": "Your cart is empty.",
-    "continue": "Browse parts",
+    "continue": "Go to the shop",
     "quantity": "Quantity",
     "add": "Add to cart",
     "adding": "Adding…",

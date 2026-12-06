@@ -96,9 +96,11 @@ test("the Super Admin sets the contact details and visitors see them on the Cont
   await expect(page.getByTestId("form-success")).toContainText("Saved");
 
   await page.goto("/fa");
+  // The store address is shown in the footer, not on the contact page.
+  await expect(page.getByTestId("footer-address")).toContainText(`TEST نشانی ${id}`);
   await page.getByTestId("footer-contact").click();
   await expect(page).toHaveURL(/\/fa\/contact$/);
-  await expect(page.getByTestId("contact-address")).toContainText(`TEST نشانی ${id}`);
+  await expect(page.getByTestId("contact-address")).toHaveCount(0);
   await expect(page.getByTestId("contact-phone")).toHaveText("۰۲۱۰۰۰۰۰۰۰۰");
   await expect(page.getByTestId("contact-phone")).toHaveAttribute("href", "tel:02100000000");
   await expect(page.getByTestId("contact-map-neshan")).toHaveAttribute("href", "https://nshn.ir/TEST");

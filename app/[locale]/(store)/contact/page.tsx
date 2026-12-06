@@ -73,7 +73,7 @@ export default async function ContactPage({ params }: Props) {
   const locale = shopLocale(raw);
   const [c, extra, t, meta] = await Promise.all([shopContactInfo(), shopInfoPage(locale, "contact"), getTranslations("Contact"), siteWording(locale)]);
   const digits = (s: string) => (locale === "fa" ? toFaDigits(s) : s);
-  // The English address and hours fall back to the Persian text, marked with lang.
+  // The English address (used only in the structured data; the footer shows it) and hours fall back to the Persian text, marked with lang.
   const address = locale === "en" && c.address.en ? { text: c.address.en, lang: "en" } : { text: c.address.fa, lang: "fa" };
   const hours = locale === "en" && c.hours.en ? { text: c.hours.en, lang: "en" } : { text: c.hours.fa, lang: "fa" };
   const mapLinks = MAP_ORDER.filter((p) => c.maps[p]);
@@ -159,13 +159,6 @@ export default async function ContactPage({ params }: Props) {
                   </span>
                 </span>
               </div>
-            </InfoCard>
-          ) : null}
-          {address.text ? (
-            <InfoCard icon={<Icon name="pin" className="size-6" />} tone="charcoal" title={t("address")} testId="contact-address">
-              <p lang={address.lang} className="whitespace-pre-line font-semibold">
-                {digits(address.text)}
-              </p>
             </InfoCard>
           ) : null}
           {hours.text ? (

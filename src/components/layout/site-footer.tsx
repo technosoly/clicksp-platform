@@ -17,8 +17,8 @@ const socialLink =
   "inline-flex min-h-10 items-center gap-3 text-sm text-white/85 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange";
 
 /**
- * The store footer: the logo and site name at the start side, quick access links, social links (Instagram, WhatsApp
- * and the phone numbers), a framed space kept for the Enamad trust badge, and
+ * The store footer: the logo and site name at the start side, quick access links, social links (Instagram, WhatsApp,
+ * the phone numbers and the store address), a framed space kept for the Enamad trust badge, and
  * the written information pages (privacy) in a small bottom corner.
  * Social links come from the footer's own settings, else the contact details;
  * nothing is shown for a network that hasn't been set.
@@ -30,6 +30,9 @@ export async function SiteFooter({ site }: { site: SiteWording }) {
   const social = (network: "instagram" | "whatsapp") => site.social.find((s) => s.network === network)?.url;
   const instagram = social("instagram") ?? (contact.instagram ? instagramHref(contact.instagram) : null);
   const whatsapp = social("whatsapp") ?? (contact.whatsapp ? whatsappHref(contact.whatsapp) : null);
+  // The store address; the English one falls back to the Persian text, marked with lang.
+  const address =
+    locale === "en" && contact.address.en ? { text: contact.address.en, lang: "en" } : contact.address.fa ? { text: contact.address.fa, lang: "fa" } : null;
   const pages = links.filter((l) => l.key !== "about" && l.key !== "contact");
 
   return (
@@ -103,6 +106,17 @@ export async function SiteFooter({ site }: { site: SiteWording }) {
                   </a>
                 </li>
               ))}
+              {address ? (
+                <li className="flex items-start gap-3 py-1.5 text-sm leading-6 text-white/85" data-testid="footer-address">
+                  <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-orange-strong text-white">
+                    <Icon name="pin" className="size-4" />
+                  </span>
+                  <span className="sr-only">{t("address")}: </span>
+                  <span lang={address.lang} className="whitespace-pre-line">
+                    {digits(address.text)}
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </section>
 

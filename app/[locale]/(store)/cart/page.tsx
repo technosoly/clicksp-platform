@@ -34,7 +34,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
         <div className="space-y-3 rounded-lg border p-6 text-center" data-testid="cart-empty">
           <p>{t("empty")}</p>
           <Button asChild variant="outline">
-            <Link href="/">{t("continue")}</Link>
+            <Link href="/shop">{t("continue")}</Link>
           </Button>
         </div>
       ) : (
