@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (empty cart, store address, phone tab bar)
+- Empty cart (drawer and `/cart` page): the button now reads "رفتن به فروشگاه" / "Go to the shop" and opens `/shop` (the cart page's button used to lead home).
+- The store address is no longer shown on the Contact page; it is in the footer, under the phone numbers, with an orange pin badge the size of the call buttons. It is still in the Contact page's structured data.
+- Phone tab bar: the current section (home, categories, shop, cart, account) has an orange bar on its top edge, a tinted pill behind its icon and a bold orange label, and links to it carry `aria-current="page"`. Items tint on hover and press in on tap (no motion with reduced motion).
+
 ### Changed (footer redesign)
 - The storefront footer is dark (brand charcoal) with light text. At the start side: the logo, large, with the site name under it. Then **Quick access** (Shop, About us, Contact us, with brand-orange markers) and **Social networks** (Instagram and WhatsApp with their own logos, and each store phone number with an orange call button), and a framed space reading "اعتماد شما افتخار ماست" kept for the Enamad badge, added once issued. The written information pages (privacy) stay small in the bottom corner, opposite the rights line.
 - Instagram and WhatsApp come from the footer's social links, else from the contact details; a network that hasn't been set is not shown. Other social networks and the email and tagline are no longer shown in the footer.
