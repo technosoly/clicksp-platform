@@ -190,11 +190,19 @@ export async function restoreBuilderRevision(actor: Actor, id: string, revisionN
   if (!page) return { status: "not_found" };
   const revision = Number.isInteger(revisionNo) && revisionNo > 0 ? await revisionByNo(db(), id, revisionNo) : null;
   if (!revision) return { status: "not_found" };
-  const document = readDocument(revision.document, nativesOf(page));
+  const natives = nativesOf(page);
+  const document = readDocument(revision.document, natives);
   if (!document) return { status: "invalid", error: { path: "", problem: "invalid" } };
+  // Taking back older code is a code change like any other.
+  const before = readDocument(page.draft, natives) ?? emptyDocument();
+  const codeChanged = codeOf(before) !== codeOf(document);
+  if (codeChanged) await allow(actor, "appearance.code");
   return transaction(async (tx) => {
     const saved = await writeDraft(tx, { id, draft: document, version, userId });
     if (saved === null) return { status: "conflict" } as const;
+    if (codeChanged) {
+      await recordAudit(tx, actor.meta, { actorUserId: userId, action: "builder.code_changed", entityType: "builder_page", entityId: id, before: { code: codeOf(before) }, after: { code: codeOf(document), revisionNo } });
+    }
     await recordAudit(tx, actor.meta, { actorUserId: userId, action: "builder.restored_to_draft", entityType: "builder_page", entityId: id, after: { revisionNo } });
     return { status: "ok", version: saved } as const;
   });

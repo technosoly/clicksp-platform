@@ -12,7 +12,8 @@ export async function sendContactFormAction(pageId: string, nodeId: string, _pre
     if (typeof v === "string") fields[f] = v.slice(0, 5000);
   }
   try {
-    return await submitContactForm({ pageId, nodeId, fields }, await currentRequestMeta());
+    const trap = form.get("website");
+    return await submitContactForm({ pageId, nodeId, fields, trap: typeof trap === "string" ? trap.slice(0, 500) : undefined }, await currentRequestMeta());
   } catch (error) {
     logger.error("builder form not sent", { error: String(error) });
     return { status: "invalid", field: null };

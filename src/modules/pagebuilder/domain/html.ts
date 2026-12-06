@@ -51,7 +51,8 @@ function decodeAttr(s: string): string {
 }
 
 function cleanAttr(tag: string, name: string, raw: string): string | null {
-  const allowed = GLOBAL_ATTRS.has(name) || TAG_ATTRS[tag]?.has(name) || /^data-[a-z0-9-]{1,40}$/.test(name) || /^aria-[a-z]{1,30}$/.test(name);
+  // data-pb-* belongs to the builder (actions, preview selection, header / footer regions).
+  const allowed = GLOBAL_ATTRS.has(name) || TAG_ATTRS[tag]?.has(name) || (/^data-[a-z0-9-]{1,40}$/.test(name) && !name.startsWith("data-pb")) || /^aria-[a-z]{1,30}$/.test(name);
   if (!allowed) return null;
   const value = decodeAttr(raw);
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value)) return null;

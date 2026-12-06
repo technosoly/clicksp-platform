@@ -190,6 +190,8 @@ export function ContactFormView({ pageId, nodeId, fields, submit, success, disab
   const input = "w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base";
   return (
     <form action={formAction} className="flex flex-col gap-3" onSubmit={(e) => disabled && e.preventDefault()}>
+      {/* Left empty by people (hidden); bots that fill every field are ignored. */}
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -start-[9999px] size-px opacity-0" />
       {(["name", "phone", "email", "subject"] as const).map((f) =>
         fields[f] === "off" ? null : (
           <label key={f} className="flex flex-col gap-1 text-sm font-medium">

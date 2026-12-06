@@ -64,6 +64,10 @@ describe("document validation", () => {
     const b = doc([{ ...heading, css: "color:#fff" }]);
     expect(codeOf(a)).not.toBe(codeOf(b));
     expect(codeOf(a)).toBe(codeOf(doc([{ ...heading, props: { ...heading.props, text: { fa: "دیگر" } } }])));
+    // Code split across elements can't look like the same code.
+    const one = doc([node("html01", "html", { code: 'a\nhtml02:html:b', height: 0, title: {} })]);
+    const two = doc([node("html01", "html", { code: "a", height: 0, title: {} }), node("html02", "html", { code: "b", height: 0, title: {} })]);
+    expect(codeOf(one)).not.toBe(codeOf(two));
   });
 });
 
@@ -106,6 +110,7 @@ describe("custom HTML", () => {
     expect(sanitizeHtml("<p>a<!-- c --><svg><script>1</script></svg>b")).toBe("<p>ab</p>");
     expect(sanitizeHtml('<img src="/media/a.webp" alt="x">')).toBe('<img src="/media/a.webp" alt="x">');
     expect(sanitizeHtml("a < b & c")).toBe("a &lt; b &amp; c");
+    expect(sanitizeHtml('<div data-x="1" data-pb-action="{}">a</div>')).toBe('<div data-x="1">a</div>');
     // A broken tag is shown as text, never as markup.
     expect(sanitizeHtml('<p title="a"b">x')).not.toContain("<");
   });

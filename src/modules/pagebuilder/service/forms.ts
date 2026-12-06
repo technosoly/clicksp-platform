@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { db } from "@/lib/db";
-import { authSecret } from "@/lib/env";
+import { db, transaction } from "@/lib/db";
+import { authSecret, env } from "@/lib/env";
 import type { RequestMeta } from "@/lib/http/request-meta";
 import { deriveKey } from "@/lib/security/encryption";
 import { hmacSha256Hex } from "@/lib/security/tokens";
@@ -9,7 +9,7 @@ import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { readDocument, walk } from "../domain/document";
 import { isSystemPageKey, systemPage } from "../domain/pages";
-import { countRecentSubmissions, insertSubmission, listSubmissions, markSubmissionsRead, publishedById } from "../repo/builder-repo";
+import { countRecentSubmissions, insertSubmission, listSubmissions, lockSender, markSubmissionsRead, publishedById } from "../repo/builder-repo";
 
 /**
  * Contact forms placed with the page builder. A message is accepted only for
@@ -22,16 +22,20 @@ export const FORM_FIELDS = ["name", "phone", "email", "subject", "message"] as c
 export type FormField = (typeof FORM_FIELDS)[number];
 const MAX: Record<FormField, number> = { name: 120, phone: 20, email: 200, subject: 200, message: 4000 };
 const CHECK: Partial<Record<FormField, RegExp>> = { phone: /^[+0-9۰-۹٠-٩ -]{5,20}$/, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ };
-export const SEND_LIMIT = { perHour: 5 } as const;
+export const SEND_LIMIT = { perHour: 5, sitePerHour: 200 } as const;
 
 export type SubmitResult = { status: "ok" } | { status: "invalid"; field: FormField | null } | { status: "limited" };
 
-const Input = z.object({ pageId: z.uuid(), nodeId: z.string().regex(/^[a-z0-9]{6,16}$/), fields: z.record(z.string(), z.string().max(5000)) });
+const Input = z.object({ pageId: z.uuid(), nodeId: z.string().regex(/^[a-z0-9]{6,16}$/), fields: z.record(z.string(), z.string().max(5000)), trap: z.string().max(500).optional() });
 
 export async function submitContactForm(raw: unknown, meta: RequestMeta, now = new Date()): Promise<SubmitResult> {
   const parsed = Input.safeParse(raw);
   if (!parsed.success) return { status: "invalid", field: null };
-  const { pageId, nodeId, fields } = parsed.data;
+  const { pageId, nodeId, fields, trap } = parsed.data;
+  // A hidden field people never fill: a bot that fills it is told "sent" and nothing is kept.
+  if (trap) return { status: "ok" };
+  // Behind the production proxy every request has an IP; without one, senders can't be told apart.
+  if (!meta.ipAddress && env().APP_ENV === "production") return { status: "limited" };
   const page = await publishedById(db(), pageId);
   if (!page || (!page.systemKey && !page.isPublished)) return { status: "invalid", field: null };
   const natives = page.systemKey && isSystemPageKey(page.systemKey) ? systemPage(page.systemKey).natives : [];
@@ -52,9 +56,14 @@ export async function submitContactForm(raw: unknown, meta: RequestMeta, now = n
   }
   if (Object.keys(values).length === 0) return { status: "invalid", field: null };
   const ipHash = hmacSha256Hex(deriveKey(authSecret(), "builder-form-ip"), meta.ipAddress ?? "unknown");
-  if ((await countRecentSubmissions(db(), ipHash, new Date(now.getTime() - 3_600_000))) >= SEND_LIMIT.perHour) return { status: "limited" };
-  await insertSubmission(db(), { pageId, nodeId, fields: values, ipHash });
-  return { status: "ok" };
+  const since = new Date(now.getTime() - 3_600_000);
+  return transaction(async (tx) => {
+    await lockSender(tx, ipHash);
+    if ((await countRecentSubmissions(tx, since, ipHash)) >= SEND_LIMIT.perHour) return { status: "limited" } as const;
+    if ((await countRecentSubmissions(tx, since)) >= SEND_LIMIT.sitePerHour) return { status: "limited" } as const;
+    await insertSubmission(tx, { pageId, nodeId, fields: values, ipHash });
+    return { status: "ok" } as const;
+  });
 }
 
 export type FormMessage = { id: string; page: string; fields: Record<string, string>; createdAt: Date; read: boolean };

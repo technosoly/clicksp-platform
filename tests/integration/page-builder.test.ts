@@ -95,6 +95,11 @@ describe("page builder", () => {
     // The draft's code reaches only the Super Admin's preview; visitors get nothing until it is published.
     expect(await embedCode(id, html.id, admin)).toBe("<script>1</script>");
     expect(await embedCode(id, html.id, null)).toBeNull();
+    // Taking back a version with other code needs the code permission too.
+    const v = (coded as { version: number }).version;
+    const pub = await publishBuilderPage(admin, id, v);
+    const plain = await saveBuilderDraft(admin, id, { ...page.draft, nodes: [] }, v);
+    await expect(restoreBuilderRevision(stale, id, (pub as { revisionNo: number }).revisionNo, (plain as { version: number }).version)).rejects.toBeInstanceOf(MfaRequiredError);
   });
 
   it("creates, renames, publishes, unpublishes and deletes new pages", async () => {

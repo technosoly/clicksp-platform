@@ -141,11 +141,11 @@ export function readDocument(value: unknown, natives: readonly string[]): Builde
 
 /** The code inside a document (custom HTML and scripts, custom CSS): saving a change to it needs appearance.code. */
 export function codeOf(doc: BuilderDocument): string {
-  const parts: string[] = [`page:${doc.settings.css ?? ""}`];
+  const parts: [string, string, string][] = [["", "page", doc.settings.css ?? ""]];
   for (const { node } of walk(doc.nodes)) {
-    if (node.css) parts.push(`${node.id}:css:${node.css}`);
-    if (node.type === "html") parts.push(`${node.id}:html:${String(node.props.code ?? "")}`);
-    if (node.type === "customHtml") parts.push(`${node.id}:block:${String(node.props.html ?? "")}`);
+    if (node.css) parts.push([node.id, "css", node.css]);
+    if (node.type === "html") parts.push([node.id, "html", String(node.props.code ?? "")]);
+    if (node.type === "customHtml") parts.push([node.id, "block", String(node.props.html ?? "")]);
   }
-  return parts.sort().join("\n");
+  return JSON.stringify(parts.sort((x, y) => (x[0] + x[1] < y[0] + y[1] ? -1 : x[0] + x[1] > y[0] + y[1] ? 1 : 0)));
 }

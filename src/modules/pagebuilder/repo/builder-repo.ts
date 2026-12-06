@@ -138,8 +138,13 @@ export async function publishedSlugs(client: DbClient): Promise<{ slug: string; 
 
 // Contact form messages ---------------------------------------------------------------------------
 
-export async function countRecentSubmissions(client: DbClient, ipHash: string, since: Date): Promise<number> {
-  return client.builderFormSubmission.count({ where: { ipHash, createdAt: { gte: since } } });
+/** Serializes sending for one sender (call inside a transaction, before counting). */
+export async function lockSender(client: DbClient, ipHash: string): Promise<void> {
+  await client.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`builder-form:${ipHash}`}))`;
+}
+
+export async function countRecentSubmissions(client: DbClient, since: Date, ipHash?: string): Promise<number> {
+  return client.builderFormSubmission.count({ where: { ...(ipHash ? { ipHash } : {}), createdAt: { gte: since } } });
 }
 
 export async function insertSubmission(client: DbClient, input: { pageId: string; nodeId: string; fields: Record<string, string>; ipHash: string }): Promise<void> {
