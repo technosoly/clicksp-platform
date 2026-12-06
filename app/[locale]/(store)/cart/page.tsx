@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -26,7 +27,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
   const locale = shopLocale(raw);
   const [t, unit, cart] = await Promise.all([getTranslations("Cart"), getDisplayUnit(), cartOwner().then((owner) => viewCart(owner, locale))]);
 
-  return (
+  const main = (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6" data-look="cart.page">
       <PageLook page="cart" />
       <h1 className="text-2xl font-extrabold" data-look="cart.heading">{t("title")}</h1>
@@ -100,4 +101,5 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
       )}
     </div>
   );
+  return <BuilderPage page="cart" locale={locale} natives={{ "cart.main": main }} />;
 }

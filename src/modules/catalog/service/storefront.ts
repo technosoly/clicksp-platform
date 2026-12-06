@@ -486,3 +486,14 @@ export async function catalogSitemap(limit: number): Promise<SitemapEntry[]> {
     rows.flatMap((r) => r.translations.flatMap((t) => (t.slug && (t.locale === "fa" || t.locale === "en") ? [{ path: `${prefix}/${t.slug}`, locale: t.locale as "fa" | "en", updatedAt: r.updatedAt }] : [])));
   return [...entries("/c", categories), ...entries("/p", products)];
 }
+
+/** Product cards for store addresses (slugs, either language), in the given order; unknown or unpublished ones are dropped. */
+export async function productCardsBySlugs(locale: ShopLocale, slugs: readonly string[]) {
+  const ids: string[] = [];
+  for (const slug of [...new Set(slugs)].slice(0, 48)) {
+    const matches = await productIdBySlug(db(), slug.slice(0, 260));
+    const match = matches.find((m) => m.locale === locale) ?? matches[0];
+    if (match) ids.push(match.productId);
+  }
+  return productCardsInOrder(locale, ids);
+}

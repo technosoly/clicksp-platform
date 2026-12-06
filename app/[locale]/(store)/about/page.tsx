@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
@@ -28,7 +29,7 @@ export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("About");
-  return (
+  const main = (
     <div className="about-page" data-look="about.page">
       <PageLook page="about" />
       <h1 className="sr-only" data-testid="about-heading">
@@ -64,4 +65,5 @@ export default async function AboutPage({ params }: Props) {
       </AboutHeroScroll>
     </div>
   );
+  return <BuilderPage page="about" locale={shopLocale(locale)} natives={{ "about.main": main }} />;
 }

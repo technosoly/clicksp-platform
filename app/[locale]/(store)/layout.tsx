@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { BuilderRegion, GlobalCodeFrame } from "@/components/builder/builder-page";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { FooterSlot } from "@/components/layout/footer-slot";
 import { PageLook } from "@/components/look/page-look";
@@ -50,15 +51,31 @@ export default async function StoreLayout({
       <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         {/* The published look of the whole site, the header, the top bar and the footer (page appearance editor). */}
         <PageLook pages={["site", "header", "topbar", "footer"]} />
-        {site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null}
-        <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />
+        {/* The header and footer as the page builder made them (by default: the built-in ones). */}
+        <BuilderRegion
+          region="header"
+          locale={locale}
+          natives={{
+            announcement: site.announcement ? <AnnouncementBar announcement={site.announcement} /> : null,
+            header: <SiteHeader locale={locale} name={site.name} count={cart.count} customer={customer ? { name: customer.name, phone: customer.phone } : null} />,
+          }}
+        />
         <main id="main" className="flex-1">
           {children}
         </main>
-        <FooterSlot>
-          <SiteFooter site={site} />
-        </FooterSlot>
+        <BuilderRegion
+          region="footer"
+          locale={locale}
+          natives={{
+            footer: (
+              <FooterSlot>
+                <SiteFooter site={site} />
+              </FooterSlot>
+            ),
+          }}
+        />
         <MobileTabBar count={cart.count} />
+        <GlobalCodeFrame />
         <CartDrawer cart={cart} locale={locale} />
       </div>
     </CartStateProvider>

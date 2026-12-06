@@ -116,6 +116,7 @@ See [ACCOUNTING.md](ACCOUNTING.md). In short: journal entries are inserted into 
 
 ### Content
 - Page revisions keep their document forever (immutable); published revisions cannot be deleted; a page can only publish its own revision.
+- Page builder: `builder_page_revisions` is append-only (a trigger refuses update and delete), numbered per page; `builder_pages` has either a system key (store pages, header, footer; never deleted) or an address (lower-case letters, digits and single hyphens, unique among pages not deleted); drafts and documents must be JSON objects. `builder_form_submissions` keeps only an HMAC of the sender's IP for the sending limit.
 - Appearance: `appearance_revisions` is append-only (a trigger refuses update and delete), `revision_no` is unique and positive, and `restored_from` must name an earlier revision; `appearance_drafts` holds one working document with a positive `version`. Both documents must be JSON objects.
 - Retired tables (`banners`, `menus`, `menu_items`, `articles` with their translations and tags) are kept with their data since the 2026-12-05 removal of those features; no code reads or writes them.
 - Media: allow-listed MIME types per kind (no SVG or HTML), SHA-256 recorded. Banner links must be relative paths or `https://` and canonical paths relative; both reject `//`, `/\`, backslashes and control characters.

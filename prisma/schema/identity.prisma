@@ -143,6 +143,9 @@ model User {
   pageRevisions           PageRevision[]          @relation("PageRevisionCreatedBy")
   appearanceDrafts        AppearanceDraft[]       @relation("AppearanceDraftUpdatedBy")
   appearanceRevisions     AppearanceRevision[]    @relation("AppearanceRevisionPublishedBy")
+  builderPagesCreated     BuilderPage[]           @relation("BuilderPageCreatedBy")
+  builderPagesUpdated     BuilderPage[]           @relation("BuilderPageUpdatedBy")
+  builderRevisions        BuilderPageRevision[]   @relation("BuilderRevisionPublishedBy")
   pageRevisionsPublished  PageRevision[]          @relation("PageRevisionPublishedBy")
   mediaUploads            MediaAsset[]
 

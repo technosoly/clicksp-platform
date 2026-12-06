@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -30,7 +31,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
   if (cart.lines.length === 0 || !cart.ready) redirect({ href: "/cart", locale });
   const saved = addresses[0] ?? null;
 
-  return (
+  const main = (
     <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 md:grid-cols-[1fr_20rem]" data-look="checkout.page">
       <PageLook page="checkout" />
       <div className="space-y-4">
@@ -64,4 +65,5 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
       </aside>
     </div>
   );
+  return <BuilderPage page="checkout" locale={locale} natives={{ "checkout.main": main }} />;
 }

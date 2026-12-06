@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import { defaultHeroSlides } from "@/components/store/hero-defaults";
 import { HeroSlider } from "@/components/store/hero-slider";
@@ -19,7 +20,9 @@ const wrap = "mx-auto max-w-6xl space-y-3 px-4 py-5";
  * The home page: the scroll-video header, the brand slider, the three main
  * categories and the latest products. Its wording and look (colours, sizes,
  * order of the parts, what shows on each screen size) are edited in the
- * page appearance editor (Website > Page appearance), Super Admin only.
+ * page builder (Website > Page builder), Super Admin only: these four parts
+ * are the page's built-in parts there, which can be moved, styled and
+ * surrounded by new elements.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
@@ -37,37 +40,51 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <div className="flex flex-col" data-look="home.page">
       <PageLook page="home" />
-      <div data-look="home.hero">
-        <ScrollHero />
-      </div>
-      <div data-look="home.slider">
-        <HeroSlider slides={defaultHeroSlides(tSlides, locale)} />
-      </div>
       <h1 className="sr-only" data-testid="home-heading">
         {t("heading")}
       </h1>
-      <section aria-labelledby="home-categories-heading" className={wrap} data-look="home.categories">
-        <h2 id="home-categories-heading" className="text-xl font-bold" data-look="home.categoriesHeading">
-          {ts("categories")}
-        </h2>
-        {categories.length === 0 ? (
-          <p className="text-muted-foreground" data-testid="home-categories-empty">
-            {ts("categoriesEmpty")}
-          </p>
-        ) : (
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="home-categories">
-            {categories.map((c) => (
-              <MainCategoryBox key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} cta={th("viewProducts")} />
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="home-latest-heading" className={wrap} data-look="home.latest">
-        <h2 id="home-latest-heading" className="text-xl font-bold" data-look="home.latestHeading">
-          {ts("latest")}
-        </h2>
-        <ProductGrid products={home.latest} locale={locale} unit={unit} empty={ts("productsEmpty")} />
-      </section>
+      <BuilderPage
+        page="home"
+        locale={locale}
+        natives={{
+          "home.scrollHero": (
+            <div data-look="home.hero">
+              <ScrollHero />
+            </div>
+          ),
+          "home.slider": (
+            <div data-look="home.slider">
+              <HeroSlider slides={defaultHeroSlides(tSlides, locale)} />
+            </div>
+          ),
+          "home.categories": (
+            <section aria-labelledby="home-categories-heading" className={wrap} data-look="home.categories">
+              <h2 id="home-categories-heading" className="text-xl font-bold" data-look="home.categoriesHeading">
+                {ts("categories")}
+              </h2>
+              {categories.length === 0 ? (
+                <p className="text-muted-foreground" data-testid="home-categories-empty">
+                  {ts("categoriesEmpty")}
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="home-categories">
+                  {categories.map((c) => (
+                    <MainCategoryBox key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} cta={th("viewProducts")} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          ),
+          "home.latest": (
+            <section aria-labelledby="home-latest-heading" className={wrap} data-look="home.latest">
+              <h2 id="home-latest-heading" className="text-xl font-bold" data-look="home.latestHeading">
+                {ts("latest")}
+              </h2>
+              <ProductGrid products={home.latest} locale={locale} unit={unit} empty={ts("productsEmpty")} />
+            </section>
+          ),
+        }}
+      />
     </div>
   );
 }

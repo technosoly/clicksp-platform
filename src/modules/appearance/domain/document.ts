@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { DEVICES, LOOK_PAGES, PAGE_KEYS, TOKENS, elementOf, isEditableTextKey, type Device, type PageKey, type Token } from "./registry";
+import { Href } from "@/modules/pagebuilder/domain/rich-text";
+import { DEVICES, FONT_KEYS, FONTS, LOOK_PAGES, PAGE_KEYS, TOKENS, elementOf, isEditableTextKey, type Device, type PageKey, type Token } from "./registry";
 
 /**
  * The page appearance document: the whole site's look in one JSON value.
@@ -77,15 +78,42 @@ const Tokens = z
 
 const TextValue = z.object({ fa: z.string().max(LIMITS.text), en: z.string().max(LIMITS.text) }).partial().strict();
 
+// Global settings of the page builder (fonts, layout, buttons, menus, site-wide custom code).
+
+const MenuLink = z.object({ label: z.object({ fa: z.string().max(120), en: z.string().max(120) }).partial().strict(), href: Href, newTab: z.boolean().optional() }).strict();
+const MenuItem = MenuLink.extend({ children: z.array(MenuLink).max(30).optional() }).strict();
+export const Menu = z.object({ id: z.string().regex(/^[a-z0-9]{4,16}$/), name: z.string().min(1).max(80), items: z.array(MenuItem).max(40) }).strict();
+export type Menu = z.infer<typeof Menu>;
+export const GLOBAL_CODE_LIMIT = 50_000;
+
+export const GlobalSettings = z
+  .object({
+    fonts: z.object({ body: z.enum(FONT_KEYS), heading: z.enum(FONT_KEYS) }).partial().strict(),
+    container: px(640, 1920),
+    sectionGap: px(0, 200),
+    elementGap: px(0, 120),
+    buttons: z
+      .object({ background: Color, color: Color, hoverBackground: Color, hoverColor: Color, radius: px(0, 60), paddingBlock: px(0, 60), paddingInline: px(0, 120), fontSize: px(10, 40), fontWeight: z.number().int().refine((w) => (WEIGHTS as readonly number[]).includes(w)) })
+      .partial()
+      .strict(),
+    menus: z.array(Menu).max(20),
+    /** Site-wide HTML and JavaScript, run only inside an isolated frame (ADR 0005). */
+    code: z.string().max(GLOBAL_CODE_LIMIT),
+  })
+  .partial()
+  .strict();
+export type GlobalSettings = z.infer<typeof GlobalSettings>;
+
 export const LookDocument = z
   .object({
     v: z.literal(1),
     tokens: Tokens,
     pages: z.record(z.string(), PageLook),
     text: z.record(z.string().regex(/^[A-Za-z][A-Za-z0-9_.]{0,150}$/), TextValue),
+    global: GlobalSettings.optional(),
   })
   .strict();
-export type LookDocument = { v: 1; tokens: Partial<Record<Token, string>> & { baseSize?: number; radius?: number }; pages: Partial<Record<PageKey, PageLook>>; text: Record<string, { fa?: string; en?: string }> };
+export type LookDocument = { v: 1; tokens: Partial<Record<Token, string>> & { baseSize?: number; radius?: number }; pages: Partial<Record<PageKey, PageLook>>; text: Record<string, { fa?: string; en?: string }>; global?: GlobalSettings };
 
 export const EMPTY_DOCUMENT: LookDocument = { v: 1, tokens: {}, pages: {}, text: {} };
 
@@ -217,7 +245,8 @@ export function cleanDocument(doc: LookDocument): LookDocument {
     const kept = { ...(value.fa ? { fa: value.fa } : {}), ...(value.en ? { en: value.en } : {}) };
     if (kept.fa || kept.en) text[key] = kept;
   }
-  return { v: 1, tokens: { ...doc.tokens }, pages, text };
+  const global = doc.global && Object.keys(doc.global).length ? doc.global : undefined;
+  return { v: 1, tokens: { ...doc.tokens }, pages, text, ...(global ? { global } : {}) };
 }
 
 /** A stored document, or the empty one when it no longer matches the schema (then nothing custom shows). */
@@ -269,6 +298,30 @@ export function tokensCss(tokens: LookDocument["tokens"]): string {
   return out.join("\n");
 }
 
+/** The builder's global settings as CSS: variables the builder's elements read, and the fonts. */
+export function globalCss(g: GlobalSettings | undefined): string {
+  if (!g) return "";
+  const vars: string[] = [];
+  if (g.container !== undefined) vars.push(`--pb-container:${g.container}px`);
+  if (g.sectionGap !== undefined) vars.push(`--pb-section-gap:${g.sectionGap}px`);
+  if (g.elementGap !== undefined) vars.push(`--pb-gap:${g.elementGap}px`);
+  const b = g.buttons ?? {};
+  if (b.background) vars.push(`--pb-btn-bg:${b.background}`);
+  if (b.color) vars.push(`--pb-btn-fg:${b.color}`);
+  if (b.hoverBackground) vars.push(`--pb-btn-hover-bg:${b.hoverBackground}`);
+  if (b.hoverColor) vars.push(`--pb-btn-hover-fg:${b.hoverColor}`);
+  if (b.radius !== undefined) vars.push(`--pb-btn-radius:${b.radius}px`);
+  if (b.paddingBlock !== undefined) vars.push(`--pb-btn-py:${b.paddingBlock}px`);
+  if (b.paddingInline !== undefined) vars.push(`--pb-btn-px:${b.paddingInline}px`);
+  if (b.fontSize !== undefined) vars.push(`--pb-btn-size:${b.fontSize}px`);
+  if (b.fontWeight !== undefined) vars.push(`--pb-btn-weight:${b.fontWeight}`);
+  const out: string[] = [];
+  if (vars.length) out.push(`:root{${vars.join(";")}}`);
+  if (g.fonts?.body) out.push(`body{font-family:${FONTS[g.fonts.body]}}`);
+  if (g.fonts?.heading) out.push(`h1,h2,h3,h4,h5,h6{font-family:${FONTS[g.fonts.heading]}}`);
+  return out.join("\n");
+}
+
 /** The CSS of one page's element styles, then its custom CSS. */
 export function pageCss(page: PageKey, look: PageLook | undefined): string {
   if (!look) return "";
@@ -295,7 +348,7 @@ export function pageCss(page: PageKey, look: PageLook | undefined): string {
 /** CSS for the given pages of a document (the store layout passes site, header, top bar and footer; each page its own key). */
 export function documentCss(doc: LookDocument, pages: readonly PageKey[]): string {
   return pages
-    .map((p) => (p === "site" ? [tokensCss(doc.tokens), pageCss(p, doc.pages[p])].filter(Boolean).join("\n") : pageCss(p, doc.pages[p])))
+    .map((p) => (p === "site" ? [tokensCss(doc.tokens), globalCss(doc.global), pageCss(p, doc.pages[p])].filter(Boolean).join("\n") : pageCss(p, doc.pages[p])))
     .filter(Boolean)
     .join("\n");
 }

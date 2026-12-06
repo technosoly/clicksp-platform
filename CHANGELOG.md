@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (page builder, part 1: documents and rendering)
+- Store pages (home, shop, category, search, product, cart, checkout, about, contact, information pages, customer sign-in) and the shared header and footer are now drawn from page builder documents. Until something is published in the builder, each shows its built-in parts exactly as before.
+- 39 element types: heading, text, image, video, button, icon, divider, spacer, menu, HTML / custom code, container, section, columns, grid, flexbox, gallery, carousel, tabs, accordion, icon box, testimonials, countdown, contact form, search bar, custom HTML block, product grid, product image, title, price, add to cart, categories, product gallery, related products; styles per device with tablet and phone overrides.
+- New pages at their own address (`/fa/<address>`), with SEO title and description, listed in the sitemap once published.
+- Contact form messages are stored (five per sender per hour).
+- Custom HTML and scripts run only in isolated frames (ADR 0005).
+
 ### Changed (empty cart, store address, phone tab bar)
 - Empty cart (drawer and `/cart` page): the button now reads "رفتن به فروشگاه" / "Go to the shop" and opens `/shop` (the cart page's button used to lead home).
 - The store address is no longer shown on the Contact page; it is in the footer, under the phone numbers, with an orange pin badge the size of the call buttons. It is still in the Contact page's structured data.

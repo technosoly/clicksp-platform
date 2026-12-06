@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (!category) notFound();
   const [t, unit] = await Promise.all([getTranslations("Shop"), getDisplayUnit()]);
 
-  return (
+  const main = (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6" data-look="category.page">
       <PageLook page="category" />
       <Breadcrumbs items={[...category.crumbs.map((c) => ({ name: c.name, href: `/c/${c.slug}` })), { name: category.name }]} />
@@ -53,4 +54,5 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <Pagination path={`/c/${category.slug}`} params={{}} page={page} pages={category.pages} locale={locale} />
     </div>
   );
+  return <BuilderPage page="category" locale={locale} natives={{ "category.main": main }} />;
 }
