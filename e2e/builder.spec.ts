@@ -79,6 +79,38 @@ test("Business Admin and Store Staff can't open the page builder", async ({ page
   }
 });
 
+test("a draft is never shown outside the Super Admin's builder frame", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "the pages are shared; the desktop project writes them");
+  const marker = `TEST DRAFT ${randomUUID().slice(0, 6)}`;
+  const doc = defaultDocument("home");
+  doc.nodes.push({ id: `t${randomUUID().replace(/-/g, "").slice(0, 10)}`, type: "heading", props: { text: { en: marker, fa: marker }, tag: "h2" } });
+  const [home] = await sql<{ id: string }>("UPDATE builder_pages SET draft = $1::jsonb, draft_version = draft_version + 1 WHERE system_key = 'home' RETURNING id", [JSON.stringify(doc)]);
+  const url = `/en?look-preview=1&pb-edit=${home!.id}`;
+  let userId: string | null = null;
+  try {
+    // A visitor, with or without a forged header.
+    let html = await (await page.request.get(url)).text();
+    expect(html).not.toContain(marker);
+    html = await (await page.request.get("/en", { headers: { "x-pb-edit": home!.id } })).text();
+    expect(html).not.toContain(marker);
+    // Business Admin and Store Staff.
+    for (const role of ["business_admin", "store_staff"]) {
+      await page.context().clearCookies();
+      await signIn(page, role);
+      html = await (await page.request.get(url, { headers: { "sec-fetch-dest": "iframe" } })).text();
+      expect(html, role).not.toContain(marker);
+    }
+    // The Super Admin, but not inside the builder's frame.
+    await page.context().clearCookies();
+    userId = await signIn(page, "super_admin");
+    await page.goto(url);
+    expect(await page.content()).not.toContain(marker);
+  } finally {
+    if (userId) await resetHome(userId);
+    else await sql("UPDATE builder_pages SET draft = $1::jsonb, draft_version = draft_version + 1 WHERE system_key = 'home'", [JSON.stringify(defaultDocument("home"))]);
+  }
+});
+
 test("the Super Admin adds a heading, styles it per screen size and publishes it", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "the pages are shared; the desktop project writes them");
   const userId = await signIn(page, "super_admin");

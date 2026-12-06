@@ -462,6 +462,7 @@ export function BuilderEditor({
           setDoc((d) => moveNode(d, m.id, m.target.parent, m.target.index));
           break;
         case "pb:text":
+          if (!inlineField(current.current.doc, m.id, m.field, ["text", "textarea"])) break;
           setDoc((d) =>
             updateNode(d, m.id, (n) => {
               const v = { ...((n.props[m.field] as Record<string, string> | undefined) ?? {}) };
@@ -472,6 +473,7 @@ export function BuilderEditor({
           );
           break;
         case "pb:rich":
+          if (!inlineField(current.current.doc, m.id, m.field, ["rich"])) break;
           setDoc((d) => updateNode(d, m.id, (n) => ({ ...n, props: { ...n.props, [m.field]: { ...((n.props[m.field] as Record<string, RichText> | undefined) ?? {}), [previewLocale]: m.blocks } } })));
           break;
         case "pb:command":
@@ -943,4 +945,11 @@ export function BuilderEditor({
       <HistoryDialog open={dialog === "history"} pageTitle={pageTitle} page={page.history} site={lookData.history} locale={locale} busy={busy} onRestorePage={(n) => void restorePage(n)} onRestoreSite={(n) => void restoreSite(n)} onClose={() => setDialog(null)} />
     </div>
   );
+}
+
+/** Whether the canvas may edit this field in place: only a top-level text field the element defines. */
+function inlineField(doc: { nodes: readonly Node[] }, id: string, field: string, kinds: string[]): boolean {
+  const node = findNode(doc.nodes, id);
+  const def = node && elementDef(node.type);
+  return !!def?.fields.some((f) => f.key === field && kinds.includes(f.kind));
 }
