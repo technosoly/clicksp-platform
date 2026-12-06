@@ -2334,7 +2334,8 @@
         "trust": "Trust badge frame",
         "brand": "Logo and name",
         "logo": "Logo",
-        "siteName": "Site name"
+        "siteName": "Site name",
+        "trustBox": "Trust badge column"
       },
       "home": {
         "page": "Whole page",
@@ -3173,6 +3174,13 @@
     "wording": {
       "unknown": "This text can't be changed in place. Change it under Texts in this part's content settings.",
       "invalid": "This wording can't be used: keep the same placeholders in braces as the original text and leave out markup."
+    },
+    "footerColumns": {
+      "title": "Column order",
+      "help": "Move a column up or down to change where it sits in the footer (first is at the start side). Publish to show it on the site.",
+      "up": "Move {name} earlier",
+      "down": "Move {name} later",
+      "reset": "Back to the usual order"
     }
   }
 }

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The canvas no longer requires the browser's `Sec-Fetch-Dest` header (some proxies drop it); drafts are still shown only to a signed-in Super Admin with two-factor done.
 
 ### Added (page builder)
+- Footer "Column order": in the page builder, select the footer and move its four columns (logo and name, quick access, social networks, trust badge) up or down; saved as the columns' order in the draft look and shown on the site after publishing.
 - Double-click any text inside a built-in store part in the canvas to change its wording in place (it is saved as that text's wording override, with undo).
 
 ### Added (page builder, part 2: the editor)
