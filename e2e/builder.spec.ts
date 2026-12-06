@@ -163,6 +163,7 @@ test("code stays locked until the Super Admin confirms, and unsafe CSS is refuse
     await expect(canvas(page).locator("[data-pb-canvas]")).toBeAttached({ timeout: 60_000 });
     await page.getByTestId("pb-add-heading").click();
     await page.getByTestId("pb-tab-advanced").click();
+    await page.getByTestId("pb-inspector").getByRole("button", { name: "Custom CSS" }).click();
     const box = page.getByTestId("pb-inspector").locator("textarea");
     await expect(box).toHaveCount(0);
     await page.getByRole("button", { name: "Unlock code editing" }).click();
