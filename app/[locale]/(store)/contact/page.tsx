@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
@@ -91,7 +92,7 @@ export default async function ContactPage({ params }: Props) {
       }
     : null;
 
-  return (
+  const main = (
     <div className="pb-10" data-look="contact.page">
       <PageLook page="contact" />
       <div className="bg-brand-charcoal text-brand-offwhite">
@@ -242,4 +243,5 @@ export default async function ContactPage({ params }: Props) {
       ) : null}
     </div>
   );
+  return <BuilderPage page="contact" locale={locale} natives={{ "contact.main": main }} />;
 }

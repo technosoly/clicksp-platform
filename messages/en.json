@@ -2439,5 +2439,50 @@
         "button": "Back button"
       }
     }
+  },
+  "Builder": {
+    "pages": {
+      "header": "Site header",
+      "footer": "Site footer",
+      "home": "Home page",
+      "shop": "Shop",
+      "category": "Category page",
+      "search": "Search results",
+      "product": "Product page",
+      "cart": "Cart",
+      "checkout": "Checkout",
+      "about": "About us",
+      "contact": "Contact us",
+      "infoPage": "Information pages",
+      "customerLogin": "Customer sign-in"
+    },
+    "ui": {
+      "search": "Search",
+      "searchPlaceholder": "Search parts, part numbers or names…",
+      "embedTitle": "Custom content",
+      "previous": "Previous",
+      "next": "Next",
+      "close": "Close",
+      "slideOf": "Slide {n} of {count}",
+      "noProduct": "No product chosen to show.",
+      "empty": "Nothing to show.",
+      "units": {
+        "days": "days",
+        "hours": "hours",
+        "minutes": "minutes",
+        "seconds": "seconds"
+      },
+      "form": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "subject": "Subject",
+        "message": "Message",
+        "sending": "Sending…",
+        "limited": "You have sent many messages. Please try again later.",
+        "invalidField": "Please check “{field}”.",
+        "failed": "The message was not sent. Please try again."
+      }
+    }
   }
 }

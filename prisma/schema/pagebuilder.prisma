@@ -1,0 +1,72 @@
+// PAGE BUILDER: the Super Admin's pages (the store's own pages, the shared
+// header and footer, and new pages), each a JSON element tree validated by
+// Zod against the code-defined element registry
+// (src/modules/pagebuilder/domain). Nothing in a document runs on the
+// server; custom HTML and scripts run only in an isolated frame (ADR 0005).
+
+/// A page of the builder: its working draft and its settings. Store pages
+/// (system_key) and the header and footer can't be deleted or renamed by
+/// address; new pages (slug) can.
+model BuilderPage {
+  id             String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  systemKey      String?   @unique @map("system_key") @db.VarChar(30)
+  slug           String?   @db.VarChar(80)
+  titleFa        String    @map("title_fa") @db.VarChar(200)
+  titleEn        String    @default("") @map("title_en") @db.VarChar(200)
+  /// New pages are shown to visitors only when published.
+  isPublished    Boolean   @default(false) @map("is_published")
+  draft          Json
+  draftVersion   Int       @default(1) @map("draft_version")
+  createdById    String?   @map("created_by") @db.Uuid
+  updatedById    String?   @map("updated_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  createdBy User?                 @relation("BuilderPageCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User?                 @relation("BuilderPageUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  revisions BuilderPageRevision[]
+  forms     BuilderFormSubmission[]
+
+  @@unique([slug], map: "builder_pages_slug_live_key", where: raw("deleted_at IS NULL"))
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("builder_pages")
+}
+
+/// A published version of a builder page (append-only: going back publishes
+/// an older document again).
+model BuilderPageRevision {
+  id            String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  pageId        String   @map("page_id") @db.Uuid
+  revisionNo    Int      @map("revision_no")
+  document      Json
+  restoredFrom  Int?     @map("restored_from")
+  publishedById String   @map("published_by") @db.Uuid
+  publishedAt   DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  page        BuilderPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  publishedBy User        @relation("BuilderRevisionPublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+
+  @@unique([pageId, revisionNo])
+  @@index([publishedById])
+  @@map("builder_page_revisions")
+}
+
+/// A message sent with a builder contact form.
+model BuilderFormSubmission {
+  id        String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  pageId    String    @map("page_id") @db.Uuid
+  nodeId    String    @map("node_id") @db.VarChar(16)
+  fields    Json
+  /// HMAC of the sender's IP address, for the sending limit only.
+  ipHash    String    @map("ip_hash") @db.Char(64)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+
+  page BuilderPage @relation(fields: [pageId], references: [id], onDelete: Restrict)
+
+  @@index([pageId, createdAt(sort: Desc)])
+  @@index([ipHash, createdAt])
+  @@map("builder_form_submissions")
+}

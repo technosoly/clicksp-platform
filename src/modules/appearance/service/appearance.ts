@@ -30,10 +30,13 @@ async function allow(actor: Actor, permission: "appearance.edit" | "appearance.c
   return actor.userId;
 }
 
-/** Pages whose custom CSS differs between two documents. */
-function codeChanges(before: LookDocument, after: LookDocument): PageKey[] {
-  return PAGE_KEYS.filter((p) => (before.pages[p]?.css ?? "") !== (after.pages[p]?.css ?? ""));
+/** Pages whose custom CSS differs between two documents ("global" when the site-wide custom code does). */
+function codeChanges(before: LookDocument, after: LookDocument): (PageKey | "global")[] {
+  const pages: (PageKey | "global")[] = PAGE_KEYS.filter((p) => (before.pages[p]?.css ?? "") !== (after.pages[p]?.css ?? ""));
+  if ((before.global?.code ?? "") !== (after.global?.code ?? "")) pages.push("global");
+  return pages;
 }
+const codeOf = (doc: LookDocument, p: PageKey | "global") => (p === "global" ? (doc.global?.code ?? "") : (doc.pages[p]?.css ?? ""));
 
 // Editor ----------------------------------------------------------------------------------------
 
@@ -82,8 +85,8 @@ export async function saveAppearanceDraft(actor: Actor, input: unknown, version:
         action: "appearance.code_changed",
         entityType: "appearance",
         entityId: null,
-        before: { pages: Object.fromEntries(code.map((p) => [p, before.pages[p]?.css ?? ""])) },
-        after: { pages: Object.fromEntries(code.map((p) => [p, checked.document.pages[p]?.css ?? ""])) },
+        before: { pages: Object.fromEntries(code.map((p) => [p, codeOf(before, p)])) },
+        after: { pages: Object.fromEntries(code.map((p) => [p, codeOf(checked.document, p)])) },
       });
     }
     return { status: "ok", version: saved } as const;
@@ -161,3 +164,20 @@ export async function publishedLook(now = Date.now()): Promise<LookDocument> {
 
 /** One read per request. */
 export const shopLook = cache(() => publishedLook());
+
+/**
+ * The working draft of the look, for the page builder's preview frame only
+ * (appearance.edit): it is shown to the Super Admin, never to visitors.
+ */
+export async function draftLook(actor: Actor): Promise<LookDocument> {
+  await allow(actor, "appearance.edit");
+  const draft = await readDraft(db());
+  if (draft) return readDocument(draft.document);
+  return publishedLook();
+}
+
+/** The site-wide custom code for its isolated frame: published (public) or the draft (appearance.edit, builder preview). */
+export async function globalCode(draftFor: Actor | null): Promise<string> {
+  const doc = draftFor ? await draftLook(draftFor) : await publishedLook();
+  return doc.global?.code ?? "";
+}

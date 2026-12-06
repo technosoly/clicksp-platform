@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -53,7 +54,7 @@ export default async function ProductPage({ params }: Props) {
   }));
   const gallery: GalleryItem[] = product.media;
 
-  return (
+  const main = (
     // Phones and tablets: room at the bottom for the fixed price and "add to cart" bar.
     <div className="mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-40 lg:pb-10" data-look="product.page">
       <PageLook page="product" />
@@ -94,4 +95,5 @@ export default async function ProductPage({ params }: Props) {
       />
     </div>
   );
+  return <BuilderPage page="product" locale={locale} natives={{ "product.main": main }} productSlug={product.slug} />;
 }

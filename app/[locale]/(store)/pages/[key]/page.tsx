@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -32,7 +33,7 @@ export default async function InfoPage({ params }: Props) {
   const page = await shopInfoPage(shopLocale(raw), key);
   if (!page) notFound();
   const t = await getTranslations("Shop");
-  return (
+  const main = (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-8 leading-8" data-testid="info-page" data-look="infoPage.page">
       <PageLook page="infoPage" />
       {page.isFallback ? (
@@ -48,4 +49,5 @@ export default async function InfoPage({ params }: Props) {
       </div>
     </article>
   );
+  return <BuilderPage page="infoPage" locale={shopLocale(raw)} natives={{ "infoPage.main": main }} />;
 }

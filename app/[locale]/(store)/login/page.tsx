@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -22,7 +23,7 @@ export default async function CustomerLoginPage({ params, searchParams }: { para
   if (await getCustomer(await readSessionToken("customer"))) redirect({ href: next, locale });
   const t = await getTranslations("CustomerAuth");
   const available = isPhoneLoginAvailable();
-  return (
+  const main = (
     <div className="mx-auto max-w-lg px-4 py-10" data-look="customerLogin.page">
       <PageLook page="customerLogin" />
       <div className="space-y-5 rounded-2xl border bg-card p-6 shadow-sm sm:p-10" data-look="customerLogin.card">
@@ -42,4 +43,5 @@ export default async function CustomerLoginPage({ params, searchParams }: { para
       </div>
     </div>
   );
+  return <BuilderPage page="customerLogin" locale={locale === "en" ? "en" : "fa"} natives={{ "customerLogin.main": main }} />;
 }

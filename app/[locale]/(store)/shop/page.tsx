@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -70,7 +71,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   };
   const filtered = activeFilterCount(filters) > 0;
 
-  return (
+  const main = (
     <ShopBrowser filters={filters}>
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-6" data-look="shop.page">
         <PageLook page="shop" />
@@ -112,4 +113,5 @@ export default async function ShopPage({ params, searchParams }: Props) {
       </div>
     </ShopBrowser>
   );
+  return <BuilderPage page="shop" locale={locale} natives={{ "shop.main": main }} />;
 }

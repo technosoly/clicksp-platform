@@ -47,6 +47,17 @@ export const TOKEN_DEFAULTS: Record<Token, string> = {
   "primary-foreground": "#ffffff",
 };
 
+/** Font choices (bundled or installed on the device: nothing is loaded from elsewhere). */
+export const FONTS = {
+  vazirmatn: "'Vazirmatn Variable', Tahoma, 'Segoe UI', system-ui, sans-serif",
+  system: "system-ui, -apple-system, 'Segoe UI', Roboto, Tahoma, sans-serif",
+  tahoma: "Tahoma, Arial, sans-serif",
+  serif: "Georgia, 'Times New Roman', serif",
+  mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+} as const;
+export type FontKey = keyof typeof FONTS;
+export const FONT_KEYS = Object.keys(FONTS) as [FontKey, ...FontKey[]];
+
 export interface LookElement {
   key: string;
   selector: string;

@@ -1,3 +1,4 @@
+import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -27,7 +28,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const page = pageNumber(sp.page);
   const [t, result, unit] = await Promise.all([getTranslations("Shop"), searchStore(locale, q, page), getDisplayUnit()]);
 
-  return (
+  const main = (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6" data-look="search.page">
       <PageLook page="search" />
       <h1 className="text-2xl font-extrabold">{t("searchTitle")}</h1>
@@ -43,4 +44,5 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
       <Pagination path="/search" params={{ q: result.query }} page={page} pages={result.pages} locale={locale} />
     </div>
   );
+  return <BuilderPage page="search" locale={locale} natives={{ "search.main": main }} />;
 }

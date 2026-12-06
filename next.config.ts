@@ -44,7 +44,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // No page may be framed, except a page opened by the page appearance editor's preview
       // (?look-preview=1), and then only by this site itself (CSP frame-ancestors 'self', proxy.ts).
-      { source: "/:path*", missing: [{ type: "query", key: "look-preview" }], headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      // The page builder's custom code frames (app/api/builder/embed) set their own framing headers.
+      { source: "/:path((?!api/builder/embed/).*)", missing: [{ type: "query", key: "look-preview" }], headers: [{ key: "X-Frame-Options", value: "DENY" }] },
       { source: "/:path*", has: [{ type: "query", key: "look-preview" }], headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       // Scroll hero frames: the folder name is a version (v1, v2...), so they never change in place.
       { source: "/hero/scroll/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
