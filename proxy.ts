@@ -21,6 +21,11 @@ export default function proxy(request: NextRequest) {
   const framing = preview ? "self" : "none";
   const csp = strict ? buildCsp("strict", { nonce: createNonce(), dev, framing }) : preview ? STATIC_CSP_PREVIEW : STATIC_CSP;
   if (strict) request.headers.set("content-security-policy", csp);
+  // The page builder's canvas: which page (or header / footer) the preview frame edits. Only from
+  // our own query parameter; the page checks the signed-in Super Admin before it shows any draft.
+  request.headers.delete("x-pb-edit");
+  const edit = preview ? request.nextUrl.searchParams.get("pb-edit") : null;
+  if (edit && /^[0-9a-f-]{36}$/i.test(edit)) request.headers.set("x-pb-edit", edit);
   const response = handleI18nRouting(request);
   response.headers.set("Content-Security-Policy", csp);
   return response;

@@ -125,7 +125,7 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 | payment_provider.view | ✓ | ✓ | – | 3 | |
 | payment_provider.configure | ✓ | – | – | 1 | ✓ |
 | shipping.configure | ✓ | ✓ | – | 3 | |
-| appearance.edit | ✓ | – | – | 1 | Page appearance editor (`/admin/appearance`), site texts, contact details, information pages |
+| appearance.edit | ✓ | – | – | 1 | Page builder (`/admin/builder`), site texts, contact details, information pages |
 | appearance.code, appearance.publish | ✓ | – | – | 1 | ✓ |
 | user.manage_staff | ✓ | ✓ | – | 2 | ✓ |
 | user.manage_admins, role.manage | ✓ | – | – | 1 | ✓ |

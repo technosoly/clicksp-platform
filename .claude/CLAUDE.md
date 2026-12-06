@@ -141,7 +141,7 @@ At the end of every phase, report:
 | bilingual-content | translatable entities, translation tables, fallbacks |
 | ecommerce-frontend | storefront UI, design tokens, components |
 | admin-dashboard | admin UI, per-role navigation, forms, tables |
-| page-builder | page appearance editor: look document, element registry, checked CSS, preview, revisions (ADR 0004) |
+| page-builder | page builder: documents, element registry, canvas and editor, checked CSS, isolated code, revisions (ADR 0005; look document ADR 0004) |
 | ecommerce-seo | metadata, sitemaps, hreflang, structured data |
 | performance-engineering | bundle size, caching, queries, Core Web Vitals |
 | quality-security-audit | test matrix, phase audits, security review |

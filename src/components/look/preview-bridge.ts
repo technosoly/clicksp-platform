@@ -84,7 +84,7 @@ export function startPreviewBridge(): () => void {
       }
     };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement?.closest("script,style,[data-look-overlay]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.parentElement?.closest("script,style,[data-look-overlay],[contenteditable]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
       const node = n;

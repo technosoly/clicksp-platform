@@ -16,7 +16,8 @@ CLAUDE.md §4 says HTML and JavaScript typed in the admin panel is never execute
 - **Interactions** are declarative (link, scroll to, show / hide an element, copy text), handled by one small script loaded only on pages that use them.
 - **Permissions** stay those of ADR 0004, all level 1: `appearance.edit` (open, save drafts, create pages, rename), `appearance.code` (any change to custom CSS, HTML or scripts, fresh two-factor check, audited), `appearance.publish` (publish, unpublish, delete, change a live page's address, restore a version; fresh two-factor check, audited).
 - **Storage**: `builder_pages` (one row per page: draft with optimistic version, titles, address, published flag, soft delete) and append-only `builder_page_revisions`. Global settings (fonts, layout widths, buttons, menus, site-wide code) are part of the ADR 0004 look document, published with it.
-- **Preview**: the real page in a same-origin iframe (as in ADR 0004); the draft is sent by `postMessage` and drawn by the same renderer the site uses.
+- **Preview**: the real page in a same-origin iframe (as in ADR 0004); the draft is sent by `postMessage` and drawn by the same renderer the site uses. The page draws drafts only for a signed-in Super Admin (`x-pb-edit`, set by the proxy from `?pb-edit=`), so the editing code never reaches visitors.
+- **Editor**: `/admin/builder` replaces `/admin/appearance` (which redirects). Elements are edited through forms generated from the registry, so an element added to the registry gets its editor with it.
 
 ## Consequences
 - The Super Admin can run third-party scripts for visitors inside the isolated frames (analytics widgets, chat buttons). They can't reach the store's data, but they can load foreign services that may be unreachable from Iran; that is visible in the builder's help text and in DEPLOYMENT.md.
