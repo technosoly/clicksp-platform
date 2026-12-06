@@ -1,6 +1,7 @@
 import "server-only";
 import { db, transaction } from "@/lib/db";
 import type { Actor } from "@/modules/rbac/domain/actor";
+import { recordAudit } from "@/modules/audit/service/audit";
 import { authorize } from "@/modules/rbac/service/authorize";
 import { lastDays, periodRanges, PERIODS, type PeriodKey } from "../domain/periods";
 import { VISIT_LOG_PAGE_SIZE, VISIT_RETENTION_DAYS } from "../domain/retention";
@@ -68,6 +69,8 @@ export async function visitsReport(actor: Actor, input: { period?: unknown; sour
     totalsByDay(client, days[0]!, days.at(-1)!),
     listVisitStarts(client, { source, page, pageSize: VISIT_LOG_PAGE_SIZE }),
   ]);
+  // Reading the visit log shows visitors' IP addresses (personal data): audited.
+  await recordAudit(client, actor.meta, { actorUserId: actor.userId, action: "visits.log_viewed", entityType: "visit_hits", entityId: null, after: { source, page } });
   const dayMap = new Map(byDay.map((d) => [d.day, d]));
 
   return {

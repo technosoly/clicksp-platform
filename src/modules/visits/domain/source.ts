@@ -139,6 +139,8 @@ export function isBot(userAgent: string | null): boolean {
 /** Paths that are not store pages: the admin panel, API, files. */
 export function isTrackedPath(path: string): boolean {
   if (!path.startsWith("/") || path.startsWith("//") || path.length > 300) return false;
+  // Control and bidi characters could make a log entry look like something else.
+  if (/[\p{Cc}\p{Cf}]/u.test(path)) return false;
   return !/^\/(?:(?:fa|en)\/)?(?:admin|api|_next)(?:\/|$)/.test(path) && !/\.[a-z0-9]{2,5}$/i.test(path);
 }
 

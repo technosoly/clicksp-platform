@@ -28,10 +28,29 @@ const cookieName = () => (cookiesAreSecure() ? "__Host-clicksp_vid" : "clicksp_v
 const LIMIT_PER_MINUTE = 60;
 const recent = new Map<string, { windowStart: number; count: number }>();
 
+/** IPv6 visitors are limited per /64 (one home or phone network), IPv4 per address. */
+export function limitKey(ip: string | null): string {
+  if (!ip) return "unknown";
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail = ""] = ip.split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = tail.split(":").filter(Boolean);
+  const groups = [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.toLowerCase().replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 function overLimit(key: string, now: number): boolean {
   const entry = recent.get(key);
   if (!entry || now - entry.windowStart > 60_000) {
-    if (recent.size > 10_000) recent.clear();
+    // Drop expired windows first, then the oldest ones (Map keeps insertion order); never all at once.
+    if (recent.size >= 10_000) {
+      for (const [k, v] of recent) if (now - v.windowStart > 60_000) recent.delete(k);
+      for (const k of recent.keys()) {
+        if (recent.size < 9_000) break;
+        recent.delete(k);
+      }
+    }
+    recent.delete(key);
     recent.set(key, { windowStart: now, count: 1 });
     return false;
   }
@@ -65,7 +84,8 @@ export async function handlePageView(request: Request): Promise<Response> {
   const response = new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   const headers = request.headers;
   const meta = requestMetaFromHeaders(headers, env().TRUSTED_IP_HEADER);
-  if (!sameOrigin(headers) || isBot(meta.userAgent) || overLimit(meta.ipAddress ?? "unknown", Date.now())) return response;
+  if (!sameOrigin(headers) || isBot(meta.userAgent) || overLimit(limitKey(meta.ipAddress), Date.now())) return response;
+  if (Number(headers.get("content-length") ?? 0) > 2_000) return response;
 
   const text = await request.text().catch(() => "");
   if (text.length > 2_000) return response;

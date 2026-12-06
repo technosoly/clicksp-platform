@@ -66,7 +66,7 @@ describe("what is counted", () => {
   it("counts store pages only", () => {
     expect(isTrackedPath("/fa")).toBe(true);
     expect(isTrackedPath("/fa/p/%D9%84%D9%86%D8%AA")).toBe(true);
-    for (const path of ["/fa/admin", "/en/admin/visits", "/admin", "/api/visits", "/_next/static/x", "/logo.png", "//evil.com", "fa"]) {
+    for (const path of ["/fa/admin", "/en/admin/visits", "/admin", "/api/visits", "/_next/static/x", "/logo.png", "//evil.com", "fa", "/fa/\u202Etxt"]) {
       expect(isTrackedPath(path)).toBe(false);
     }
   });

@@ -57,6 +57,8 @@ describe("visit statistics", () => {
     const filtered = await visitsReport(admin, { source: "google", period: "today" }, at("2026-12-06T12:00:00Z"));
     expect(filtered.log.rows).toHaveLength(1);
     expect(filtered.period).toBe("today");
+    const [audit] = await q<{ after: { source: string } }>("SELECT after FROM audit_logs WHERE action = 'visits.log_viewed' AND actor_user_id = $1 ORDER BY seq DESC LIMIT 1", [admin.userId]);
+    expect(audit?.after.source).toBe("google");
   });
 
   it("Super Admin only by default; Business Admin and Store Staff are refused", async () => {
@@ -94,5 +96,15 @@ describe("POST /api/visits", () => {
     expect((await post({ "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" })).status).toBe(204);
     expect((await post({}, { path: 42 })).status).toBe(204);
     expect(await count()).toBe(n);
+  });
+});
+
+describe("flood limit key", () => {
+  it("groups IPv6 by /64 and keeps IPv4 per address", async () => {
+    const { limitKey } = await import("@/modules/visits/api/page-view");
+    expect(limitKey("2001:db8:aa:bb::1")).toBe(limitKey("2001:0db8:00aa:00bb:ffff::9"));
+    expect(limitKey("2001:db8:aa:bb::1")).toBe("2001:db8:aa:bb::/64");
+    expect(limitKey("::1")).toBe("0:0:0:0::/64");
+    expect(limitKey("198.51.100.9")).toBe("198.51.100.9");
   });
 });
