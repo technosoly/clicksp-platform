@@ -36,6 +36,8 @@ export type FromCanvas =
   | { type: "pb:move"; id: string; target: DropTarget }
   | { type: "pb:text"; id: string; field: string; value: string }
   | { type: "pb:rich"; id: string; field: string; blocks: RichText }
+  /** Wording of a built-in store part edited in place: the text the page was drawn with, and the new text. */
+  | { type: "pb:wording"; from: string; to: string }
   | { type: "pb:command"; command: "duplicate" | "remove" | "parent"; id: string }
   | { type: "pb:key"; key: string; ctrl: boolean; shift: boolean };
 

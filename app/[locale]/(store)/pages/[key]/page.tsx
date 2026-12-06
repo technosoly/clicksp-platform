@@ -1,4 +1,4 @@
-import { BuilderPage } from "@/components/builder/builder-page";
+import { BuilderPage, inBuilderCanvas } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -30,7 +30,9 @@ export default async function InfoPage({ params }: Props) {
   setRequestLocale(raw);
   // About and Contact are designed pages of their own.
   if (key === "about" || key === "contact") permanentRedirect(`/${shopLocale(raw)}/${key}`);
-  const page = await shopInfoPage(shopLocale(raw), key);
+  const found = await shopInfoPage(shopLocale(raw), key);
+  // The page builder's canvas designs the information page template even before any page is written.
+  const page = found ?? ((await inBuilderCanvas()) ? { key, title: (await getTranslations("BuilderEditor.canvas"))("infoSample"), blocks: [], lang: shopLocale(raw), isFallback: false, hasEnglish: true } : null);
   if (!page) notFound();
   const t = await getTranslations("Shop");
   const main = (

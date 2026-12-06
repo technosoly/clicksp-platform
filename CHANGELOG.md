@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (page builder)
+- The checkout page and information pages open in the builder's canvas (the checkout is drawn without a cart or signed-in customer there; an information page that isn't written yet shows a sample); the editor previews the first written information page.
+- The canvas waits for slow connections instead of declaring the page unopenable after 20 seconds, says when it is slow and offers "Try again"; it no longer reloads after publishing.
+- One element or settings panel that can't be drawn (a half-typed value, an unexpected stored value) no longer takes down the canvas or the editor.
+- The canvas no longer requires the browser's `Sec-Fetch-Dest` header (some proxies drop it); drafts are still shown only to a signed-in Super Admin with two-factor done.
+
+### Added (page builder)
+- Double-click any text inside a built-in store part in the canvas to change its wording in place (it is saved as that text's wording override, with undo).
+
 ### Added (page builder, part 2: the editor)
 - Website > Page builder (`/admin/builder`, Super Admin only) replaces "Page appearance" (the old address leads there). Three panels: elements, layers, pages and site settings on one side; the real page in the middle at desktop, tablet or phone width; the selected element's content, style and advanced settings on the other.
 - Drag elements onto the page or click to add them; select, move (toolbar handle or layers), nest, duplicate, copy and paste, delete; edit headings, buttons and text in place on the page; undo and redo; autosave of the draft with clear messages when a save is refused; keyboard shortcuts.

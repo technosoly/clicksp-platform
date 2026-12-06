@@ -1,4 +1,4 @@
-import { BuilderPage } from "@/components/builder/builder-page";
+import { BuilderPage, inBuilderCanvas } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -26,9 +26,15 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
   setRequestLocale(raw);
   const locale = shopLocale(raw);
   const customer = await currentCustomer();
-  if (!customer) redirect({ href: "/login?next=/checkout", locale });
-  const [{ cart, addresses }, t, unit] = await Promise.all([checkoutPage(customer!, locale), getTranslations("Checkout"), getDisplayUnit()]);
-  if (cart.lines.length === 0 || !cart.ready) redirect({ href: "/cart", locale });
+  // In the page builder's canvas the page is drawn even without a signed-in customer or a cart, so it can be designed.
+  const canvas = await inBuilderCanvas();
+  if (!customer && !canvas) redirect({ href: "/login?next=/checkout", locale });
+  const [{ cart, addresses }, t, unit] = await Promise.all([
+    customer ? checkoutPage(customer, locale) : Promise.resolve({ cart: { lines: [], subtotal: 0n, ready: true }, addresses: [] }),
+    getTranslations("Checkout"),
+    getDisplayUnit(),
+  ]);
+  if ((cart.lines.length === 0 || !cart.ready) && !canvas) redirect({ href: "/cart", locale });
   const saved = addresses[0] ?? null;
 
   const main = (
@@ -41,8 +47,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
         <CheckoutForm
           provinces={PROVINCES.map((p) => ({ code: p.code, name: p[locale] }))}
           initial={saved ? { ...saved, phone: saved.phone.replace(/^\+98/, "0"), postalCode: saved.postalCode ?? "" } : null}
-          accountName={customer!.name ?? ""}
-          accountPhone={customer!.phone.replace(/^\+98/, "0")}
+          accountName={customer?.name ?? ""}
+          accountPhone={customer?.phone.replace(/^\+98/, "0") ?? ""}
         />
       </div>
       <aside className="h-fit space-y-3 rounded-lg border bg-card p-4" data-testid="checkout-summary">
