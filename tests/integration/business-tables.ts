@@ -10,4 +10,5 @@ export const BUSINESS_TABLES = [
   "payment_providers", "payment_transactions", "shipping_providers", "shipping_methods", "shipping_zones",
   "shipping_rates", "shipments", "tax_rules", "articles", "pages", "page_templates", "page_builder_components",
   "menus", "banners", "builder_pages", "builder_page_revisions", "builder_form_submissions", "media_library", "feature_flags", "audit_logs",
+  "visit_hits", "visit_daily_stats",
 ] as const;

@@ -139,7 +139,8 @@
       "returns": "Returns",
       "customerOrders": "Customer orders",
       "subcategories": "Sub-categories",
-      "appearance": "Page builder"
+      "appearance": "Page builder",
+      "visits": "Visits"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -477,7 +478,8 @@
       "deployment": "Deployments",
       "audit": "Audit log",
       "monitoring": "Monitoring",
-      "appearance": "Site page appearance"
+      "appearance": "Site page appearance",
+      "visits": "Site visits"
     },
     "keys": {
       "product_view": "View products",
@@ -541,7 +543,8 @@
       "order_edit": "Edit orders (customer, delivery, address)",
       "appearance_edit": "Edit the look and wording of site pages (draft)",
       "appearance_publish": "Publish the page look and bring back older versions",
-      "appearance_code": "Edit page code (CSS)"
+      "appearance_code": "Edit page code (CSS)",
+      "visits_view": "View visit statistics and visitor IPs"
     }
   },
   "AdminAudit": {
@@ -568,6 +571,58 @@
     "newer": "Newer",
     "older": "Older",
     "pageOf": "Page {page} of {pages}"
+  },
+  "AdminVisits": {
+    "title": "Visits",
+    "intro": "Store visit statistics in Tehran time. A visit is one arrival at the site (it ends after 30 minutes idle); pages counts every page viewed. Bots and admin pages are not counted.",
+    "period": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "year": "This year"
+    },
+    "periodTabs": "Period",
+    "visitsAndViews": "visits · {views} pages",
+    "visitsAndViewsShort": "{visits} visits · {views} pages",
+    "sourcesTitle": "Where visitors came from",
+    "sourcesHelp": "Visits by the site or app the visitor arrived from. Select a source to list only its visits below.",
+    "dailyTitle": "Daily visits, last 30 days",
+    "day": "Day",
+    "visits": "Visits",
+    "pageViews": "Pages",
+    "logTitle": "Visit log",
+    "logHelp": "Each row is one visit with its IP address, source and first page. For privacy this log is kept for {days} days only; the daily totals above stay.",
+    "time": "Time",
+    "ip": "IP",
+    "sourceColumn": "Source",
+    "landing": "First page",
+    "showAll": "Show all sources",
+    "empty": "No visits recorded yet.",
+    "pagination": "Pagination",
+    "newer": "Newer",
+    "older": "Older",
+    "pageOf": "Page {page} of {pages}",
+    "source": {
+      "google": "Google",
+      "bing": "Bing",
+      "yandex": "Yandex",
+      "duckduckgo": "DuckDuckGo",
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
+      "facebook": "Facebook",
+      "x": "X (Twitter)",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "aparat": "Aparat",
+      "eitaa": "Eitaa",
+      "rubika": "Rubika",
+      "bale": "Bale",
+      "torob": "Torob",
+      "emalls": "Emalls",
+      "direct": "Direct",
+      "other": "Other sites"
+    }
   },
   "AdminAccount": {
     "title": "My account",

@@ -22,7 +22,10 @@ export interface AdminNavGroup {
 const item = (href: string, labelKey: string, anyOf: readonly string[], ready = false): AdminNavItem => ({ href, labelKey, anyOf, ready });
 
 export const ADMIN_NAV: readonly AdminNavGroup[] = [
-  { labelKey: "overview", items: [item("/admin", "dashboard", [], true)] },
+  {
+    labelKey: "overview",
+    items: [item("/admin", "dashboard", [], true), item("/admin/visits", "visits", ["visits.view"], true)],
+  },
   {
     labelKey: "catalog",
     items: [

@@ -134,5 +134,6 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 | backup.view, deployment.view, monitoring.view, audit.view_all | ✓ | – | – | 1 | |
 | backup.run, deployment.request | ✓ | – | – | 1 | ✓ |
 | audit.view_business | ✓ | ✓ | – | 2 | |
+| visits.view | ✓ | – | – | 3 | Visits area (`/admin/visits`): visit statistics and the visit log with IP addresses; can be granted to any role |
 
 Staff financial access (accounting, reports, costs, payment data) is off by default but can be granted explicitly by a Super Admin, as the brief allows ("without explicit authorization"). Staff can never receive permissions with `max ≤ 2`.
