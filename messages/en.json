@@ -2563,7 +2563,8 @@
       "invalid": "What was sent was not valid.",
       "offline": "Couldn't reach the server. Your changes are still here; try again.",
       "unexpected": "Something went wrong. Try again.",
-      "nothing": "Nothing to publish."
+      "nothing": "Nothing to publish.",
+      "panel": "These settings couldn't be shown. Your changes so far are kept."
     },
     "problems": {
       "invalid": "“{element}”: the “{field}” setting is incomplete or invalid.",
@@ -2661,10 +2662,13 @@
       "empty": "Set this element's content",
       "drop": "Drag an element here from the elements panel",
       "loadingElement": "Loading…",
-      "noSample": "No product or category is published yet to preview this template with."
+      "noSample": "No product or category is published yet to preview this template with.",
+      "infoSample": "Sample information page",
+      "slow": "The page is taking a while to open. It keeps loading; you can also try again.",
+      "retry": "Try again"
     },
     "native": {
-      "help": "This is a built-in part of the store and keeps all of its function (cart, checkout, search…). You can move it, style its box, change its wording or restyle its inner parts.",
+      "help": "This is a built-in part of the store and keeps all of its function (cart, checkout, search…). You can move it, style its box, double-click a text in it to change its wording, or restyle its inner parts.",
       "content": "This part's content",
       "contentHelp": "These forms save and go live at once.",
       "texts": "Wording",
@@ -3165,6 +3169,10 @@
       "quote": "Quote",
       "ul": "Bulleted list",
       "ol": "Numbered list"
+    },
+    "wording": {
+      "unknown": "This text can't be changed in place. Change it under Texts in this part's content settings.",
+      "invalid": "This wording can't be used: keep the same placeholders in braces as the original text and leave out markup."
     }
   }
 }

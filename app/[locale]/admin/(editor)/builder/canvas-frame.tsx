@@ -26,7 +26,9 @@ export const CanvasFrame = forwardRef<CanvasHandle, { src: string; pageId: strin
   const frame = useRef<HTMLIFrameElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // "slow": the page is still loading after a while (slow network); "failed": it loaded but is not an editable canvas.
+  const [problem, setProblem] = useState<null | "slow" | "failed">(null);
+  const [attempt, setAttempt] = useState(0);
   const latest = useRef({ state, look });
   latest.current = { state, look };
   const handler = useRef(onMessage);
@@ -42,15 +44,24 @@ export const CanvasFrame = forwardRef<CanvasHandle, { src: string; pageId: strin
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    setReady(false);
-    setFailed(false);
-    // The page answers within a few seconds; if it never does, it is not a page this canvas can edit.
-    const timer = window.setTimeout(() => setFailed((f) => f || !readyRef.current), 20_000);
-    return () => window.clearTimeout(timer);
-  }, [src]);
   const readyRef = useRef(false);
   readyRef.current = ready;
+  const loadTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    setReady(false);
+    setProblem(null);
+    // On a slow connection the page can take long: say so (and offer a retry) but keep waiting.
+    const slow = window.setTimeout(() => setProblem((p) => (readyRef.current ? null : (p ?? "slow"))), 30_000);
+    return () => {
+      window.clearTimeout(slow);
+      window.clearTimeout(loadTimer.current);
+    };
+  }, [src, attempt]);
+  // The frame finished loading: an editable page answers within moments; one that never does is not a page this canvas can edit.
+  const onLoad = () => {
+    window.clearTimeout(loadTimer.current);
+    loadTimer.current = window.setTimeout(() => setProblem(readyRef.current ? null : "failed"), 15_000);
+  };
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -64,6 +75,7 @@ export const CanvasFrame = forwardRef<CanvasHandle, { src: string; pageId: strin
       if (m.type === "pb:ready") {
         if (m.docId !== pageId) return;
         setReady(true);
+        setProblem(null);
         post(latest.current.state);
         post(latest.current.look);
       }
@@ -114,10 +126,17 @@ export const CanvasFrame = forwardRef<CanvasHandle, { src: string; pageId: strin
         className="absolute top-5 start-1/2 overflow-hidden rounded-xl border border-brand-charcoal/15 bg-background shadow-[0_8px_30px_rgb(0_0_0/0.12)] transition-[width] duration-200 ease-out"
         style={{ width: width * scale, height: height * scale, transform: "translateX(-50%)" }}
       >
-        <iframe ref={frame} key={src} src={src} title={t("title")} className="absolute top-0 start-0 origin-top-left border-0 bg-background" style={{ width, height, transform: `scale(${scale})` }} data-testid="pb-canvas-frame" />
+        <iframe ref={frame} key={`${src}#${attempt}`} src={src} onLoad={onLoad} title={t("title")} className="absolute top-0 start-0 origin-top-left border-0 bg-background" style={{ width, height, transform: `scale(${scale})` }} data-testid="pb-canvas-frame" />
         {!ready ? (
           <div className="absolute inset-0 grid place-items-center bg-background/80 p-6 text-center text-sm text-muted-foreground" role="status" dir="auto">
-            {failed ? t("failed") : t("loading")}
+            <div className="space-y-3">
+              <p>{problem === "failed" ? t("failed") : problem === "slow" ? t("slow") : t("loading")}</p>
+              {problem ? (
+                <button type="button" onClick={() => setAttempt((a) => a + 1)} className="rounded-lg border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted">
+                  {t("retry")}
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Menu } from "@/modules/appearance/domain/document";
 import { documentCss } from "@/modules/pagebuilder/domain/css";
 import { walk, type BuilderDocument, type Node } from "@/modules/pagebuilder/domain/document";
@@ -93,6 +93,7 @@ export function CanvasRoot({ pageId, initial, menus: initialMenus, natives, init
     docRef.current = doc;
   }, [doc]);
   const editingRef = useRef<HTMLElement | null>(null);
+  const wordingRef = useRef<{ from: string; shown: string } | null>(null);
   const requested = useRef(new Set<string>());
   const inFrame = useRef(false);
 
@@ -246,6 +247,16 @@ export function CanvasRoot({ pageId, initial, menus: initialMenus, natives, init
       const el = editingRef.current;
       if (!el) return;
       editingRef.current = null;
+      const wording = wordingRef.current;
+      wordingRef.current = null;
+      if (wording) {
+        el.removeAttribute("contenteditable");
+        const to = el.innerText.replace(/\s+/g, " ").trim();
+        // Put the text back as it was; the editor's wording change then reaches the page like any other.
+        el.textContent = el.getAttribute("data-look-from") ?? wording.shown;
+        if (!cancel && to && to !== wording.shown.trim()) post({ type: "pb:wording", from: wording.from, to });
+        return;
+      }
       const id = el.closest("[data-pb-id]")?.getAttribute("data-pb-id");
       const field = el.getAttribute("data-pb-field");
       el.removeAttribute("contenteditable");
@@ -299,9 +310,28 @@ export function CanvasRoot({ pageId, initial, menus: initialMenus, natives, init
     const onDblClick = (e: MouseEvent) => {
       const t = e.target as Element | null;
       const field = t?.closest<HTMLElement>("[data-pb-field]");
-      if (!field || !root.contains(field)) return;
+      if (field && root.contains(field)) {
+        e.preventDefault();
+        startEditing(field);
+        return;
+      }
+      // Wording inside a built-in store part: a leaf element holding only text is edited in place too.
+      const leaf = t instanceof HTMLElement ? t : null;
+      if (!leaf || !leaf.closest('[data-pb-type="native"]') || !root.contains(leaf) || leaf.closest("input,textarea,select,svg")) return;
+      if (!leaf.childNodes.length || [...leaf.childNodes].some((c) => c.nodeType !== Node.TEXT_NODE) || !leaf.textContent?.trim()) return;
       e.preventDefault();
-      startEditing(field);
+      finishEditing(false);
+      const shown = leaf.textContent;
+      const from = (leaf.getAttribute("data-look-from") ?? shown).trim();
+      leaf.setAttribute("contenteditable", "plaintext-only");
+      editingRef.current = leaf;
+      wordingRef.current = { from, shown };
+      leaf.focus();
+      const onBlur = () => {
+        leaf.removeEventListener("blur", onBlur);
+        if (editingRef.current === leaf) finishEditing(false);
+      };
+      leaf.addEventListener("blur", onBlur);
     };
     const onSubmit = (e: SubmitEvent) => e.preventDefault();
     const onMove = (e: MouseEvent) => {
@@ -382,14 +412,23 @@ export function CanvasRoot({ pageId, initial, menus: initialMenus, natives, init
   };
 
   // Rendering -----------------------------------------------------------------------------------------
-  const css = useMemo(() => `${EDITOR_CSS}\n${documentCss(doc, "editor")}`, [doc]);
+  const lastCss = useRef("");
+  const css = useMemo(() => {
+    // A setting that is still being typed must not break the page: keep the last CSS that could be built.
+    try {
+      lastCss.current = documentCss(doc, "editor");
+    } catch {
+      /* keep lastCss */
+    }
+    return `${EDITOR_CSS}\n${lastCss.current}`;
+  }, [doc]);
   const ctx: RenderCtx = {
     locale,
     pageId,
     natives,
     menus,
     store: (node) => store[storeKey(node)] ?? <div className="grid min-h-24 place-items-center rounded-md bg-black/5 text-sm opacity-60">{labels?.loading ?? ""}</div>,
-    editor: { embedVersion, nativeLabel: (k) => labels?.natives[k] ?? k, emptyLabel: labels?.empty ?? "", nonces },
+    editor: { embedVersion, nativeLabel: (k) => labels?.natives[k] ?? k, emptyLabel: labels?.empty ?? "", nonces, Guard: NodeGuard },
     labels: renderLabels,
   };
 
@@ -518,4 +557,19 @@ function Overlay({
       {drop ? <div style={{ position: "fixed", ...place(drop.box), background: drop.line ? BRAND : "rgb(198 90 25 / 0.12)", outline: drop.line ? "none" : `2px dashed ${BRAND}`, borderRadius: 3 }} /> : null}
     </div>
   );
+}
+
+/** One element that fails to draw shows an empty box (and recovers on its next change) instead of breaking the canvas. */
+class NodeGuard extends Component<{ id: string; children: ReactNode }, { failed: unknown }> {
+  override state = { failed: null as unknown };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: error ?? true };
+  }
+  override componentDidUpdate(prev: { children: ReactNode }) {
+    if (this.state.failed && prev.children !== this.props.children) this.setState({ failed: null });
+  }
+  override render() {
+    if (this.state.failed) return <div data-pb-id={this.props.id} className="min-h-10 rounded-md border border-dashed border-red-400/60" />;
+    return this.props.children;
+  }
 }

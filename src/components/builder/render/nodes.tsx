@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- builder pictures are already-sized uploads served by /media */
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 import type { Menu } from "@/modules/appearance/domain/document";
 import { nodeClass } from "@/modules/pagebuilder/domain/css";
 import type { Node } from "@/modules/pagebuilder/domain/document";
@@ -26,7 +26,14 @@ export type RenderCtx = {
   menus: readonly Menu[];
   store: (node: Node) => ReactNode;
   /** The editor's preview: marks elements for selection and inline editing. */
-  editor?: { embedVersion: number; nativeLabel: (key: string) => string; emptyLabel: string; nonces?: Readonly<Record<string, number>> };
+  editor?: {
+    embedVersion: number;
+    nativeLabel: (key: string) => string;
+    emptyLabel: string;
+    nonces?: Readonly<Record<string, number>>;
+    /** Keeps one element that fails to draw (a half-typed setting) from taking the whole canvas down. */
+    Guard?: ComponentType<{ id: string; children: ReactNode }>;
+  };
   /** Drafts shown in the builder's canvas (code frames load the draft). */
   draft?: boolean;
   /** Labels for the search bar and other built-in wording. */
@@ -299,6 +306,17 @@ export function isBare(node: Node): boolean {
 const LAYOUT = new Set(["container", "section", "columns", "grid", "flexbox"]);
 
 export function NodeView({ node, ctx }: { node: Node; ctx: RenderCtx }) {
+  const Guard = ctx.editor?.Guard;
+  return Guard ? (
+    <Guard id={node.id}>
+      <NodeBody node={node} ctx={ctx} />
+    </Guard>
+  ) : (
+    <NodeBody node={node} ctx={ctx} />
+  );
+}
+
+function NodeBody({ node, ctx }: { node: Node; ctx: RenderCtx }) {
   const def = elementDef(node.type);
   if (!def) return null;
   const p = node.props as Record<string, unknown>;

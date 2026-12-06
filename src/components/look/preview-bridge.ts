@@ -92,7 +92,16 @@ export function startPreviewBridge(): () => void {
       visit(
         { get: () => node.data, set: (v) => (node.data = v) },
         original,
-        (v) => (v === null ? nodeOriginal.delete(node) : nodeOriginal.set(node, v)),
+        (v) => {
+          if (v === null) nodeOriginal.delete(node);
+          else nodeOriginal.set(node, v);
+          // The page builder's canvas edits wording in place and needs the text the page was drawn with.
+          const parent = node.parentElement;
+          if (parent && parent.childNodes.length === 1) {
+            if (v === null) parent.removeAttribute("data-look-from");
+            else parent.setAttribute("data-look-from", v);
+          }
+        },
       );
     }
     for (const attr of ATTRS) {

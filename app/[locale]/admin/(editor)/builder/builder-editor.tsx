@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DropTarget, FromCanvas, ToCanvas } from "@/components/builder/canvas/protocol";
 import { PB_EDIT_PARAM } from "@/components/builder/canvas/protocol";
 import type { ToPreview } from "@/components/look/preview-protocol";
@@ -189,11 +189,14 @@ export function BuilderEditor({
   }, [doc, selected]);
 
   // Server-rendered forms (site name, footer...) saved: the server drew the page again.
+  // A refresh this editor asked for itself (after publishing) changes nothing the canvas shows: no reload then.
   const firstRender = useRef(renderedAt);
+  const quietRefresh = useRef(false);
   useEffect(() => {
     if (renderedAt !== firstRender.current) {
       firstRender.current = renderedAt;
-      setReloadKey((k) => k + 1);
+      if (quietRefresh.current) quietRefresh.current = false;
+      else setReloadKey((k) => k + 1);
     }
   }, [renderedAt]);
 
@@ -496,9 +499,30 @@ export function BuilderEditor({
         case "pb:key":
           onKey(m.key, m.ctrl, m.shift);
           break;
+        case "pb:wording": {
+          // The wording of a store part edited in the canvas: find which text it is, as the page drew it.
+          const loc = previewLocale;
+          const norm = (v: string) => v.replace(/\s+/g, " ").trim();
+          const keys = [...new Set([...lookKeys, "site"].flatMap((k) => (lookData.texts[k as LookPageKey] ?? []).map((e) => e.key)))];
+          const key = keys.find((k) => {
+            const base = textMap.get(k);
+            return base && norm(published.look.text[k]?.[loc] || base[loc]) === norm(m.from);
+          });
+          const base = key ? textMap.get(key) : undefined;
+          if (!key || !base) {
+            setNotice({ tone: "error", text: t("wording.unknown") });
+            break;
+          }
+          if (checkText(m.to.slice(0, 500), base[loc]) !== null) {
+            setNotice({ tone: "error", text: t("wording.invalid") });
+            break;
+          }
+          setLook((l) => ({ ...l, text: { ...l.text, [key]: { ...l.text[key], [loc]: m.to.slice(0, 500) } } }));
+          break;
+        }
       }
     },
-    [onKey, previewLocale, setDoc],
+    [onKey, previewLocale, setDoc, lookKeys, lookData.texts, textMap, published.look.text, setLook, t],
   );
 
   const startPaletteDrag = useCallback(
@@ -608,6 +632,7 @@ export function BuilderEditor({
         setPublished((p) => ({ ...p, look: savedLookRaw.current }));
       }
       setNotice({ tone: "ok", text: pageNo ? t("publishedNo", { number: pageNo }) : t("publishedDone") });
+      quietRefresh.current = true;
       router.refresh();
     } finally {
       setBusy(false);
@@ -862,6 +887,7 @@ export function BuilderEditor({
         {/* Right: settings */}
         {rightOpen ? (
           <aside className="flex min-h-0 flex-col border-s bg-card" aria-label={t("inspector")}>
+            <PanelGuard resetKey={`${selected}:${rightTab}`} message={t("errors.panel")} retry={t("canvas.retry")}>
             {selectedNode ? (
               <NodeInspector
                 key={selectedNode.id}
@@ -895,6 +921,7 @@ export function BuilderEditor({
                 }
               />
             )}
+            </PanelGuard>
           </aside>
         ) : null}
       </div>
@@ -952,4 +979,26 @@ function inlineField(doc: { nodes: readonly Node[] }, id: string, field: string,
   const node = findNode(doc.nodes, id);
   const def = node && elementDef(node.type);
   return !!def?.fields.some((f) => f.key === field && kinds.includes(f.kind));
+}
+
+/** A settings panel that fails to draw (an unexpected stored value) shows a short message instead of closing the editor. */
+class PanelGuard extends Component<{ resetKey: string; message: string; retry: string; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidUpdate(prev: { resetKey: string }) {
+    if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ failed: false });
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="space-y-3 p-4 text-sm text-muted-foreground" role="alert">
+        <p>{this.props.message}</p>
+        <button type="button" className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted" onClick={() => this.setState({ failed: false })}>
+          {this.props.retry}
+        </button>
+      </div>
+    );
+  }
 }

@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { pageDef, type ContentPanel, type PageKey as LookPageKey } from "@/modules/appearance/domain/registry";
 import { appearanceEditor } from "@/modules/appearance/service/appearance";
 import { shopHome } from "@/modules/catalog/service/storefront";
+import { shopInfoPageLinks } from "@/modules/content/service/info-pages";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { isSystemPageKey, systemPage } from "@/modules/pagebuilder/domain/pages";
 import { builderPages, openBuilderPage } from "@/modules/pagebuilder/service/builder";
@@ -48,6 +49,11 @@ export default async function BuilderPage({ params, searchParams }: { params: Pr
   let previewPath: string | null = opened.page.slug ? `/${opened.page.slug}` : "/";
   if (system) {
     previewPath = system.path;
+    // A written information page, when there is one (the canvas draws a sample otherwise).
+    if (system.key === "infoPage") {
+      const first = (await shopInfoPageLinks(locale))[0];
+      if (first) previewPath = `/pages/${first.key}`;
+    }
     if (previewPath.includes("{product}") || previewPath.includes("{category}")) {
       const sample = await shopHome(locale, { categories: 1, latest: 1 });
       const product = sample.latest[0]?.slug;
