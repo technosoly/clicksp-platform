@@ -3,6 +3,7 @@ import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AboutHeroScroll } from "@/components/store/info/about-hero-scroll";
 import { AboutIcon, type AboutIconName } from "@/components/store/info/about-icons";
 import { shopLocale } from "@/components/store/shop-locale";
 
@@ -36,14 +37,14 @@ export default async function AboutPage({ params }: Props) {
 
       {/* The storefront at night, its edges softly faded; the statement follows below it. */}
       <div className="about-hero" data-look="about.hero">
-        <div className="about-hero-inner">
+        <AboutHeroScroll>
           <div className="about-photo">
             <Image src="/about/storefront-night-2.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
           </div>
           <section className="about-statement mx-auto max-w-4xl px-5" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
             <p className="about-statement-text text-brand-charcoal">{t("statement")}</p>
           </section>
-        </div>
+        </AboutHeroScroll>
       </div>
 
       <section className="about-values mx-auto grid max-w-6xl grid-cols-2 px-4 lg:grid-cols-4" aria-label={t("valuesLabel")} data-testid="about-values">
