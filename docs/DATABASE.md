@@ -121,6 +121,10 @@ See [ACCOUNTING.md](ACCOUNTING.md). In short: journal entries are inserted into 
 - Retired tables (`banners`, `menus`, `menu_items`, `articles` with their translations and tags) are kept with their data since the 2026-12-05 removal of those features; no code reads or writes them.
 - Media: allow-listed MIME types per kind (no SVG or HTML), SHA-256 recorded. Banner links must be relative paths or `https://` and canonical paths relative; both reject `//`, `/\`, backslashes and control characters.
 
+### Visits
+- `visit_hits` is the raw store visit log (one row per page view: random visitor id from a cookie, client IP, source, referring site on the first page of a visit, path). It holds personal data (IPs), so the nightly `visits-purge` job deletes rows older than 90 days (`VISIT_RETENTION_DAYS`).
+- `visit_daily_stats` keeps visits and page views per Tehran calendar day and source (no personal data) and is never purged. Sources are short lowercase keys (CHECK), counts are non-negative and visits never exceed page views (CHECK); paths start with `/`.
+
 ## Seeded data
 
 Only system data, inserted idempotently: locales `fa` (default, RTL) and `en`; currency `IRR`; the 65 permissions of the catalogue; the four system roles (`super_admin`, `business_admin`, `store_staff`, `customer`) with default bundles; 8 store settings and 9 system settings with safe defaults (see `default-settings.ts`). Re-running the seed never overwrites admin changes: settings are inserted only when missing, and default grants are added only when a role or permission is new.

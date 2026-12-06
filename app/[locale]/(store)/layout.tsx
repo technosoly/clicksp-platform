@@ -12,6 +12,7 @@ import { siteWording } from "@/components/layout/site-wording";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CartStateProvider } from "@/components/store/cart-state";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
+import { VisitBeacon } from "@/components/store/visit-beacon";
 import { shopLocale } from "@/components/store/shop-locale";
 import { currentCustomer } from "@/modules/identity/service/current-customer";
 import { cartOwner } from "@/modules/sales/api/cart-owner";
@@ -77,6 +78,7 @@ export default async function StoreLayout({
         <MobileTabBar count={cart.count} />
         <GlobalCodeFrame />
         <CartDrawer cart={cart} locale={locale} />
+        <VisitBeacon />
       </div>
     </CartStateProvider>
   );

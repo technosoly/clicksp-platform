@@ -58,4 +58,5 @@ Super Admin can change bundles; escalation guards still apply.
 | deployment.request | ✓ (MFA) | – | – |
 | audit.view_all | ✓ | – | – |
 | audit.view_business | ✓ | ✓ | – |
+| visits.view | ✓ | – | – |
 | monitoring.view | ✓ | – | – |

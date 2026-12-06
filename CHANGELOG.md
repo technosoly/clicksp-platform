@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (visits)
+- Admin "Visits" area (`/admin/visits`, new permission `visits.view`: Super Admin by default, grantable to any role): visits and page views for today, this week, this Jalali month and this Jalali year; visits by source (Google, Instagram, Telegram, WhatsApp, Torob, other search engines and social networks, direct, other sites) for each period; daily visits for the last 30 days; and the visit log with each visit's IP address, source, referring site and first page, filterable by source.
+- Store pages report page views to `POST /api/visits` with a small script (sendBeacon). Bots, admin pages, the page builder's preview and cross-site requests are not counted; a visit ends after 30 minutes idle. A random visitor id is kept in an HttpOnly cookie.
+- Privacy: the visit log with IP addresses is kept for 90 days and then deleted by the nightly `visits-purge` job; the daily totals (no personal data) are kept.
+
 ### Fixed (page builder)
 - The checkout page and information pages open in the builder's canvas (the checkout is drawn without a cart or signed-in customer there; an information page that isn't written yet shows a sample); the editor previews the first written information page.
 - The canvas waits for slow connections instead of declaring the page unopenable after 20 seconds, says when it is slow and offers "Try again"; it no longer reloads after publishing.

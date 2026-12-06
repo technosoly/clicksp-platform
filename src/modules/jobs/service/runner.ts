@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { processProductImports } from "@/modules/catalog/service/product-import";
 import { expireUnpaidOrders } from "@/modules/sales/service/checkout";
 import { productIndexMissing, rebuildProductIndex } from "@/modules/search/service/product-search";
+import { purgeOldVisits } from "@/modules/visits/service/visits";
 import { OUTBOX_HANDLERS } from "./handlers";
 import { dispatchOutbox } from "./outbox";
 
@@ -32,6 +33,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "search-rebuild", cron: "30 3 * * *", expireInSeconds: 3600, run: () => rebuildProductIndex() },
   // Checks uploaded product files and applies confirmed ones, about 50 seconds per run.
   { name: "imports-process", cron: "* * * * *", expireInSeconds: 600, run: () => processProductImports() },
+  // Deletes store visit log rows (with IP addresses) older than the retention period; daily totals stay.
+  { name: "visits-purge", cron: "15 4 * * *", expireInSeconds: 900, run: () => purgeOldVisits() },
 ];
 
 type RunnerState = "off" | "starting" | "running" | "retrying";

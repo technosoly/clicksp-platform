@@ -1,0 +1,36 @@
+// VISITS: storefront visit statistics (admin "Visits" area, permission visits.view).
+// visit_hits is the raw log (one row per store page view, with the client IP);
+// rows older than the retention period (VISIT_RETENTION_DAYS) are deleted by
+// the nightly visits-purge job. visit_daily_stats keeps the per-day totals
+// (Tehran calendar day, by traffic source) and holds no personal data, so it
+// is kept for good.
+
+model VisitHit {
+  id           String   @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  occurredAt   DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  /// Random id from the visitor's cookie (no account link).
+  visitorId    String   @map("visitor_id") @db.Uuid
+  /// First page of a visit (a new visitor, 30 minutes idle, or a new outside source).
+  visitStart   Boolean  @map("visit_start")
+  /// Traffic source key of the visit (google, instagram, direct, other, ...).
+  source       String   @db.VarChar(20)
+  /// The referring site, on the first page of a visit from another site.
+  referrerHost String?  @map("referrer_host") @db.VarChar(255)
+  path         String   @db.VarChar(300)
+  ipAddress    String?  @map("ip_address") @db.Inet
+
+  @@index([occurredAt(sort: Desc)])
+  @@index([visitorId, occurredAt(sort: Desc)])
+  @@map("visit_hits")
+}
+
+model VisitDailyStat {
+  /// Calendar day in Tehran time.
+  day       DateTime @db.Date
+  source    String   @db.VarChar(20)
+  visits    Int      @default(0)
+  pageViews Int      @default(0) @map("page_views")
+
+  @@id([day, source])
+  @@map("visit_daily_stats")
+}

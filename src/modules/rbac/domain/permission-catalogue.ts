@@ -123,6 +123,10 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   p("appearance.publish", SA, { mfa: true, maxLevel: 1 }),
   p("appearance.code", SA, { mfa: true, maxLevel: 1 }),
 
+  // Store visit statistics with the visit log (client IPs). Super Admin by
+  // default; she can grant it to any role.
+  p("visits.view", SA),
+
   // Users, roles, settings
   p("user.manage_staff", SA_BA, { mfa: true, maxLevel: 2 }),
   p("user.manage_admins", SA, { mfa: true, maxLevel: 1 }),
