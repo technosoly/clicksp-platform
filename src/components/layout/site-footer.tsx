@@ -120,7 +120,7 @@ export async function SiteFooter({ site }: { site: SiteWording }) {
             </ul>
           </section>
 
-          <div className="col-span-2 flex justify-center sm:col-span-1 sm:self-center">
+          <div className="col-span-2 flex justify-center sm:col-span-1 sm:self-center" data-look="footer.trustBox">
             <div
               className="flex size-32 items-center justify-center rounded-xl border border-dashed border-white/25 bg-white/5 p-3 text-center text-xs leading-6 font-medium text-white/75"
               data-testid="footer-trust"

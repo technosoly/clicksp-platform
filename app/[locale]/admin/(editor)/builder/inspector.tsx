@@ -266,6 +266,7 @@ function NativeContent({ legacy }: { legacy: LegacyEnv }) {
           <div className="space-y-6">{content}</div>
         </Section>
       ) : null}
+      {legacy.lookKeys.includes("footer") ? <FooterColumns legacy={legacy} /> : null}
       <Section title={t("native.texts")} defaultOpen={!content.length}>
         <TextPanel
           entries={entries}
@@ -274,6 +275,66 @@ function NativeContent({ legacy }: { legacy: LegacyEnv }) {
         />
       </Section>
     </div>
+  );
+}
+
+/** The footer's four columns, in the order the site shows them (start side first). Stored as their "order" style. */
+const FOOTER_COLUMNS = ["brand", "quick", "reach", "trustBox"] as const;
+type FooterColumn = (typeof FOOTER_COLUMNS)[number];
+
+function FooterColumns({ legacy }: { legacy: LegacyEnv }) {
+  const t = useTranslations("BuilderEditor.footerColumns");
+  const ta = useTranslations("AdminAppearance.elements.footer");
+  const elements = legacy.look.pages.footer?.elements ?? {};
+  const orderOf = (k: FooterColumn, i: number) => elements[k]?.desktop?.order ?? i;
+  const ordered = FOOTER_COLUMNS.map((k, i) => ({ k, i, o: orderOf(k, i) }))
+    .sort((a, b) => a.o - b.o || a.i - b.i)
+    .map((c) => c.k);
+  const custom = FOOTER_COLUMNS.some((k) => elements[k]?.desktop?.order !== undefined);
+  const write = (list: readonly FooterColumn[] | null) =>
+    legacy.onLookChange((d) => {
+      const page = d.pages.footer ?? {};
+      const els = { ...(page.elements ?? {}) };
+      for (const k of FOOTER_COLUMNS) {
+        const desktop = { ...(els[k]?.desktop ?? {}) };
+        if (list) desktop.order = list.indexOf(k) + 1;
+        else delete desktop.order;
+        const { desktop: _old, ...rest } = els[k] ?? {};
+        const next = Object.keys(desktop).length ? { ...rest, desktop } : rest;
+        if (Object.keys(next).length) els[k] = next;
+        else delete els[k];
+      }
+      return { ...d, pages: { ...d.pages, footer: { ...page, elements: els } } };
+    });
+  const move = (from: number, to: number) => {
+    const list = [...ordered];
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item!);
+    write(list);
+  };
+  return (
+    <Section title={t("title")}>
+      <p className="text-xs leading-5 text-muted-foreground">{t("help")}</p>
+      <ol className="space-y-1.5" data-testid="pb-footer-columns">
+        {ordered.map((k, i) => (
+          <li key={k} className="flex items-center gap-2 rounded-lg border bg-background px-2 py-1.5 text-sm">
+            <span className="w-5 text-center text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate">{ta(k)}</span>
+            <button type="button" className={iconButton} disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={t("up", { name: ta(k) })} title={t("up", { name: ta(k) })}>
+              <Icon d={PATHS.up} className="size-4" />
+            </button>
+            <button type="button" className={iconButton} disabled={i === ordered.length - 1} onClick={() => move(i, i + 1)} aria-label={t("down", { name: ta(k) })} title={t("down", { name: ta(k) })}>
+              <Icon d={PATHS.up} className="size-4 rotate-180" />
+            </button>
+          </li>
+        ))}
+      </ol>
+      {custom ? (
+        <button type="button" onClick={() => write(null)} className="text-xs font-semibold text-brand-orange-strong hover:underline">
+          {t("reset")}
+        </button>
+      ) : null}
+    </Section>
   );
 }
 
