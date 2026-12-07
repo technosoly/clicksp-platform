@@ -7,6 +7,7 @@ import type { Action } from "@/modules/pagebuilder/domain/document";
 import { safeHref } from "@/modules/pagebuilder/domain/rich-text";
 import { sendContactFormAction } from "@/modules/pagebuilder/api/form-actions";
 import type { SubmitResult } from "@/modules/pagebuilder/service/forms";
+import { ZoomableImage } from "@/components/zoomable-image";
 
 /**
  * The page builder's interactive elements (client side): tabs, carousel,
@@ -159,7 +160,7 @@ export function LightboxImages({ images, className, children }: { images: { src:
     <>
       {children(open)}
       <dialog ref={dialog} onClose={() => setIndex(null)} className={`m-auto max-h-[92dvh] max-w-[92vw] bg-transparent p-0 backdrop:bg-black/80 ${className ?? ""}`} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
-        {img ? <img src={img.src} alt={img.alt} className="max-h-[86dvh] max-w-[92vw] object-contain" /> : null}
+        {img ? <ZoomableImage key={index} src={img.src} alt={img.alt} className="max-h-[86dvh] max-w-[92vw] object-contain" /> : null}
         <div className="mt-2 flex justify-center gap-2">
           {images.length > 1 ? (
             <button type="button" className="rounded-full bg-white/90 px-4 py-1.5 text-sm" onClick={() => setIndex((i) => ((i ?? 0) - 1 + images.length) % images.length)}>

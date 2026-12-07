@@ -7,6 +7,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { LookPreviewBridge } from "@/components/look/look-preview-bridge";
+import { NoPageZoom } from "@/components/no-page-zoom";
 import { localeDirection, type Locale } from "@/lib/i18n/config";
 import { routing } from "@/lib/i18n/routing";
 
@@ -20,6 +21,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Lets the phone tab bar pad itself above the home indicator (safe-area insets).
   viewportFit: "cover",
+  // Owner's choice: the page itself doesn't pinch- or double-tap-zoom, like a
+  // native app. Opened photos keep their own zoom (ProductLightbox, ZoomableImage).
+  // Also stops iOS zooming in when an input gets focus.
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -81,6 +87,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         {/* Only does something inside the page appearance editor's preview frame. */}
         <LookPreviewBridge />
+        <NoPageZoom />
       </body>
     </html>
   );

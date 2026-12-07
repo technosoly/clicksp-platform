@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (mobile)
+- The site no longer pinch-zooms or double-tap-zooms on phones, like a native app (owner's choice): `maximum-scale=1, user-scalable=no` in the viewport, `touch-action: pan-x pan-y` on the page, and Safari's gesture events stopped for iOS, which ignores `user-scalable`. Scrolling, sliders and swipes are unchanged, and iOS no longer zooms in when a form field gets focus. This also removes zoom for low-vision visitors.
+- Opened photos still zoom: the product photo viewer as before, and pictures opened from builder sections now pinch-zoom, double-tap-zoom and drag too (`ZoomableImage`).
+
 ### Added (visits)
 - Admin "Visits" area (`/admin/visits`, new permission `visits.view`: Super Admin by default, grantable to any role): visits and page views for today, this week, this Jalali month and this Jalali year; visits by source (Google, Instagram, Telegram, WhatsApp, Torob, other search engines and social networks, direct, other sites) for each period; daily visits for the last 30 days; and the visit log with each visit's IP address, source, referring site and first page, filterable by source.
 - Store pages report page views to `POST /api/visits` with a small script (sendBeacon). Bots, admin pages, the page builder's preview and cross-site requests are not counted; a visit ends after 30 minutes idle. A random visitor id is kept in an HttpOnly cookie.

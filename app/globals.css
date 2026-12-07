@@ -77,6 +77,9 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    /* No page pinch zoom or double-tap zoom (scrolling still works). Photo
+       viewers use touch-action: none and zoom the photo themselves. */
+    touch-action: pan-x pan-y;
   }
   body {
     background: var(--color-background);
