@@ -10,7 +10,7 @@ import { objectStorage } from "../storage/object-storage";
  * route. Internal: the calling service authorizes the upload and every read.
  */
 
-const MIME_EXT: Record<string, string> = { "text/csv": "csv" };
+const MIME_EXT = { "text/csv": "csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx" } as const;
 
 export async function storePrivateFile(file: { userId: string; name: string; mimeType: keyof typeof MIME_EXT; bytes: Uint8Array }, now = new Date()): Promise<string> {
   const id = randomUUID();

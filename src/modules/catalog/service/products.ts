@@ -13,6 +13,7 @@ import {
   parsePriceChange,
   PRODUCT_STATUSES,
   productDetailsSchema,
+  uncategorizedProductDetailsSchema,
   publishProblems,
   skuSchema,
   variantOptionsSchema,
@@ -171,6 +172,16 @@ async function validateReferences(details: { categoryIds: string[]; subcategoryI
 }
 
 /**
+ * Set only by server code (the bulk import), never from a form: a product
+ * may then be saved without a category. Scoped admins are still refused,
+ * because a category-scoped grant cannot cover a product with no category.
+ */
+export interface DetailsOptions {
+  allowNoCategory?: boolean;
+}
+const detailsSchema = (options: DetailsOptions) => (options.allowNoCategory ? uncategorizedProductDetailsSchema : productDetailsSchema);
+
+/**
  * Creates a draft product with its main variant (and the main variant's
  * model / colour when given). The price is set directly
  * when the actor holds price.update for these categories; with
@@ -180,9 +191,10 @@ async function validateReferences(details: { categoryIds: string[]; subcategoryI
 export async function createProduct(
   actor: Actor,
   input: ProductDetailsInput & { sku: string; price: string; compareAtPrice: string; options?: VariantOptionsInput },
+  options: DetailsOptions = {},
 ): Promise<ProductResult & { priceStatus?: "applied" | "proposed" | "none"; variantId?: string }> {
   const userId = adminId(actor, "product.create");
-  const parsed = productDetailsSchema.safeParse(input);
+  const parsed = detailsSchema(options).safeParse(input);
   if (!parsed.success) {
     await allowedCategories(actor, "product.create");
     return { status: "invalid", field: firstIssue(parsed.error) };
@@ -256,11 +268,11 @@ export async function createProduct(
 }
 
 /** Edits titles, categories and warranty. Moving to another category needs the permission there too. */
-export async function updateProduct(actor: Actor, productId: string, input: ProductDetailsInput): Promise<ProductResult> {
+export async function updateProduct(actor: Actor, productId: string, input: ProductDetailsInput, options: DetailsOptions = {}): Promise<ProductResult> {
   const userId = adminId(actor, "product.update");
   const current = await loadScope(actor, productId, "product.update");
   if (!current) return { status: "not_found" };
-  const parsed = productDetailsSchema.safeParse(input);
+  const parsed = detailsSchema(options).safeParse(input);
   if (!parsed.success) return { status: "invalid", field: firstIssue(parsed.error) };
   const details = parsed.data;
   await authorize(actor, "product.update", { type: "product", id: productId, categoryIds: details.categoryIds });

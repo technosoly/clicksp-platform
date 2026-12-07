@@ -99,7 +99,7 @@ const optionalInt = (min: number, max: number, message: string) =>
     .transform((v) => (v === "" ? null : Number(v)))
     .pipe(z.number().int(message).min(min, message).max(max, message).nullable());
 
-export const productDetailsSchema = z
+const productDetailsObject = z
   .object({
     faTitle: requiredText(250, "fa_title_required"),
     faSlug: slugInput.optional().default(""),
@@ -117,8 +117,12 @@ export const productDetailsSchema = z
     /** Brand and model tags; left out = keep the product's current ones. */
     subcategoryIds: z.array(z.uuid("invalid_subcategory")).max(MAX_PRODUCT_SUBCATEGORIES, "invalid_subcategory").optional(),
     warrantyMonths: optionalInt(0, 240, "invalid_warranty").optional().default(null),
-  })
-  .transform((v, ctx) => {
+  });
+
+/** Builds the checked details; `requireCategory` false only for the import, which may leave a product uncategorized. */
+const finishProductDetails =
+  (requireCategory: boolean) =>
+  (v: z.output<typeof productDetailsObject>, ctx: z.RefinementCtx) => {
     // The English name is translated from the Persian one when left empty; admins correct it by hand.
     const enTitle = v.enTitle || translateFaToEn(v.faTitle).slice(0, 250);
     const texts: LocalizedProductText[] = [
@@ -132,16 +136,20 @@ export const productDetailsSchema = z
       return z.NEVER;
     }
     const categoryIds = [...new Set([...(v.primaryCategoryId ? [v.primaryCategoryId] : []), ...v.categoryIds])];
-    const primaryCategoryId = categoryIds[0];
-    if (!primaryCategoryId) {
+    const primaryCategoryId = categoryIds[0] ?? null;
+    if (!primaryCategoryId && requireCategory) {
       ctx.addIssue({ code: "custom", message: "category_required" });
       return z.NEVER;
     }
     const subcategoryIds = v.subcategoryIds ? [...new Set(v.subcategoryIds)] : null;
     return { texts, primaryCategoryId, categoryIds, subcategoryIds, warrantyMonths: v.warrantyMonths };
-  });
+  };
+
+export const productDetailsSchema = productDetailsObject.transform(finishProductDetails(true));
+/** Same as productDetailsSchema, but a product without any category is allowed (bulk import; the admin picks one later). */
+export const uncategorizedProductDetailsSchema = productDetailsObject.transform(finishProductDetails(false));
 export type ProductDetailsInput = z.input<typeof productDetailsSchema>;
-export type ProductDetails = z.output<typeof productDetailsSchema>;
+export type ProductDetails = z.output<typeof uncategorizedProductDetailsSchema>;
 
 /** SKU as typed and its lookup form (matches product_variants_sku_normalized_format). */
 export const skuSchema = z

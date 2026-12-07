@@ -1,15 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { checkRow, decodeCsv, IMPORT_COLUMNS, parseCsv, readImportFile, type ImportCells, type ImportLookups } from "../domain/product-import";
+import { readXlsx, writeXlsx } from "@/lib/xlsx";
+import {
+  categoryMatcher,
+  checkRow,
+  decodeCsv,
+  IMPORT_COLUMNS,
+  parseCsv,
+  parseTomanPrice,
+  readImportFile,
+  type CategoryOption,
+  type ImportCells,
+  type ImportLookups,
+} from "../domain/product-import";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
-const HEADER = "sku,title_fa,category,price";
+const HEADER = ["کد کالا", "اسم محصول", "اسم انگلیسی محصول", "دسته بندی", "قیمت به تومان"];
 
-const CAT = "0190a1a2-0000-7000-8000-000000000001";
+const CONSUMABLES = "0190a1a2-0000-7000-8000-000000000001";
+const BODY = "0190a1a2-0000-7000-8000-000000000002";
+const ACCESSORIES = "0190a1a2-0000-7000-8000-000000000004";
+const SUB = "0190a1a2-0000-7000-8000-000000000005";
 const PRODUCT = "0190a1a2-0000-7000-8000-000000000003";
 
+// Category names as the store owner gave them; test data only, nothing is seeded.
+const categories: CategoryOption[] = [
+  { id: CONSUMABLES, name: "لوازم مصرفی موتورسیکلت", labels: ["لوازم مصرفی موتورسیکلت", "consumables", "لوازم-مصرفی-موتورسیکلت"], isRoot: true },
+  { id: BODY, name: "لوازم بدنه موتور سیکلت", labels: ["لوازم بدنه موتور سیکلت", "body-parts"], isRoot: true },
+  { id: ACCESSORIES, name: "اکسسوری ها", labels: ["اکسسوری ها", "accessories"], isRoot: true },
+  { id: SUB, name: "لنت ترمز", labels: ["لنت ترمز"], isRoot: false },
+];
+
 const lookups: ImportLookups = {
-  unit: "toman",
-  categoryBySlug: new Map([["لنت-ترمز", CAT], ["brake-pads", CAT]]),
+  category: categoryMatcher(categories),
   existingSku: new Map([
     ["BP100", { productId: PRODUCT, isDefault: true }],
     ["BP100RED", { productId: PRODUCT, isDefault: false }],
@@ -18,99 +40,126 @@ const lookups: ImportLookups = {
 
 const cells = (over: Partial<ImportCells>): ImportCells => ({ ...(Object.fromEntries(IMPORT_COLUMNS.map((c) => [c, ""])) as ImportCells), ...over });
 
-describe("CSV reading", () => {
-  it("parses quotes, commas, line breaks and CRLF", () => {
-    expect(parseCsv('a,"b,c","d ""q"""\r\n1,"two\nlines",3\n')).toEqual([
-      ["a", "b,c", 'd "q"'],
-      ["1", "two\nlines", "3"],
+describe("xlsx", () => {
+  it("reads back what it writes, by sheet position, with Persian text and gaps", () => {
+    const bytes = writeXlsx([
+      { name: "کالاها", rows: [HEADER, ["A1", "لنت <جلو> & \"عقب\"", "", "اکسسوری ها", "120000"], [], ["B2"]], rtl: true, header: true },
+      { name: "راهنما", rows: [["ignored"]] },
     ]);
-    expect(parseCsv("a,b")).toEqual([["a", "b"]]);
-    expect(parseCsv('a,"b')).toBeNull();
-    expect(parseCsv('"a"b,c')).toBeNull();
-    expect(parseCsv("a,b,c", 2)).toBe("too_wide");
-    expect(parseCsv("a,b", 2)).toEqual([["a", "b"]]);
+    const read = readXlsx(bytes);
+    expect(read).toEqual({
+      rows: [HEADER, ["A1", 'لنت <جلو> & "عقب"', "", "اکسسوری ها", "120000"], [], ["B2"]],
+      truncated: false,
+    });
   });
 
-  it("decodes only UTF-8 and drops the BOM", () => {
-    expect(decodeCsv(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]))).toBe("a");
-    // Windows-1256 "سلام" is not valid UTF-8.
-    expect(decodeCsv(new Uint8Array([0xd3, 0xe1, 0xc7, 0xe3]))).toBeNull();
+  it("refuses files that are not xlsx and stops at the row limit", () => {
+    expect(readXlsx(utf8("sku,title"))).toEqual({ error: "not_xlsx" });
+    const bytes = writeXlsx([{ name: "s", rows: [["a"], ["b"], ["c"]] }]);
+    expect(readXlsx(bytes, { maxRows: 2 })).toMatchObject({ truncated: true });
+    expect(readXlsx(bytes, { partBytes: 10 })).toEqual({ error: "too_large" });
   });
+});
 
-  it("maps columns by name in any order and numbers rows like the spreadsheet", () => {
-    const file = readImportFile(utf8(`﻿Price, SKU ,title_fa,category\n100,BP-100,لنت,brake-pads\n\n200,BP-200,لنت ۲,brake-pads\n`));
-    expect(file).toMatchObject({
+describe("reading the file", () => {
+  it("reads the five columns from an Excel file with a Persian header", () => {
+    const bytes = writeXlsx([{ name: "s", rows: [HEADER, ["BP-100", "لنت جلو", "Front pads", "لوازم مصرفی موتورسیکلت", "۱۲۰٬۰۰۰"], [], ["BP-200"]] }]);
+    expect(readImportFile(bytes)).toEqual({
       rows: [
-        { rowNumber: 2, cells: { sku: "BP-100", price: "100", title_fa: "لنت", category: "brake-pads", brand: "" } },
-        { rowNumber: 4, cells: { sku: "BP-200" } },
+        { rowNumber: 2, cells: { sku: "BP-100", title_fa: "لنت جلو", title_en: "Front pads", category: "لوازم مصرفی موتورسیکلت", price: "۱۲۰٬۰۰۰" } },
+        { rowNumber: 4, cells: cells({ sku: "BP-200" }) },
       ],
     });
   });
 
-  it("refuses unknown, missing and repeated columns, empty files and too many rows", () => {
-    expect(readImportFile(utf8(`${HEADER},colour\nx,y,z,1,red`))).toEqual({ error: "unknown_column", detail: "colour" });
-    expect(readImportFile(utf8("sku,title_fa,price\nx,y,1"))).toEqual({ error: "missing_column", detail: "category" });
-    expect(readImportFile(utf8(`${HEADER},sku\n`))).toEqual({ error: "duplicate_column", detail: "sku" });
-    expect(readImportFile(utf8(`${HEADER}\n,,,\n`))).toEqual({ error: "empty" });
-    expect(readImportFile(utf8(""))).toEqual({ error: "empty" });
-    expect(readImportFile(utf8(`${HEADER}\n${"a,b,c,1\n".repeat(5001)}`))).toEqual({ error: "too_many_rows" });
-    expect(readImportFile(new Uint8Array([0xff, 0xfe, 0x00]))).toEqual({ error: "not_utf8" });
-    // A very wide line is refused while it is read, before any row work.
-    expect(readImportFile(utf8(`${HEADER}${",".repeat(1_000_000)}\n${"x\n".repeat(5000)}`))).toEqual({ error: "too_many_columns" });
-    expect(readImportFile(utf8(`${HEADER}\na,b,c,1${",".repeat(100)}\n`))).toEqual({ error: "too_many_columns" });
+  it("accepts header spelling variants, any order and English names; no header means the template's order", () => {
+    const csv = utf8("﻿قیمت (تومان),دسته‌بندي,کد کالا\r\n1000,اکسسوری,X1\r\n");
+    expect(readImportFile(csv)).toEqual({ rows: [{ rowNumber: 2, cells: cells({ sku: "X1", category: "اکسسوری", price: "1000" }) }] });
+    expect(readImportFile(utf8("sku,price\nX2,5\n"))).toEqual({ rows: [{ rowNumber: 2, cells: cells({ sku: "X2", price: "5" }) }] });
+    const noHeader = writeXlsx([{ name: "s", rows: [["X3", "نام", "", "اکسسوری ها", "10"]] }]);
+    expect(readImportFile(noHeader)).toEqual({ rows: [{ rowNumber: 1, cells: cells({ sku: "X3", title_fa: "نام", category: "اکسسوری ها", price: "10" }) }] });
+  });
+
+  it("refuses unknown, missing and repeated columns, old Excel files and empty files", () => {
+    expect(readImportFile(utf8("کد کالا,رنگ\nX,red"))).toEqual({ error: "unknown_column", detail: "رنگ" });
+    expect(readImportFile(utf8("اسم محصول,قیمت\nX,1"))).toEqual({ error: "missing_column", detail: "کد کالا" });
+    expect(readImportFile(utf8("کد کالا,کد\nX,Y"))).toEqual({ error: "duplicate_column", detail: "کد" });
+    expect(readImportFile(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0, 0]))).toEqual({ error: "old_or_locked" });
+    expect(readImportFile(utf8("کد کالا\n\n"))).toEqual({ error: "empty" });
+    expect(readImportFile(utf8(`کد کالا\n${"X\n".repeat(5001)}`))).toEqual({ error: "too_many_rows" });
+  });
+
+  it("keeps the CSV reader's guarantees", () => {
+    expect(parseCsv('a,"b,c"\r\n1,"two\nlines"\n')).toEqual([
+      ["a", "b,c"],
+      ["1", "two\nlines"],
+    ]);
+    expect(parseCsv('a,"b')).toBeNull();
+    expect(decodeCsv(new Uint8Array([0xd3, 0xe1, 0xc7, 0xe3]))).toBeNull();
+    expect(readImportFile(new Uint8Array([0x73, 0x0a, 0xd3, 0xe1]))).toEqual({ error: "not_utf8" });
+  });
+});
+
+describe("categories by name", () => {
+  const match = (text: string) => lookups.category(text)?.id ?? null;
+  it("matches the main categories however they are typed", () => {
+    expect(match("لوازم مصرفی موتورسیکلت")).toBe(CONSUMABLES);
+    expect(match("لوازم مصرفي موتور سيكلت")).toBe(CONSUMABLES); // Arabic yeh and kaf, extra space
+    expect(match("لوازم‌مصرفی موتورسیکلت")).toBe(CONSUMABLES); // half-space
+    expect(match("  لوازم بدنه موتورسیکلت ")).toBe(BODY);
+    expect(match("اکسسوری‌ها")).toBe(ACCESSORIES);
+    expect(match("اکسسوری")).toBe(ACCESSORIES);
+    expect(match("اکسسوریها")).toBe(ACCESSORIES);
+    expect(match("لوازم بدنه موتورسیکلط")).toBe(BODY); // one-letter typo
+    expect(match("لوازم مصرفی")).toBe(CONSUMABLES); // the start of the name
+    expect(match("Accessories")).toBe(ACCESSORIES);
+    expect(match("لنت ترمز")).toBe(SUB); // any category by its exact name
+  });
+
+  it("matches nothing that is unknown or could mean two categories", () => {
+    expect(match("لوازم")).toBeNull();
+    expect(match("لوازم موتورسیکلت")).toBeNull();
+    expect(match("کلاه کاسکت")).toBeNull();
+    expect(match("")).toBeNull();
   });
 });
 
 describe("row checks", () => {
-  it("accepts a new product, with price in the display unit and part numbers", () => {
-    const result = checkRow(
-      cells({ sku: "bp-200", title_fa: "لنت جلو", category: "لنت-ترمز", brand: "ACME", price: "۱۲۰٬۰۰۰", compare_at_price: "150000", warranty_months: "6", part_numbers: "45105-KPH-901 | 45105KPH901 | 06455-GB4", status: "Active" }),
-      lookups,
-      new Set(),
-    );
-    expect(result).toEqual({
-      row: {
-        action: "create",
-        sku: "bp-200",
-        skuNormalized: "BP200",
-        productId: null,
-        categoryId: CAT,
-        price: 1_200_000n,
-        compareAtPrice: 1_500_000n,
-        warrantyMonths: 6,
-        partNumbers: [
-          { value: "45105-KPH-901", normalizedValue: "45105KPH901" },
-          { value: "06455-GB4", normalizedValue: "06455GB4" },
-        ],
-        status: "active",
-      },
+  it("reads the price in Toman with Persian digits and separators", () => {
+    expect(parseTomanPrice("۱۲۰٬۰۰۰")).toBe(1_200_000n);
+    expect(parseTomanPrice("120,000 تومان")).toBe(1_200_000n);
+    expect(parseTomanPrice("٩٩٠٠")).toBe(99_000n);
+    expect(parseTomanPrice("")).toBeNull();
+    expect(parseTomanPrice("0")).toBeNull();
+    expect(parseTomanPrice("دوازده")).toBe("invalid");
+    expect(parseTomanPrice("-5")).toBe("invalid");
+  });
+
+  it("creates a product from the code alone and notes what is missing", () => {
+    const checked = checkRow(cells({ sku: "NEW-1" }), lookups, new Set());
+    expect(checked).toEqual({
+      row: expect.objectContaining({ action: "create", sku: "NEW-1", titleFa: "", category: null, price: null, warnings: ["name_from_sku", "no_category", "no_price"] }),
     });
   });
 
-  it("updates an existing main product and lets cells stay empty", () => {
-    const result = checkRow(cells({ sku: "BP 100", title_fa: "لنت", category: "brake-pads" }), lookups, new Set());
-    expect(result).toMatchObject({ row: { action: "update", productId: PRODUCT, price: null, status: null } });
+  it("creates a full row and notes a category it cannot find", () => {
+    const full = checkRow(cells({ sku: "NEW-2", title_fa: "آینه", title_en: "Mirror", category: "لوازم بدنه موتور سیکلت", price: "250000" }), lookups, new Set());
+    expect(full).toEqual({ row: expect.objectContaining({ category: { id: BODY, name: "لوازم بدنه موتور سیکلت" }, price: 2_500_000n, warnings: [] }) });
+    const unknown = checkRow(cells({ sku: "NEW-3", title_en: "Mirror", category: "نامعلوم" }), lookups, new Set());
+    expect("row" in unknown && unknown.row.warnings).toEqual(["name_from_en", "category_not_found", "no_price"]);
   });
 
-  it("lists every problem in a row", () => {
-    const result = checkRow(
-      cells({ sku: "", title_fa: " ", category: "nowhere", brand: "nobody", price: "-5", warranty_months: "300", status: "archived", part_numbers: "--" }),
-      lookups,
-      new Set(),
-    );
-    expect(result).toEqual({
-      errors: ["sku_required", "title_fa_required", "unknown_category", "invalid_price", "invalid_warranty", "invalid_part_number", "invalid_status"],
-    });
-    expect(checkRow(cells({ sku: "N1", title_fa: "x", category: "brake-pads" }), lookups, new Set())).toEqual({ errors: ["price_required"] });
-    expect(checkRow(cells({ sku: "N1", title_fa: "x", category: "brake-pads", price: "100", compare_at_price: "100" }), lookups, new Set())).toEqual({ errors: ["invalid_compare_at"] });
-    expect(checkRow(cells({ sku: "BP100", title_fa: "x", category: "brake-pads", compare_at_price: "100" }), lookups, new Set())).toEqual({ errors: ["price_required"] });
+  it("updates an existing main product; empty cells keep its values", () => {
+    const checked = checkRow(cells({ sku: "bp-100", category: "نامعلوم" }), lookups, new Set());
+    expect(checked).toEqual({ row: expect.objectContaining({ action: "update", productId: PRODUCT, category: null, price: null, warnings: ["category_not_found_kept"] }) });
   });
 
-  it("refuses a SKU repeated in the file and one that belongs to a product option", () => {
+  it("refuses an empty or repeated code, an option's code and a bad price", () => {
+    expect(checkRow(cells({ title_fa: "x" }), lookups, new Set())).toEqual({ errors: ["sku_required"] });
     const seen = new Set<string>();
-    const row = cells({ sku: "N-1", title_fa: "x", category: "brake-pads", price: "100" });
-    expect(checkRow(row, lookups, seen)).toHaveProperty("row");
-    expect(checkRow({ ...row, sku: "n1" }, lookups, seen)).toEqual({ errors: ["duplicate_sku"] });
-    expect(checkRow({ ...row, sku: "BP100-RED" }, lookups, new Set())).toEqual({ errors: ["sku_is_variant"] });
+    checkRow(cells({ sku: "A-1" }), lookups, seen);
+    expect(checkRow(cells({ sku: "a1" }), lookups, seen)).toEqual({ errors: ["duplicate_sku"] });
+    expect(checkRow(cells({ sku: "BP100RED" }), lookups, new Set())).toEqual({ errors: ["sku_is_variant"] });
+    expect(checkRow(cells({ sku: "P-1", price: "ارزان" }), lookups, new Set())).toEqual({ errors: ["invalid_price"] });
   });
 });
