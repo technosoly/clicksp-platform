@@ -18,6 +18,28 @@ model VisitHit {
   referrerHost String?  @map("referrer_host") @db.VarChar(255)
   path         String   @db.VarChar(300)
   ipAddress    String?  @map("ip_address") @db.Inet
+  /// The browser's User-Agent header, as sent (cut to 500 characters).
+  userAgent    String?  @map("user_agent") @db.VarChar(500)
+  /// Crawler, preview, scanner or automated browser: logged, never counted in the totals.
+  isBot        Boolean  @default(false) @map("is_bot")
+  /// Viewed by a signed-in admin (the owner or staff): logged, never counted in the totals.
+  isTeam       Boolean  @default(false) @map("is_team")
+  /// The page did not exist (the store's "not found" page was shown).
+  notFound     Boolean  @default(false) @map("not_found")
+  /// mobile | tablet | desktop, from the User-Agent.
+  device       String?  @db.VarChar(10)
+  os           String?  @db.VarChar(40)
+  browser      String?  @db.VarChar(40)
+  deviceModel  String?  @map("device_model") @db.VarChar(60)
+  /// Screen size in CSS pixels, e.g. 390x844.
+  screen       String?  @db.VarChar(11)
+  /// The browser's preferred language, e.g. fa-IR.
+  language     String?  @db.VarChar(35)
+  /// Approximate place and network from the IP, looked up on this server (DB-IP Lite).
+  country      String?  @db.VarChar(2)
+  region       String?  @db.VarChar(80)
+  city         String?  @db.VarChar(80)
+  isp          String?  @db.VarChar(120)
 
   @@index([occurredAt(sort: Desc)])
   @@index([visitorId, occurredAt(sort: Desc)])

@@ -13,7 +13,7 @@ export default async function AdminVisitsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ period?: string; source?: string; page?: string }>;
+  searchParams: Promise<{ period?: string; source?: string; page?: string; who?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -25,14 +25,29 @@ export default async function AdminVisitsPage({
   const n = (value: number) => format.number(value);
   const sourceLabel = (key: string) => (t.has(`source.${key}`) ? t(`source.${key}`) : key);
   const day = (iso: string) => formatDate(new Date(`${iso}T12:00:00+03:30`), loc, { weekday: "short", day: "numeric", month: "long" });
-  const when = (d: Date) => formatDate(d, loc, { dateStyle: "short", timeStyle: "short" });
+  const when = (d: Date) => formatDate(d, loc, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const clock = (d: Date) => formatDate(d, loc, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const regionNames = new Intl.DisplayNames([loc], { type: "region" });
+  const countryName = (code: string) => {
+    try {
+      return regionNames.of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
+  const duration = (from: Date, to: Date) => {
+    const seconds = Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000));
+    return seconds < 60 ? t("durationSeconds", { n: n(seconds) }) : t("durationMinutes", { n: n(Math.round(seconds / 60)) });
+  };
 
-  const href = (changes: { period?: PeriodKey; source?: string | null; page?: number }) => {
+  const href = (changes: { period?: PeriodKey; source?: string | null; page?: number; who?: string }) => {
     const p = new URLSearchParams();
     const period = changes.period ?? data.period;
     const source = changes.source === undefined ? data.log.source : changes.source;
+    const who = changes.who ?? data.log.who;
     if (period !== "month") p.set("period", period);
     if (source) p.set("source", source);
+    if (who !== "people") p.set("who", who);
     if (changes.page && changes.page > 1) p.set("page", String(changes.page));
     const qs = p.toString();
     return `/admin/visits${qs ? `?${qs}` : ""}`;
@@ -119,6 +134,19 @@ export default async function AdminVisitsPage({
       </Card>
 
       <Card title={t("logTitle")} description={t("logHelp", { days: n(data.retentionDays) })} testId="visit-log">
+        <nav className="mb-3 flex flex-wrap gap-2" aria-label={t("whoTabs")}>
+          {(["people", "team", "bots", "all"] as const).map((key) => (
+            <Link
+              key={key}
+              href={href({ who: key, page: 1 })}
+              aria-current={data.log.who === key ? "page" : undefined}
+              className={cn("rounded-full border px-3 py-1 text-sm", data.log.who === key ? "border-secondary bg-secondary text-secondary-foreground" : "bg-card")}
+            >
+              {t(`who.${key}`)}
+              {key === "team" || key === "bots" ? <span className="ms-1 tabular-nums opacity-75">({n(key === "team" ? data.flagged.team : data.flagged.bots)})</span> : null}
+            </Link>
+          ))}
+        </nav>
         {data.log.source ? (
           <p className="mb-3 flex items-center gap-2 text-sm">
             <Badge tone="orange">{sourceLabel(data.log.source)}</Badge>
@@ -131,32 +159,101 @@ export default async function AdminVisitsPage({
           <p className="text-sm text-muted-foreground">{t("empty")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm" data-testid="visit-log-table">
+            <table className="w-full min-w-[64rem] text-sm" data-testid="visit-log-table">
               <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th className="py-2 text-start font-medium">{t("time")}</th>
-                  <th className="py-2 text-start font-medium">{t("ip")}</th>
+                  <th className="py-2 text-start font-medium">{t("visitor")}</th>
+                  <th className="py-2 text-start font-medium">{t("place")}</th>
+                  <th className="py-2 text-start font-medium">{t("device")}</th>
                   <th className="py-2 text-start font-medium">{t("sourceColumn")}</th>
                   <th className="py-2 text-start font-medium">{t("landing")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y align-top">
                 {data.log.rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="whitespace-nowrap py-2 pe-3 text-xs text-muted-foreground">{when(row.occurredAt)}</td>
-                    <td className="py-2 pe-3 font-mono text-xs" dir="ltr">
-                      {row.ipAddress ?? "—"}
+                  <tr key={row.id} data-testid="visit-log-row">
+                    <td className="whitespace-nowrap py-2 pe-3 text-xs">
+                      <span className="block">{when(row.occurredAt)}</span>
+                      <span className="block text-muted-foreground">
+                        {t("pagesAndTime", { pages: n(row.pages), time: duration(row.occurredAt, row.lastAt) })}
+                      </span>
+                    </td>
+                    <td className="py-2 pe-3 text-xs">
+                      <span className="flex flex-wrap items-center gap-1">
+                        <span className="font-mono" dir="ltr" title={t("visitorCodeHelp")}>
+                          #{row.visitorId.replace(/-/g, "").slice(-6)}
+                        </span>
+                        {row.isBot ? <Badge tone="orange">{t("bot")}</Badge> : null}
+                        {row.isTeam ? <Badge tone="neutral">{t("team")}</Badge> : null}
+                        <Badge tone={row.earlierVisits > 0 ? "brand" : "neutral"}>
+                          {row.earlierVisits > 0 ? t("returning", { n: n(row.earlierVisits + 1) }) : t("newVisitor")}
+                        </Badge>
+                      </span>
+                      <span className="mt-1 block font-mono text-muted-foreground" dir="ltr">
+                        {row.ipAddress ?? "—"}
+                      </span>
+                    </td>
+                    <td className="py-2 pe-3 text-xs">
+                      {row.country || row.city ? (
+                        <span className="block">{[row.city, row.region !== row.city ? row.region : null, row.country ? countryName(row.country) : null].filter(Boolean).join(t("listSeparator"))}</span>
+                      ) : (
+                        <span className="block text-muted-foreground">—</span>
+                      )}
+                      {row.isp ? (
+                        <span className="block text-muted-foreground" dir="ltr">
+                          {row.isp}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="py-2 pe-3 text-xs">
+                      <span className="block">
+                        {row.device ? t(`deviceType.${row.device as "mobile" | "tablet" | "desktop"}`) : "—"}
+                        {row.deviceModel ? (
+                          <span className="ms-1" dir="ltr">
+                            ({row.deviceModel})
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="block text-muted-foreground" dir="ltr">
+                        {[row.os, row.browser].filter(Boolean).join(" · ") || null}
+                      </span>
+                      <span className="block text-muted-foreground" dir="ltr">
+                        {[row.screen, row.language].filter(Boolean).join(" · ") || null}
+                      </span>
                     </td>
                     <td className="py-2 pe-3">
                       <Badge tone={row.source === "direct" ? "neutral" : "brand"}>{sourceLabel(row.source)}</Badge>
                       {row.referrerHost ? (
-                        <span className="ms-2 text-xs text-muted-foreground" dir="ltr">
+                        <span className="mt-1 block text-xs text-muted-foreground" dir="ltr">
                           {row.referrerHost}
                         </span>
                       ) : null}
                     </td>
-                    <td className="max-w-[16rem] truncate py-2 text-xs text-muted-foreground" dir="ltr">
-                      {safeDecode(row.path)}
+                    <td className="max-w-[18rem] py-2 text-xs">
+                      <span className="block truncate" dir="ltr">
+                        {safeDecode(row.path)}
+                      </span>
+                      {row.notFound ? <Badge tone="orange">{t("notFound")}</Badge> : null}
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-brand-orange-strong">{t("details")}</summary>
+                        <ol className="mt-1 space-y-0.5">
+                          {row.trail.map((step, i) => (
+                            <li key={i} className="flex gap-2">
+                              <span className="shrink-0 tabular-nums text-muted-foreground">{clock(new Date(step.at))}</span>
+                              <span className="truncate" dir="ltr">
+                                {safeDecode(step.path)}
+                              </span>
+                              {step.notFound ? <span className="shrink-0 text-brand-orange-strong">{t("notFound")}</span> : null}
+                            </li>
+                          ))}
+                        </ol>
+                        {row.userAgent ? (
+                          <p className="mt-1 break-all font-mono text-[0.7rem] text-muted-foreground" dir="ltr">
+                            {row.userAgent}
+                          </p>
+                        ) : null}
+                      </details>
                     </td>
                   </tr>
                 ))}
@@ -164,6 +261,12 @@ export default async function AdminVisitsPage({
             </table>
           </div>
         )}
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t("geoCredit")}{" "}
+          <a href="https://db-ip.com" className="underline" rel="noopener noreferrer" target="_blank">
+            {t("geoCreditLink")}
+          </a>
+        </p>
         {pages > 1 ? (
           <nav className="mt-4 flex items-center justify-between text-sm" aria-label={t("pagination")}>
             {data.log.page > 1 ? (

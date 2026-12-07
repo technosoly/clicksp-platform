@@ -90,12 +90,26 @@ describe("POST /api/visits", () => {
     expect(row).toEqual({ source: "telegram", ip_address: "198.51.100.9" });
   });
 
-  it("ignores other sites, bots and malformed bodies (still 204)", async () => {
+  it("ignores other sites and malformed bodies (still 204)", async () => {
     const n = await count();
     expect((await post({ "sec-fetch-site": "cross-site" })).status).toBe(204);
-    expect((await post({ "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" })).status).toBe(204);
     expect((await post({}, { path: 42 })).status).toBe(204);
     expect(await count()).toBe(n);
+  });
+
+  it("logs bots flagged, outside the daily totals, and keeps the browser details", async () => {
+    const before = await q<{ n: string }>("SELECT coalesce(sum(page_views), 0) AS n FROM visit_daily_stats");
+    await post({ "user-agent": "Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)" }, { path: "/fa/bot-page" });
+    await post({}, { path: "/fa/human-page", referrer: null, screen: "390x844", lang: "fa-IR", model: "SM-A515F", osVersion: "14.0.0", notFound: true });
+    const rows = await q<{ path: string; is_bot: boolean; device: string | null; os: string | null; device_model: string | null; screen: string | null; language: string | null; not_found: boolean }>(
+      "SELECT path, is_bot, device, os, device_model, screen, language, not_found FROM visit_hits WHERE path IN ('/fa/bot-page', '/fa/human-page') ORDER BY path",
+    );
+    expect(rows).toEqual([
+      { path: "/fa/bot-page", is_bot: true, device: null, os: null, device_model: null, screen: null, language: null, not_found: false },
+      { path: "/fa/human-page", is_bot: false, device: "mobile", os: "Android 14", device_model: "SM-A515F", screen: "390x844", language: "fa-IR", not_found: true },
+    ]);
+    const after = await q<{ n: string }>("SELECT coalesce(sum(page_views), 0) AS n FROM visit_daily_stats");
+    expect(Number(after[0]!.n)).toBe(Number(before[0]!.n) + 1);
   });
 });
 

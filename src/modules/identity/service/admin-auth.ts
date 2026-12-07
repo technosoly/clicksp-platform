@@ -33,7 +33,7 @@ import {
   setLastLogin,
   setSessionMfaVerified,
 } from "../repo/identity-repo";
-import { issueSession, resolveSession, type IssuedSession, type ValidSession } from "./sessions";
+import { issueSession, peekSession, resolveSession, type IssuedSession, type ValidSession } from "./sessions";
 
 const ISSUER = "Clicksp";
 
@@ -83,6 +83,17 @@ export async function getAdminContext(token: string | undefined, now = new Date(
     else if (mfaRequired) mfa = "setup";
   }
   return { session, level, permissions, mfa, mfaRequired, mfaEnrolled, policy };
+}
+
+/**
+ * Whether a token belongs to a signed-in admin (owner or staff), so the
+ * Visits area can keep the team's own page views out of the visitor totals.
+ * Grants nothing: the answer is only a flag on a statistics row.
+ */
+export async function isAdminSessionToken(token: string | undefined, now = new Date()): Promise<boolean> {
+  if (!token) return false;
+  const userId = await peekSession(token, "admin", await getSecurityPolicy(), now);
+  return userId !== null && (await adminLevel(db(), userId, now)) !== null;
 }
 
 export function adminActor(ctx: AdminContext, meta: RequestMeta): Actor {

@@ -5,6 +5,8 @@ import { env } from "@/lib/env";
 import { cookiesAreSecure } from "@/lib/http/secure-cookies";
 import { requestMetaFromHeaders } from "@/lib/http/request-meta";
 import { logger } from "@/lib/logger";
+import { sessionCookieName } from "@/modules/identity/api/cookies";
+import { isAdminSessionToken } from "@/modules/identity/service/admin-auth";
 import { isBot } from "../domain/source";
 import { recordPageView } from "../service/visits";
 
@@ -18,6 +20,17 @@ const Body = z.object({
   path: z.string().min(1).max(300),
   referrer: z.string().max(1000).nullable().optional(),
   utm: z.string().max(60).nullable().optional(),
+  /** The store's "not found" page was shown for this path. */
+  notFound: z.boolean().optional(),
+  /** Screen size in CSS pixels, "390x844". */
+  screen: z.string().regex(/^\d{2,5}x\d{2,5}$/).nullable().optional().catch(null),
+  /** navigator.language, e.g. "fa-IR". */
+  lang: z.string().regex(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$/).max(35).nullable().optional().catch(null),
+  /** Chromium client hints: phone model and real OS version. */
+  model: z.string().max(60).nullable().optional().catch(null),
+  osVersion: z.string().regex(/^[\d.]{1,20}$/).nullable().optional().catch(null),
+  /** navigator.webdriver: the browser is driven by automation. */
+  wd: z.boolean().optional().catch(false),
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -84,7 +97,8 @@ export async function handlePageView(request: Request): Promise<Response> {
   const response = new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   const headers = request.headers;
   const meta = requestMetaFromHeaders(headers, env().TRUSTED_IP_HEADER);
-  if (!sameOrigin(headers) || isBot(meta.userAgent) || overLimit(limitKey(meta.ipAddress), Date.now())) return response;
+  // Bots are logged (flagged) so the owner can see them, but never counted in the totals.
+  if (!sameOrigin(headers) || overLimit(limitKey(meta.ipAddress), Date.now())) return response;
   if (Number(headers.get("content-length") ?? 0) > 2_000) return response;
 
   const text = await request.text().catch(() => "");
@@ -108,7 +122,23 @@ export async function handlePageView(request: Request): Promise<Response> {
 
   const ownHosts = [new URL(env().APP_URL).hostname, headers.get("host")?.split(":")[0] ?? ""].filter(Boolean);
   try {
-    await recordPageView({ visitorId, path: body.path, referrer: body.referrer ?? null, utmSource: body.utm ?? null, ipAddress: meta.ipAddress, ownHosts });
+    const adminToken = readCookie(headers, sessionCookieName("admin"));
+    const isTeam = adminToken ? await isAdminSessionToken(adminToken).catch(() => false) : false;
+    await recordPageView({
+      visitorId,
+      path: body.path,
+      referrer: body.referrer ?? null,
+      utmSource: body.utm ?? null,
+      ipAddress: meta.ipAddress,
+      ownHosts,
+      userAgent: meta.userAgent,
+      isBot: isBot(meta.userAgent, body.wd === true),
+      isTeam,
+      notFound: body.notFound === true,
+      screen: body.screen ?? null,
+      language: body.lang ?? null,
+      hints: { model: body.model ?? null, platformVersion: body.osVersion ?? null },
+    });
   } catch (error) {
     logger.error("visit not recorded", { error: String(error) });
   }

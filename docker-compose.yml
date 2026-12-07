@@ -100,8 +100,12 @@ services:
       # A scoped key (see docs/DEPLOYMENT.md); falls back to the master key for local runs.
       MEILISEARCH_API_KEY: ${MEILISEARCH_APP_KEY:-${MEILI_MASTER_KEY}}
       MEDIA_STORAGE_DIR: /app/.data/media
+      GEOIP_DIR: /app/.data/geoip
+      GEOIP_DOWNLOAD: ${GEOIP_DOWNLOAD:-true}
     volumes:
       - media-data:/app/.data/media
+      # DB-IP Lite databases for the Visits area (re-downloadable, not backed up).
+      - geoip-data:/app/.data/geoip
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:
@@ -115,6 +119,7 @@ services:
         condition: service_healthy
 
 volumes:
+  geoip-data:
   postgres-data:
   redis-data:
   meili-data:

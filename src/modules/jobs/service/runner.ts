@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { processProductImports } from "@/modules/catalog/service/product-import";
 import { expireUnpaidOrders } from "@/modules/sales/service/checkout";
 import { productIndexMissing, rebuildProductIndex } from "@/modules/search/service/product-search";
+import { updateGeoDatabases } from "@/modules/visits/service/geo";
 import { purgeOldVisits } from "@/modules/visits/service/visits";
 import { OUTBOX_HANDLERS } from "./handlers";
 import { dispatchOutbox } from "./outbox";
@@ -35,6 +36,8 @@ export const JOBS: readonly JobSpec[] = [
   { name: "imports-process", cron: "* * * * *", expireInSeconds: 600, run: () => processProductImports() },
   // Deletes store visit log rows (with IP addresses) older than the retention period; daily totals stay.
   { name: "visits-purge", cron: "15 4 * * *", expireInSeconds: 900, run: () => purgeOldVisits() },
+  // Fetches the free DB-IP Lite city and ISP databases when missing or a month old (no visitor data is sent).
+  { name: "geoip-update", cron: "10 */6 * * *", expireInSeconds: 1800, run: () => updateGeoDatabases() },
 ];
 
 type RunnerState = "off" | "starting" | "running" | "retrying";

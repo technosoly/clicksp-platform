@@ -6,6 +6,7 @@
 /** Named sources the report shows on their own; anything else is "other" (with its site name). */
 export const NAMED_SOURCES = [
   "google",
+  "gmail",
   "bing",
   "yandex",
   "duckduckgo",
@@ -35,6 +36,7 @@ export function isVisitSource(value: string): value is VisitSource {
 /** Site domains (the domain itself or any subdomain of it) per source. */
 const DOMAINS: Record<NamedSource, readonly string[]> = {
   google: [],
+  gmail: ["mail.google.com"],
   bing: ["bing.com"],
   yandex: [],
   duckduckgo: ["duckduckgo.com"],
@@ -53,9 +55,15 @@ const DOMAINS: Record<NamedSource, readonly string[]> = {
   emalls: ["emalls.ir"],
 };
 
-/** Android apps that open links with an android-app:// referrer, by package prefix. */
+/**
+ * Android apps that open links with an android-app:// referrer, by package
+ * prefix. Only the Google app (search, Discover, Lens) counts as Google;
+ * Gmail is its own source, and other Google apps (Messages, Chrome, Docs ...)
+ * are "other" with the app's package name.
+ */
 const APPS: readonly (readonly [string, NamedSource])[] = [
-  ["com.google.", "google"],
+  ["com.google.android.googlequicksearchbox", "google"],
+  ["com.google.android.gm", "gmail"],
   ["com.instagram.", "instagram"],
   ["org.telegram.", "telegram"],
   ["org.thunderdog.challegram", "telegram"],
@@ -75,6 +83,7 @@ const within = (host: string, domain: string) => host === domain || host.endsWit
 
 /** The source of a site name (lowercase, without "www."), or null when it is not a named one. */
 export function sourceOfHost(host: string): NamedSource | null {
+  if (within(host, "mail.google.com")) return "gmail";
   // Search engines with many country domains: google.com, google.co.uk, news.google.com ...
   if (/(^|\.)google(\.[a-z]{2,3}){1,2}$/.test(host)) return "google";
   if (/(^|\.)yandex(\.[a-z]{2,3}){1,2}$/.test(host)) return "yandex";
@@ -87,7 +96,7 @@ export function sourceOfHost(host: string): NamedSource | null {
 export interface ClassifiedSource {
   /** "internal" means a page of this site (the visit goes on). */
   source: VisitSource | "internal";
-  /** The referring site, for "other" and named sources; null for direct and internal. */
+  /** The referring site (or app package), for "other" and named sources; null for direct and internal. */
   host: string | null;
 }
 
@@ -116,8 +125,9 @@ export function classifySource(input: { referrer: string | null; utmSource?: str
   }
   if (url.protocol === "android-app:") {
     const pkg = url.hostname.toLowerCase();
-    const app = APPS.find(([prefix]) => pkg.startsWith(prefix));
-    return app ? { source: app[1], host: null } : { source: "other", host: pkg.slice(0, 255) || null };
+    // "com.instagram." covers every package under it; "com.google.android.gm" is that app (and its sub-packages) only.
+    const app = APPS.find(([prefix]) => (prefix.endsWith(".") ? pkg.startsWith(prefix) : pkg === prefix || pkg.startsWith(`${prefix}.`)));
+    return { source: app ? app[1] : "other", host: pkg.slice(0, 255) || null };
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return { source: "direct", host: null };
   const host = cleanHost(url.hostname);
@@ -130,10 +140,14 @@ export function classifySource(input: { referrer: string | null; utmSource?: str
  * Crawlers, link previews, monitoring and scripts. Most never run the page's
  * script that reports a visit; this catches the ones that do.
  */
-const BOT = /bot|crawl|spider|slurp|scrape|preview|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|facebookexternalhit|embedly|python|curl|wget|httpclient|axios|node-fetch|go-http|okhttp|java\/|phantomjs|selenium|puppeteer|playwright/i;
+const BOT = /bot|crawl|spider|slurp|scrape|preview|headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|facebookexternalhit|embedly|python|curl|wget|httpclient|axios|node-fetch|go-http|okhttp|java\/|phantomjs|selenium|puppeteer|playwright|google-|-google|googleother|google web preview|google favicon|feedfetcher|mediapartners|bingpreview|petalsearch|bytespider|ahrefs|semrush|mj12|dataprovider|zgrab|masscan|nmap|censys|httpx|scanner/i;
 
-export function isBot(userAgent: string | null): boolean {
-  return !userAgent || userAgent.length < 10 || BOT.test(userAgent);
+/**
+ * Whether a page view looks automated: a crawler, preview or monitoring
+ * user agent, or a browser driven by automation (navigator.webdriver).
+ */
+export function isBot(userAgent: string | null, webdriver = false): boolean {
+  return webdriver || !userAgent || userAgent.length < 10 || BOT.test(userAgent);
 }
 
 /** Paths that are not store pages: the admin panel, API, files. */
