@@ -574,7 +574,7 @@
   },
   "AdminVisits": {
     "title": "Visits",
-    "intro": "Store visit statistics in Tehran time. A visit is one arrival at the site (it ends after 30 minutes idle); pages counts every page viewed. Bots and admin pages are not counted.",
+    "intro": "Store visit statistics in Tehran time. A visit is one arrival at the site (it ends after 30 minutes idle); pages counts every page viewed. Bots, your own and your team's visits (while signed in to the admin panel) and admin pages are not counted.",
     "period": {
       "today": "Today",
       "week": "This week",
@@ -591,7 +591,7 @@
     "visits": "Visits",
     "pageViews": "Pages",
     "logTitle": "Visit log",
-    "logHelp": "Each row is one visit with its IP address, source and first page. For privacy this log is kept for {days} days only; the daily totals above stay.",
+    "logHelp": "Each row is one visit: exact time, an anonymous visitor code (to spot the same browser returning), IP, approximate city and network, device, source and first page. Details lists every page viewed and the full browser string. Visitors' names are not known. For privacy this log is kept for {days} days only; the daily totals above stay.",
     "time": "Time",
     "ip": "IP",
     "sourceColumn": "Source",
@@ -604,6 +604,7 @@
     "pageOf": "Page {page} of {pages}",
     "source": {
       "google": "Google",
+      "gmail": "Gmail",
       "bing": "Bing",
       "yandex": "Yandex",
       "duckduckgo": "DuckDuckGo",
@@ -622,7 +623,35 @@
       "emalls": "Emalls",
       "direct": "Direct",
       "other": "Other sites"
-    }
+    },
+    "visitor": "Visitor",
+    "visitorCodeHelp": "Anonymous code of the visitor's browser; the same browser keeps the same code when it returns.",
+    "place": "Place and network (approx.)",
+    "device": "Device",
+    "deviceType": {
+      "mobile": "Phone",
+      "tablet": "Tablet",
+      "desktop": "Computer"
+    },
+    "pagesAndTime": "{pages} pages · {time}",
+    "durationSeconds": "{n} s",
+    "durationMinutes": "{n} min",
+    "newVisitor": "First visit",
+    "returning": "Visit {n}",
+    "bot": "Bot",
+    "team": "Admin",
+    "notFound": "Page not found",
+    "details": "Details",
+    "whoTabs": "Visitor type",
+    "who": {
+      "people": "Visitors",
+      "team": "You and your team",
+      "bots": "Bots",
+      "all": "All"
+    },
+    "listSeparator": ", ",
+    "geoCredit": "City and network are looked up from the IP on this server (the IP is not sent anywhere) and are approximate; VPNs make them wrong.",
+    "geoCreditLink": "IP Geolocation by DB-IP"
   },
   "AdminAccount": {
     "title": "My account",

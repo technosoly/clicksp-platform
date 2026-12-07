@@ -59,6 +59,18 @@ export const serverEnvSchema = z.object({
    */
   MEDIA_STORAGE_DIR: z.string().default(".data/media"),
 
+  /**
+   * Where the free DB-IP Lite databases (IP to city, IP to ISP) are kept for
+   * the admin Visits area. Lookups happen on this server; visitor IPs are
+   * never sent anywhere. GEOIP_DOWNLOAD=false stops the monthly download from
+   * download.db-ip.com (place the .mmdb files in GEOIP_DIR by hand instead).
+   */
+  GEOIP_DIR: z.string().default(".data/geoip"),
+  GEOIP_DOWNLOAD: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().optional(),
   S3_BUCKET: z.string().optional(),

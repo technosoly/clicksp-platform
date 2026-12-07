@@ -94,6 +94,19 @@ export async function resolveSession(
   };
 }
 
+/**
+ * Read-only check of a session token: the user id when the session is of the
+ * expected kind, active and its user active. Unlike resolveSession it never
+ * refreshes last_seen_at or revokes anything, so it cannot keep an idle
+ * session alive (used to flag the team's own store page views).
+ */
+export async function peekSession(token: string | undefined, kind: SessionKind, policy: SecurityPolicy, now = new Date()): Promise<string | null> {
+  if (!token || token.length < 20 || token.length > 100) return null;
+  const session = await findSessionByTokenHash(db(), sha256Hex(token));
+  if (!session || session.kind !== kind || session.user.status !== "active") return null;
+  return sessionState(kind, session, now, policy) === "active" ? session.userId : null;
+}
+
 /** Logout: revokes the session behind the token (if any). */
 export async function endSession(token: string | undefined, kind: SessionKind, now = new Date()): Promise<string | null> {
   if (!token) return null;

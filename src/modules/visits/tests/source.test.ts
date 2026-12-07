@@ -13,7 +13,10 @@ describe("classifySource", () => {
     expect(c("https://torob.com/p/123").source).toBe("torob");
     expect(c("https://t.co/abc").source).toBe("x");
     expect(c("android-app://org.telegram.messenger/").source).toBe("telegram");
-    expect(c("android-app://com.google.android.gm/").source).toBe("google");
+    expect(c("android-app://com.google.android.googlequicksearchbox/").source).toBe("google");
+    expect(c("android-app://com.google.android.gm/")).toEqual({ source: "gmail", host: "com.google.android.gm" });
+    expect(c("https://mail.google.com/").source).toBe("gmail");
+    expect(c("android-app://com.google.android.apps.messaging/")).toEqual({ source: "other", host: "com.google.android.apps.messaging" });
   });
 
   it("keeps the site name of other referrers", () => {
@@ -69,5 +72,14 @@ describe("what is counted", () => {
     for (const path of ["/fa/admin", "/en/admin/visits", "/admin", "/api/visits", "/_next/static/x", "/logo.png", "//evil.com", "fa", "/fa/\u202Etxt"]) {
       expect(isTrackedPath(path)).toBe(false);
     }
+  });
+});
+
+describe("isBot: Google's other crawlers and automation", () => {
+  it("flags them, not ordinary phones", () => {
+    expect(isBot("Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)")).toBe(true);
+    expect(isBot("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GoogleOther)")).toBe(true);
+    expect(isBot("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/158.0.0.0 Mobile Safari/537.36", true)).toBe(true);
+    expect(isBot("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/31.0 Chrome/148.0.0.0 Mobile Safari/537.36")).toBe(false);
   });
 });

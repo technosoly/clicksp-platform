@@ -26,6 +26,8 @@ Upload limits and caching to set at the reverse proxy (Phase 10):
   - `outbox-dispatch`, every minute: hands outbox events to the module that handles their topic. Events no module handles yet wait in `outbox_events`. A failing event is retried with a growing delay (30 s doubling, at most an hour) and after 10 attempts is left as `failed` with its last error, for a person to look at.
   - `orders-expire`, every 5 minutes: releases the stock of unpaid orders whose payment window has passed.
   - `imports-process`, every minute and right after an upload or confirmation: checks uploaded product import files (Excel or CSV) and applies confirmed ones, about 50 seconds per run (a large file carries on in the next run). Uploaded import files are private files under `private/imports/` in the media storage; back them up with the rest of the media.
+  - `visits-purge`, 04:15 every night: deletes visit log rows (IPs, browser details, approximate place) older than 90 days.
+  - `geoip-update`, every 6 hours: when the DB-IP Lite "IP to City" and "IP to ASN" databases in `GEOIP_DIR` (Compose volume `geoip-data`) are missing or a month old, downloads this month's files from `download.db-ip.com` (about 130 MB, CC BY 4.0). Nothing about visitors is sent; lookups happen on the server. A failed download keeps the old files; without them the Visits area just leaves place and network empty. `GEOIP_DOWNLOAD=false` stops the download (copy `dbip-city-lite.mmdb` and `dbip-asn-lite.mmdb` into the volume by hand instead).
   - `search-rebuild`, 03:30 every night, and once on the first start with a search engine: rebuilds the product index.
   - `JOBS_ENABLED=false` turns the runner off (for example in a one-off maintenance container).
   - If the database isn't reachable when the app starts, the runner keeps retrying (1 minute, doubling to 10 minutes) while the site serves. `/api/health` shows its state in `jobs` (`running`, `starting`, `retrying` or `off`); alert when it isn't `running`.
@@ -101,9 +103,10 @@ The terminal registered at Zarinpal must be for the site's domain (`APP_URL`), b
 | Time server (NTP) for the server clock | always (admin two-factor codes need the clock right to about 30 seconds) | Ubuntu's default `ntp.ubuntu.com` is abroad | the hosting provider's NTP server, see "If the international internet is cut" |
 | Google Maps embed (`www.google.com/maps/embed`) | visitor's browser only, and only after they press "Show Google map" on the Contact page, when an admin has pasted an embed code | may be unreachable when international internet is cut | the Contact page draws its own map picture and shows the phones and the map-app links (the address is in the footer) (Google Maps, Neshan, Balad) without loading anything from another site; every page's CSP allows frames from `https://www.google.com/maps/embed` (and no other origin), because a link to the Contact page navigates on the client and the browser keeps the first page's policy |
 | Addresses used in the page builder's custom code (HTML / custom code elements, site-wide custom code) | only if the Super Admin adds code that loads from another site; it runs in an isolated frame (ADR 0005) | depends on the address the Super Admin chose | none needed: without it the rest of the page works; prefer code that loads nothing from abroad |
+| DB-IP Lite databases (`download.db-ip.com`, HTTPS) | the `geoip-update` job, at most once a month when it succeeds | foreign site; may be unreachable or slow | the Visits area works without them (place and network stay empty); copy the `.mmdb` files into the `geoip-data` volume by hand, or set `GEOIP_DOWNLOAD=false` |
 | Google Fonts, CDNs, foreign SaaS | not used | n/a | n/a |
 
-The running app has **no** runtime dependency on foreign services (the server's clock needs a reachable time server, see below).
+The running app has **no** runtime dependency on foreign services (the server's clock needs a reachable time server, see below; the monthly DB-IP download is optional).
 
 ## If the international internet is cut
 
