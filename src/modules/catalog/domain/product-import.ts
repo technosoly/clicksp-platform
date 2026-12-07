@@ -142,7 +142,7 @@ const isOleFile = (bytes: Uint8Array) => bytes.length >= 4 && bytes[0] === 0xd0 
 function readTable(bytes: Uint8Array): { table: string[][] } | { error: ImportFileError } {
   if (isOleFile(bytes)) return { error: "old_or_locked" };
   if (looksLikeXlsx(bytes)) {
-    const sheet = readXlsx(bytes, { maxRows: 100_000, maxColumns: IMPORT_LIMITS.fields });
+    const sheet = readXlsx(bytes, { maxRows: 100_000, maxColumns: IMPORT_LIMITS.fields, maxCellChars: IMPORT_LIMITS.cell * 2 });
     if ("error" in sheet) return { error: sheet.error === "encrypted" ? "old_or_locked" : sheet.error === "no_sheet" ? "empty" : sheet.error };
     if (sheet.truncated) return { error: "too_many_rows" };
     return { table: sheet.rows };
@@ -152,7 +152,8 @@ function readTable(bytes: Uint8Array): { table: string[][] } | { error: ImportFi
   const table = parseCsv(text, IMPORT_LIMITS.fields);
   if (table === null) return { error: "malformed" };
   if (table === "too_wide") return { error: "too_many_columns" };
-  return { table };
+  // Every cell is cut before any further work, so one huge cell costs nothing later.
+  return { table: table.map((row) => row.map((cell) => cell.slice(0, IMPORT_LIMITS.cell * 2))) };
 }
 
 /** Reads the whole file: header (when there is one), then one entry per non-empty row. */

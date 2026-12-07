@@ -25,9 +25,11 @@ export interface XlsxReadLimits {
   maxRows: number;
   /** Columns after which a row is cut (A = 1). */
   maxColumns: number;
+  /** Characters kept of each cell (the rest is dropped). */
+  maxCellChars: number;
 }
 
-const DEFAULT_LIMITS: XlsxReadLimits = { partBytes: 32 * 1024 * 1024, totalBytes: 64 * 1024 * 1024, maxRows: 100_000, maxColumns: 200 };
+const DEFAULT_LIMITS: XlsxReadLimits = { partBytes: 32 * 1024 * 1024, totalBytes: 64 * 1024 * 1024, maxRows: 100_000, maxColumns: 200, maxCellChars: 32_767 };
 
 // ---------------------------------------------------------------------------
 // ZIP
@@ -122,36 +124,65 @@ export function decodeXmlText(text: string): string {
     .replace(/_x([0-9a-fA-F]{4})_/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 }
 
-/** Elements named `name` (any namespace prefix): their attribute text and inner XML. Not for elements nested in themselves. */
+/** Longest attribute text of one element; spreadsheet tags have short ones, so longer means a broken or hostile file. */
+const MAX_ATTRS = 4096;
+
+/**
+ * Elements named `name` (any namespace prefix): their attribute text and
+ * inner XML. Not for elements nested in themselves. Linear in the input:
+ * the patterns have no unbounded part that can be retried, the end of an
+ * opening tag is found with indexOf, and an element left open ends the scan.
+ */
 function elements(xml: string, name: string): { attrs: string; inner: string }[] {
-  const open = new RegExp(`<(?:[A-Za-z_][\\w.-]*:)?${name}(?=[\\s/>])([^>]*)>`, "g");
-  const close = new RegExp(`</(?:[A-Za-z_][\\w.-]*:)?${name}\\s*>`, "g");
+  const open = new RegExp(`<(?:[A-Za-z_][\\w.-]{0,64}:)?${name}(?=[\\s/>])`, "g");
+  const close = new RegExp(`</(?:[A-Za-z_][\\w.-]{0,64}:)?${name}\\s{0,64}>`, "g");
   const found: { attrs: string; inner: string }[] = [];
   let match: RegExpExecArray | null;
   while ((match = open.exec(xml)) !== null) {
-    const attrs = match[1]!;
+    const tagEnd = xml.indexOf(">", open.lastIndex);
+    if (tagEnd === -1) break;
+    if (tagEnd - open.lastIndex > MAX_ATTRS) throw new ZipError("not_xlsx");
+    const attrs = xml.slice(open.lastIndex, tagEnd);
     if (attrs.endsWith("/")) {
       found.push({ attrs: attrs.slice(0, -1), inner: "" });
+      open.lastIndex = tagEnd + 1;
       continue;
     }
-    close.lastIndex = open.lastIndex;
+    close.lastIndex = tagEnd + 1;
     const end = close.exec(xml);
     if (!end) break;
-    found.push({ attrs, inner: xml.slice(open.lastIndex, end.index) });
+    found.push({ attrs, inner: xml.slice(tagEnd + 1, end.index) });
     open.lastIndex = close.lastIndex;
   }
   return found;
 }
 
 function attr(attrs: string, name: string): string | null {
-  const match = new RegExp(`(?:^|\\s)(?:[A-Za-z_][\\w.-]*:)?${name}\\s*=\\s*("([^"]*)"|'([^']*)')`).exec(attrs);
+  // attrs is at most MAX_ATTRS long (see elements), so this stays cheap.
+  const match = new RegExp(`(?:^|\\s)(?:[A-Za-z_][\\w.-]{0,64}:)?${name}\\s*=\\s*("([^"]*)"|'([^']*)')`).exec(attrs);
   return match ? decodeXmlText(match[2] ?? match[3] ?? "") : null;
 }
 
-/** The text of a shared or inline string: every <t> run, without phonetic hints. */
+/** The text of a shared or inline string: every <t> run, without phonetic hints (<rPh>). */
 function stringText(xml: string): string {
-  const withoutPhonetic = xml.replace(/<(?:[A-Za-z_][\w.-]*:)?rPh\b[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?rPh\s*>/g, "");
-  return elements(withoutPhonetic, "t")
+  if (!xml.includes("rPh")) return elements(xml, "t").map((t) => decodeXmlText(t.inner)).join("");
+  // Keep only what lies outside <rPh>...</rPh>, in one pass; a hint left open drops the rest.
+  const open = /<(?:[A-Za-z_][\w.-]{0,64}:)?rPh(?=[\s/>])/g;
+  const close = /<\/(?:[A-Za-z_][\w.-]{0,64}:)?rPh\s{0,64}>/g;
+  const kept: string[] = [];
+  let from = 0;
+  let match: RegExpExecArray | null;
+  open.lastIndex = 0;
+  while ((match = open.exec(xml)) !== null) {
+    kept.push(xml.slice(from, match.index));
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(xml);
+    from = end ? close.lastIndex : xml.length;
+    if (!end) break;
+    open.lastIndex = from;
+  }
+  if (from < xml.length) kept.push(xml.slice(from));
+  return elements(kept.join(""), "t")
     .map((t) => decodeXmlText(t.inner))
     .join("");
 }
@@ -237,7 +268,7 @@ export function readXlsx(bytes: Uint8Array, limits: Partial<XlsxReadLimits> = {}
         else if (type === "e") value = "";
         else value = v ? numberText(decodeXmlText(v.inner)) : "";
         while (cells.length < col) cells.push("");
-        cells[col] = value;
+        cells[col] = value.slice(0, max.maxCellChars);
       }
       while (cells.length > 0 && cells[cells.length - 1] === "") cells.pop();
       rows.push(cells);
