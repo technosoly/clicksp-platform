@@ -137,8 +137,7 @@ function elements(xml: string, name: string): { attrs: string; inner: string }[]
   const open = new RegExp(`<(?:[A-Za-z_][\\w.-]{0,64}:)?${name}(?=[\\s/>])`, "g");
   const close = new RegExp(`</(?:[A-Za-z_][\\w.-]{0,64}:)?${name}\\s{0,64}>`, "g");
   const found: { attrs: string; inner: string }[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = open.exec(xml)) !== null) {
+  while (open.exec(xml) !== null) {
     const tagEnd = xml.indexOf(">", open.lastIndex);
     if (tagEnd === -1) break;
     if (tagEnd - open.lastIndex > MAX_ATTRS) throw new ZipError("not_xlsx");

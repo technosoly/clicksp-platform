@@ -191,10 +191,10 @@ const detailsSchema = (options: DetailsOptions) => (options.allowNoCategory ? un
 export async function createProduct(
   actor: Actor,
   input: ProductDetailsInput & { sku: string; price: string; compareAtPrice: string; options?: VariantOptionsInput },
-  options: DetailsOptions = {},
+  detailsOptions: DetailsOptions = {},
 ): Promise<ProductResult & { priceStatus?: "applied" | "proposed" | "none"; variantId?: string }> {
   const userId = adminId(actor, "product.create");
-  const parsed = detailsSchema(options).safeParse(input);
+  const parsed = detailsSchema(detailsOptions).safeParse(input);
   if (!parsed.success) {
     await allowedCategories(actor, "product.create");
     return { status: "invalid", field: firstIssue(parsed.error) };
