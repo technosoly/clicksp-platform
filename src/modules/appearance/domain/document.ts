@@ -223,6 +223,21 @@ export function validateDocument(input: unknown, messageAt: (key: string, locale
   return { document: cleanDocument(doc) };
 }
 
+/**
+ * Drops styles of pages and parts the site no longer has (for example parts a
+ * redesign removed). Stored drafts and revisions can still hold them; left in,
+ * validateDocument would refuse every later save of the whole document.
+ */
+export function dropRetired(doc: LookDocument): LookDocument {
+  const pages: LookDocument["pages"] = {};
+  for (const [page, look] of Object.entries(doc.pages) as [PageKey, PageLook | undefined][]) {
+    if (!look || !(PAGE_KEYS as readonly string[]).includes(page)) continue;
+    const elements = look.elements ? Object.fromEntries(Object.entries(look.elements).filter(([el]) => elementOf(page, el))) : undefined;
+    pages[page] = { ...look, ...(elements ? { elements } : {}) };
+  }
+  return { ...doc, pages };
+}
+
 /** Drops empty entries so stored documents stay small and comparable. */
 export function cleanDocument(doc: LookDocument): LookDocument {
   const pages: LookDocument["pages"] = {};
@@ -249,10 +264,10 @@ export function cleanDocument(doc: LookDocument): LookDocument {
   return { v: 1, tokens: { ...doc.tokens }, pages, text, ...(global ? { global } : {}) };
 }
 
-/** A stored document, or the empty one when it no longer matches the schema (then nothing custom shows). */
+/** A stored document without retired pages and parts, or the empty one when it no longer matches the schema (then nothing custom shows). */
 export function readDocument(value: unknown): LookDocument {
   const parsed = LookDocument.safeParse(value);
-  return parsed.success ? (parsed.data as LookDocument) : EMPTY_DOCUMENT;
+  return parsed.success ? dropRetired(parsed.data as LookDocument) : EMPTY_DOCUMENT;
 }
 
 // CSS output ------------------------------------------------------------------------------------

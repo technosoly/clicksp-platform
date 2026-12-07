@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkCss, checkText, cleanDocument, documentCss, EMPTY_DOCUMENT, messageArgs, pageCss, readDocument, toIcu, tokensCss, validateDocument, type LookDocument } from "../domain/document";
+import { checkCss, checkText, cleanDocument, documentCss, dropRetired, EMPTY_DOCUMENT, messageArgs, pageCss, readDocument, toIcu, tokensCss, validateDocument, type LookDocument } from "../domain/document";
 import { messageAt, withOverrides, type Messages } from "../domain/messages";
 import { isEditableTextKey } from "../domain/registry";
 
@@ -77,6 +77,22 @@ describe("wording", () => {
 });
 
 describe("documents", () => {
+  it("drops styles of parts the site no longer has, so a later save isn't refused", () => {
+    const stored = doc({
+      pages: {
+        about: { elements: { story: { desktop: { color: "#111111" } }, tagline: { desktop: { hidden: true } } } },
+        footer: { elements: { reach: { desktop: { order: 2 } }, quick: { desktop: { order: 3 } } } },
+        ["retiredPage" as "home"]: { css: "a { color: #000; }" },
+      },
+    });
+    expect("error" in validateDocument(stored, builtIn)).toBe(true);
+    const clean = dropRetired(stored);
+    expect(clean.pages).toEqual({ about: { elements: {} }, footer: { elements: { reach: { desktop: { order: 2 } }, quick: { desktop: { order: 3 } } } } });
+    expect(validateDocument(clean, builtIn)).not.toHaveProperty("error");
+    expect(readDocument(stored).pages.about?.elements).toEqual({});
+  });
+
+
   it("accepts element styles, custom CSS and wording for editable messages", () => {
     expect(isEditableTextKey("Shop.categories")).toBe(true);
     const input = doc({

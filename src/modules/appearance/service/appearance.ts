@@ -7,7 +7,7 @@ import { logger } from "@/lib/logger";
 import { recordAudit } from "@/modules/audit/service/audit";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
-import { cleanDocument, EMPTY_DOCUMENT, readDocument, validateDocument, type DocumentProblem, type LookDocument } from "../domain/document";
+import { cleanDocument, dropRetired, EMPTY_DOCUMENT, LookDocument, readDocument, validateDocument, type DocumentProblem } from "../domain/document";
 import { editableTexts, messageAt, type Messages } from "../domain/messages";
 import { PAGE_KEYS, type PageKey } from "../domain/registry";
 import { insertRevision, latestRevision, listRevisions, lockDraft, readDraft, revisionByNo, writeDraft } from "../repo/appearance-repo";
@@ -70,7 +70,8 @@ export type SaveResult = { status: "ok"; version: number } | { status: "conflict
 /** Saves the working draft. Changing any page's custom CSS also needs appearance.code (fresh two-factor check). */
 export async function saveAppearanceDraft(actor: Actor, input: unknown, version: number): Promise<SaveResult> {
   const userId = await allow(actor, "appearance.edit");
-  const checked = validateDocument(input, builtIn);
+  const parsed = LookDocument.safeParse(input);
+  const checked = validateDocument(parsed.success ? dropRetired(parsed.data as LookDocument) : input, builtIn);
   if ("error" in checked) return { status: "invalid", error: checked.error };
   const current = await readDraft(db());
   const before = current ? readDocument(current.document) : readDocument((await latestRevision(db()))?.document);
