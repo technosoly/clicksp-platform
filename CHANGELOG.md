@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (product import upload box)
+- The product import page (`/admin/imports`) has a large dashed upload box in place of the small browser file field: a «انتخاب فایل اکسل» button, drag and drop, the chosen file's name and size, and an immediate note for an old .xls, a non-spreadsheet or a file over 5 MB. Uploading now opens the file's check report (the preview step) straight away instead of leaving it in the list.
+
 ### Changed (product import from Excel)
 - Product import (`/admin/imports`) now reads Excel files (.xlsx; UTF-8 CSV still works) in the owner's five-column format, in this order: «کد کالا», «اسم محصول», «اسم انگلیسی محصول», «دسته بندی», «قیمت به تومان». The first row names the columns (Persian or English names, any order; spelling variants such as «دسته‌بندی» or «قیمت (تومان)» are recognized); a file without a header row is read in the order above. The file may be up to 5 MB and 5,000 rows. The sample file is `public/templates/products-import.xlsx` (columns, plus a guide sheet), made by `scripts/make-import-template.ts`.
 - Only the product code is required. Empty cells stay empty on a new product (it is created as an unpriced draft, without a category when none is given) and leave an existing product's value unchanged. A new product without a Persian name gets the English name, or the code, as its name, and the report says so.

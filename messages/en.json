@@ -1515,7 +1515,7 @@
     "intro": "Add or update many products at once from an Excel file.",
     "uploadTitle": "Upload a file",
     "uploadHelp": "Upload an Excel file (.xlsx) with the five columns below, in this order (a UTF-8 CSV file works too). The first row names the columns. Up to {rows} rows and 5 MB. Only the product code is required: an existing code updates that product and a new code creates a draft product. Empty cells stay empty (an existing product keeps its current value) and can be filled in later under Products. Nothing changes until you confirm the check report.",
-    "upload": "Upload and check",
+    "upload": "Upload and preview",
     "file": "Excel file",
     "fileHint": "An .xlsx file (or a UTF-8 .csv).",
     "template": "Download the sample Excel file",
@@ -1629,7 +1629,22 @@
       "cancelled": "The import was cancelled."
     },
     "uploaderConfirms": "Only the admin who uploaded this file can confirm it. You can cancel it.",
-    "categoryNames": "The store's main categories: {categories}"
+    "categoryNames": "The store's main categories: {categories}",
+    "dropZone": {
+      "label": "Excel file",
+      "title": "Drag and drop the Excel file here",
+      "or": "or press the button below to choose it from your phone or computer",
+      "choose": "Choose Excel file",
+      "chooseAnother": "Choose another file",
+      "change": "drop or choose another file to replace it",
+      "size": "{kb} KB",
+      "types": "Accepted files: .xlsx and .csv (up to 5 MB)",
+      "problems": {
+        "old_xls": "This is an old Excel file (.xls). Open it in Excel and use Save as › “Excel Workbook (.xlsx)”, then choose it again.",
+        "not_spreadsheet": "Only Excel (.xlsx) or CSV files can be imported.",
+        "file_too_large": "The file is larger than 5 MB. Split it into smaller files."
+      }
+    }
   },
   "AdminReturns": {
     "title": "Returns",

@@ -60,9 +60,10 @@ test("a Business Admin imports products from an Excel file", async ({ page }) =>
     },
   ]);
   await page.getByLabel("Excel file").setInputFiles({ name: `test-${id}.xlsx`, mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from(file) });
+  await expect(page.getByTestId("admin-import-file-name")).toHaveText(`test-${id}.xlsx`);
   await page.getByTestId("admin-import-upload-submit").click();
-  await expect(page.getByTestId("form-success")).toBeVisible();
-  await page.getByTestId("admin-import-jobs").getByRole("link", { name: `test-${id}.xlsx` }).click();
+  // Uploading opens the file's check report (the preview step) straight away.
+  await expect(page).toHaveURL(/\/en\/admin\/imports\/[0-9a-f-]{36}$/);
 
   // The page refreshes itself while the file is checked.
   await expect(page.getByTestId("admin-import-status")).toHaveText("Checked", { timeout: 90_000 });
