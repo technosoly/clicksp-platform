@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (About page photo loads at once)
+- The About page header photo no longer goes through Next.js image optimization. On a cold cache (after a deploy, or after its 4-hour cache ran out) the server first re-encoded the 2400 px photo to AVIF, which kept the header empty for about 3 seconds (measured on the live site: 2.65 s server wait, photo shown at 4.4 s). It is now served as ready-made files in `public/about/v1/` (AVIF with WebP fallback, widths 640 to 2400: about 30 KB on a phone, 82 KB on a 1920 px desktop instead of 264 KB), preloaded with high priority from the page head, cached for a year (`next.config.ts`, the folder name is the version), and a 162-byte blurred copy shows the photo's colours until it arrives (`AboutPhoto`). Design and scroll motion are unchanged.
+
 ### Changed (mobile)
 - The site no longer pinch-zooms or double-tap-zooms on phones, like a native app (owner's choice): `maximum-scale=1, user-scalable=no` in the viewport, `touch-action: pan-x pan-y` on the page, and Safari's gesture events stopped for iOS, which ignores `user-scalable`. Scrolling, sliders and swipes are unchanged, and iOS no longer zooms in when a form field gets focus. This also removes zoom for low-vision visitors.
 - Opened photos still zoom: the product photo viewer as before, and pictures opened from builder sections now pinch-zoom, double-tap-zoom and drag too (`ZoomableImage`).
@@ -54,7 +57,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Page appearance editor: footer elements are now logo and name, logo, site name, quick access, quick access links, social section, social buttons, trust frame, note, page links and rights line ("Tagline" removed).
 
 ### Changed (About page redesign)
-- The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (`public/about/storefront-night-2.webp`, 2400 px WebP), shown whole on every screen, with short soft fades on its sides (1.5%) and bottom (3%). Below it, the store's statement (message `About.statement`) is one justified block aligned to the start side. Text, spacing and boxes scale together with the screen width.
+- The About page (`/fa/about`, `/en/about`) opens with a night photo of the storefront (made from `public/about/storefront-night-2.webp`, served from `public/about/v1/`), shown whole on every screen, with short soft fades on its sides (1.5%) and bottom (3%). Below it, the store's statement (message `About.statement`) is one justified block aligned to the start side. Text, spacing and boxes scale together with the screen width.
 - On desktop (1024 px and wider, unless reduced motion is on), the page scrolls as one sequence: the photo stays pinned while the statement rises over it at scroll speed and settles in its middle on a frosted glass panel, the photo fading by up to 15%; then photo and statement leave together and the promise cards follow right under the photo, each lifting into place, with a smaller gap above the footer. `AboutHeroScroll` measures the photo and statement and sets the progress; the motion is in CSS. Phones and tablets keep the static layout.
 - Removed: the dark top band with the logo, the headline, the intro, the eyebrow, the breadcrumb, "Our story", and the "What we sell" and "Have a question?" boxes. The page heading stays for screen readers.
 - The four promises (genuine parts, fitment, delivery, advice) are at the bottom of the page as light glass cards in the site colours (white to silver, brand orange icons), two per row on phones and four on wide screens.

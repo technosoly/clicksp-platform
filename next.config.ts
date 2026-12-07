@@ -49,6 +49,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", has: [{ type: "query", key: "look-preview" }], headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       // Scroll hero frames: the folder name is a version (v1, v2...), so they never change in place.
       { source: "/hero/scroll/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // About page header photo: same rule, the folder name (v1, v2...) is a version.
+      { source: "/about/v:version/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };
