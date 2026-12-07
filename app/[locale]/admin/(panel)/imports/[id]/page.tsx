@@ -5,6 +5,7 @@ import { Badge, Card, PageHeader } from "@/components/admin/admin-ui";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
 import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
+import { formatMoney } from "@/lib/money";
 import { cancelImportAction, confirmImportAction } from "@/modules/catalog/api/import-actions";
 import { getProductImport } from "@/modules/catalog/service/product-import";
 import { adminPage } from "@/modules/identity/api/admin-page";
@@ -24,7 +25,7 @@ export default async function AdminImportJobPage({ params }: { params: Promise<{
   const locale = raw === "en" ? "en" : "fa";
   const { data } = await adminPage(raw, (actor) => getProductImport(actor, id), `/admin/imports/${id}`);
   if (!data) notFound();
-  const { job, canConfirm, problems, applied } = data;
+  const { job, canConfirm, problems, applied, pending } = data;
   const t = await getTranslations("AdminImports");
   const report = (job.dryRunReport ?? {}) as Report;
   const n = (value: number | undefined) => formatCount(value ?? 0, locale);
@@ -94,6 +95,29 @@ export default async function AdminImportJobPage({ params }: { params: Promise<{
           </div>
         ) : null}
       </Card>
+
+      {pending.length > 0 ? (
+        <Card title={t("previewTitle")} description={t("previewHelp")} className="mt-4" testId="admin-import-preview">
+          <ul className="divide-y text-sm">
+            {pending.map((row) => (
+              <li key={row.rowNumber} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2" data-testid="admin-import-preview-row">
+                <span className="font-medium">{t("row", { number: n(row.rowNumber) })}</span>
+                <span dir="ltr" className="font-mono text-muted-foreground">
+                  {row.sku}
+                </span>
+                {row.action ? <Badge tone={row.action === "create" ? "success" : "brand"}>{t(`action.${row.action}`)}</Badge> : null}
+                <span dir="auto" className="min-w-0 truncate">
+                  {row.title}
+                </span>
+                <span data-testid="admin-import-preview-category">{row.categoryName ?? t("noCategory")}</span>
+                <span data-testid="admin-import-preview-price">{row.price !== null ? formatMoney(row.price, { locale, unit: "toman" }) : t("noPrice")}</span>
+                {row.errors.length > 0 ? <span className="basis-full text-muted-foreground">{row.errors.map(rowError).join(t("separator"))}</span> : null}
+              </li>
+            ))}
+          </ul>
+          {job.validRows > pending.length ? <p className="mt-2 text-sm text-muted-foreground">{t("previewMore", { count: n(job.validRows - pending.length) })}</p> : null}
+        </Card>
+      ) : null}
 
       {problems.length > 0 ? (
         <Card title={t("problemsTitle")} description={t("problemsHelp")} className="mt-4" testId="admin-import-problems">

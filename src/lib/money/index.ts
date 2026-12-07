@@ -225,6 +225,18 @@ export function parseMoneyInput(input: string, unit: DisplayUnit): Rial {
   return unit === "toman" ? fromToman(cleaned) : rial(cleaned);
 }
 
+/**
+ * The plain ASCII text an admin would type for this amount in the given
+ * unit, so that parseMoneyInput(toMoneyInput(x, unit), unit) === x.
+ * Non-negative amounts only.
+ */
+export function toMoneyInput(amount: Rial, unit: DisplayUnit): string {
+  if (amount < 0n) throw new MoneyError("Negative amount");
+  if (unit === "rial") return amount.toString();
+  const { whole, remainderRial } = toToman(amount);
+  return remainderRial === 0n ? whole.toString() : `${whole}.${remainderRial}`;
+}
+
 export interface FormatMoneyOptions {
   /** Language of the label and default digit set. */
   locale: MoneyLocale;

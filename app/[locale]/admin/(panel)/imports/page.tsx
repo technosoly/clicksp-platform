@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/i18n/dates";
 import { formatCount } from "@/lib/i18n/numbers";
 import { Link } from "@/lib/i18n/navigation";
 import { uploadImportAction } from "@/modules/catalog/api/import-actions";
-import { IMPORT_COLUMNS, IMPORT_LIMITS } from "@/modules/catalog/domain/product-import";
+import { IMPORT_COLUMNS, IMPORT_HEADERS, IMPORT_LIMITS } from "@/modules/catalog/domain/product-import";
 import { listProductImports } from "@/modules/catalog/service/product-import";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { isRunning, STATUS_TONE } from "./status";
@@ -15,7 +15,8 @@ export default async function AdminImportsPage({ params }: { params: Promise<{ l
   const { locale: raw } = await params;
   setRequestLocale(raw);
   const locale = raw === "en" ? "en" : "fa";
-  const { data: jobs } = await adminPage(raw, (actor) => listProductImports(actor), "/admin/imports");
+  const { data } = await adminPage(raw, (actor) => listProductImports(actor, locale), "/admin/imports");
+  const { jobs, mainCategories } = data;
   const t = await getTranslations("AdminImports");
   return (
     <>
@@ -24,24 +25,28 @@ export default async function AdminImportsPage({ params }: { params: Promise<{ l
       <Card title={t("uploadTitle")} description={t("uploadHelp", { rows: formatCount(IMPORT_LIMITS.rows, locale) })}>
         <ActionForm action={uploadImportAction} submitLabel={t("upload")} testId="admin-import-upload" namespace="AdminImports">
           <Field label={t("file")} htmlFor="import-file" hint={t("fileHint")}>
-            <input id="import-file" name="file" type="file" accept=".csv,text/csv" required className="block w-full text-sm" />
+            <input id="import-file" name="file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required className="block w-full text-sm" />
           </Field>
         </ActionForm>
         <div className="mt-4 space-y-2 text-sm">
-          <a href="/templates/products-import.csv" download className="font-medium underline" data-testid="admin-import-template">
+          <a href="/templates/products-import.xlsx" download className="font-medium underline" data-testid="admin-import-template">
             {t("template")}
           </a>
-          <ul className="list-disc space-y-1 ps-5 text-muted-foreground">
+          <p className="font-medium">{t("columnsTitle")}</p>
+          <ol className="list-decimal space-y-1 ps-5 text-muted-foreground">
             {IMPORT_COLUMNS.map((column) => (
               <li key={column}>
-                <code dir="ltr" className="font-mono text-foreground">
-                  {column}
-                </code>
+                <span className="font-medium text-foreground">{IMPORT_HEADERS[column][0]}</span>
                 {": "}
                 {t(`columns.${column}`)}
+                {column === "category" && mainCategories.length > 0 ? (
+                  <span className="block" data-testid="admin-import-main-categories">
+                    {t("categoryNames", { categories: mainCategories.join(t("separator")) })}
+                  </span>
+                ) : null}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </Card>
       <Card title={t("jobsTitle")} className="mt-4" testId="admin-import-jobs">
