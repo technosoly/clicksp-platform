@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Privacy: the visit log with IP addresses is kept for 90 days and then deleted by the nightly `visits-purge` job; the daily totals (no personal data) are kept.
 
 ### Fixed (page builder)
+- Every change in the builder was refused with "Page settings: setting is incomplete or invalid" when the stored look document still held styles for parts a redesign removed (the old About page's story, tagline and call to action). Styles of retired pages and parts are now dropped when the look document is read and before it is checked and saved, so saving and publishing work again.
 - The checkout page and information pages open in the builder's canvas (the checkout is drawn without a cart or signed-in customer there; an information page that isn't written yet shows a sample); the editor previews the first written information page.
 - The canvas waits for slow connections instead of declaring the page unopenable after 20 seconds, says when it is slow and offers "Try again"; it no longer reloads after publishing.
 - One element or settings panel that can't be drawn (a half-typed value, an unexpected stored value) no longer takes down the canvas or the editor.

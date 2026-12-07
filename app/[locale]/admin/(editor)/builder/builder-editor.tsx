@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 import { publishAction, restoreAction, saveDraftAction } from "@/modules/appearance/api/appearance-actions";
-import { checkCss, checkText, cleanDocument, documentCss as lookCss, pagesShownWith, type LookDocument } from "@/modules/appearance/domain/document";
+import { checkCss, checkText, cleanDocument, dropRetired, documentCss as lookCss, pagesShownWith, type LookDocument } from "@/modules/appearance/domain/document";
 import type { PageKey as LookPageKey } from "@/modules/appearance/domain/registry";
 import type { EditorData } from "@/modules/appearance/service/appearance";
 import { publishBuilderPageAction, restoreBuilderRevisionAction, saveBuilderDraftAction, uploadBuilderMediaAction, type BuilderActionResult } from "@/modules/pagebuilder/api/builder-actions";
@@ -78,7 +78,7 @@ function lookForSave(doc: LookDocument, saved: LookDocument, texts: Map<string, 
     const css = look.css && checkCss(look.css) !== null ? saved.pages[key]?.css : look.css;
     pages[key] = { ...look, css };
   }
-  return cleanDocument({ ...doc, pages, text });
+  return cleanDocument(dropRetired({ ...doc, pages, text }));
 }
 
 export function BuilderEditor({
