@@ -2,9 +2,9 @@ import { BuilderPage } from "@/components/builder/builder-page";
 import { PageLook } from "@/components/look/page-look";
 import { SITE_OG_IMAGE } from "@/components/store/seo";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AboutHeroScroll } from "@/components/store/info/about-hero-scroll";
+import { AboutPhoto } from "@/components/store/info/about-photo";
 import { AboutIcon, type AboutIconName } from "@/components/store/info/about-icons";
 import { shopLocale } from "@/components/store/shop-locale";
 
@@ -42,7 +42,7 @@ export default async function AboutPage({ params }: Props) {
           <div className="about-hero-inner">
             <div className="about-stage">
               <div className="about-photo">
-                <Image src="/about/storefront-night-2.webp" alt={t("photoAlt")} fill priority sizes="100vw" className="object-cover" />
+                <AboutPhoto alt={t("photoAlt")} />
               </div>
               <section className="about-statement mx-auto max-w-4xl px-5" aria-label={t("title")} data-look="about.statement" data-testid="about-statement">
                 <p className="about-statement-text text-brand-charcoal">{t("statement")}</p>
