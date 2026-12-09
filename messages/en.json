@@ -113,7 +113,8 @@
     "myPanel": "My account",
     "logout": "Sign out",
     "viewProducts": "View products",
-    "openSub": "Show what is in {name}"
+    "openSub": "Show what is in {name}",
+    "shopTitlePage": "Shop, page {page}"
   },
   "Admin": {
     "title": "Clicksp admin",
@@ -1151,6 +1152,15 @@
       "modelSearch": "Search models",
       "noMatch": "No match.",
       "sortTitle": "Sort by"
+    },
+    "more": {
+      "button": "Show more products",
+      "loading": "Loading more products…",
+      "retry": "Couldn't load, try again",
+      "shown": "You've seen {shown} of {total} products",
+      "allShown": "You've seen every product",
+      "added": "{count} more products added",
+      "earlier": "Show earlier products"
     }
   },
   "Cart": {

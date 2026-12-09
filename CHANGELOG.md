@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (shop "show more")
+- The shop page (`/shop`) no longer has previous/next page buttons. Under the 24 products a «نمایش محصولات بیشتر» button adds the next 24 below them, without leaving the page. It loads by itself (with a spinner) when it scrolls into view, the first four times; after that, or after a failed load, it waits for a tap so the footer stays reachable. A line above it shows how many of the products have been seen, with a thin progress bar; at the end it says every product has been seen. New cards fade in (not with reduced motion), a screen reader hears how many were added, and a keyboard user lands on the first new card.
+- Filters and sort start a fresh list. The back button from a product brings back the cards that had been added and the place on the page (kept for the tab's session, up to 30 minutes).
+- The button is a real link to `?page=n`, so it works without JavaScript and search engines follow it. Page 2 onward is now its own canonical page (it used to point at page 1) with the title «فروشگاه، صفحه n»; arriving there shows a «نمایش محصولات قبلی» link above the products. Filtered and sorted views stay `noindex`.
+
 ### Changed (product import upload box)
 - The product import page (`/admin/imports`) has a large dashed upload box in place of the small browser file field: a «انتخاب فایل اکسل» button, drag and drop, the chosen file's name and size, and an immediate note for an old .xls, a non-spreadsheet or a file over 5 MB. Uploading now opens the file's check report (the preview step) straight away instead of leaving it in the list.
 
