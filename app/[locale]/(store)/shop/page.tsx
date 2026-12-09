@@ -4,12 +4,13 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { ProductGrid } from "@/components/store/product-grid";
-import { ShopBrowser, ShopFilterButton, ShopFilterDrawer, ShopFilterSidebar, ShopPager, ShopResults, ShopSortSelect, type FilterPanelProps } from "@/components/store/shop-browser";
+import { ShopBrowser, ShopEarlier, ShopFilterButton, ShopFilterDrawer, ShopFilterSidebar, ShopLoadMore, ShopResults, ShopSortSelect, type FilterPanelProps } from "@/components/store/shop-browser";
 import { shopLocale } from "@/components/store/shop-locale";
 import { formatCount } from "@/lib/i18n/numbers";
-import { CURRENCY_LABELS, formatMoney, MoneyError, parseMoneyInput, type DisplayUnit, type Rial } from "@/lib/money";
-import { activeFilterCount, parseShopFilters } from "@/modules/catalog/domain/shop-filters";
-import { shopFacets, shopFiltered } from "@/modules/catalog/service/storefront";
+import { CURRENCY_LABELS, formatMoney } from "@/lib/money";
+import { activeFilterCount, parseShopFilters, shopFiltersQuery } from "@/modules/catalog/domain/shop-filters";
+import { PAGE_SIZE, shopFacets } from "@/modules/catalog/service/storefront";
+import { shopPage } from "@/components/store/shop-query";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
 export const dynamic = "force-dynamic";
@@ -19,24 +20,17 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations("Header");
+  const sp = await searchParams;
   // Filtered and sorted views are the same products: search engines index the plain shop only.
-  const filtered = Object.keys(await searchParams).some((k) => k !== "page");
+  const filtered = Object.keys(sp).some((k) => k !== "page");
+  // Each later page lists other products, so it is its own canonical page (Google's advice for "load more").
+  const page = parseShopFilters(sp).page;
+  const at = (l: string) => (page > 1 ? `/${l}/shop?page=${page}` : `/${l}/shop`);
   return {
-    title: t("shopTitle"),
-    alternates: { canonical: `/${locale}/shop`, languages: { fa: "/fa/shop", en: "/en/shop", "x-default": "/fa/shop" } },
+    title: page > 1 ? t("shopTitlePage", { page: formatCount(page, locale) }) : t("shopTitle"),
+    alternates: { canonical: at(locale), languages: { fa: at("fa"), en: at("en"), "x-default": at("fa") } },
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
   };
-}
-
-/** A typed amount in the display unit, in Rial; null when empty or not a valid amount. */
-function toRial(amount: string | null, unit: DisplayUnit): Rial | null {
-  if (!amount) return null;
-  try {
-    return parseMoneyInput(amount, unit);
-  } catch (e) {
-    if (e instanceof MoneyError) return null;
-    throw e;
-  }
 }
 
 /**
@@ -44,23 +38,16 @@ function toRial(amount: string | null, unit: DisplayUnit): Rial | null {
  * range, brand, model from the sub-categories) and a sort order, all applied
  * on the server. On wide screens sort and filters sit together in the
  * sidebar at the reading start; phones get a drawer. New results load in
- * place (see ShopBrowser).
+ * place (see ShopBrowser), and "show more" adds the next 24 under them
+ * (see ShopLoadMore).
  */
 export default async function ShopPage({ params, searchParams }: Props) {
   const { locale: raw } = await params;
   setRequestLocale(raw);
   const locale = shopLocale(raw);
   const filters = parseShopFilters(await searchParams);
-  const [t, tShop, tFilters, unit, facets] = await Promise.all([getTranslations("Header"), getTranslations("Shop"), getTranslations("Shop.filters"), getDisplayUnit(), shopFacets(locale)]);
-  const result = await shopFiltered(locale, facets, {
-    minPrice: toRial(filters.min, unit),
-    maxPrice: toRial(filters.max, unit),
-    brands: filters.brands,
-    models: filters.models,
-    sort: filters.sort,
-    page: filters.page,
-  });
-  const page = Math.min(filters.page, result.pages);
+  const [t, tFilters, unit, facets] = await Promise.all([getTranslations("Header"), getTranslations("Shop.filters"), getDisplayUnit(), shopFacets(locale)]);
+  const result = await shopPage(locale, facets, filters, unit);
   const panel: FilterPanelProps = {
     brands: facets.brands,
     models: facets.models,
@@ -70,6 +57,8 @@ export default async function ShopPage({ params, searchParams }: Props) {
     unitLabel: CURRENCY_LABELS[locale][unit],
   };
   const filtered = activeFilterCount(filters) > 0;
+  // Arriving on a later page (from a search engine or a shared link): the count includes the pages before it.
+  const shownBefore = (Math.min(filters.page, result.pages) - 1) * PAGE_SIZE;
 
   const main = (
     <ShopBrowser filters={filters}>
@@ -94,18 +83,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
               <ShopSortSelect />
             </div>
             <ShopResults>
-              <div className="space-y-6">
-                <ProductGrid products={result.products} locale={locale} unit={unit} empty={filtered ? tFilters("empty") : t("shopEmpty")} />
-                <ShopPager
-                  pages={result.pages}
-                  labels={{
-                    pagination: tShop("pagination"),
-                    previous: tShop("previous"),
-                    next: tShop("next"),
-                    pageOf: tShop("pageOf", { page: formatCount(page, locale), pages: formatCount(result.pages, locale) }),
-                  }}
-                />
-              </div>
+              <ShopEarlier />
+              <ProductGrid products={result.products} locale={locale} unit={unit} empty={filtered ? tFilters("empty") : t("shopEmpty")} />
+              {/* A fresh list whenever the filters or sort change. */}
+              <ShopLoadMore key={shopFiltersQuery(filters)} pages={result.pages} total={result.total} shown={shownBefore + result.products.length} />
             </ShopResults>
           </div>
         </div>
