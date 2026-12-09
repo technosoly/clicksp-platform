@@ -38,6 +38,11 @@
       "play": "Play slides",
       "pause": "Pause slides",
       "defaults": {
+        "ride": {
+          "title": "Ride with complete confidence",
+          "subtitle": "Hit the open road and just enjoy it",
+          "imageAlt": "A rider in a leather jacket on a black sport motorcycle on a highway at night"
+        },
         "parts": {
           "eyebrow": "Clicksp Spare Parts",
           "title": "Motorcycle spare parts and consumables",

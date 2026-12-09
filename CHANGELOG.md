@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (home slider: photo first slide)
+- The home slider opens with a photo: a rider on a night highway, with «با اطمینان کامل برانید / بزن به دل جاده و فقط لذت ببر» (English: "Ride with complete confidence / Hit the open road and just enjoy it") in a dark glass box beside the motorcycle, never on it: to its right in Persian, to its left in English. On phones and tablets the text sits above the motorcycle. No link or button. The text slides in from the screen's edge when the slide comes into view (and again when it comes back); with reduced motion it is simply there. Measured contrast of the text on the glass: at least 6:1 over the brightest light trail.
+- The picture is served as ready-made AVIF with WebP fallback in `public/hero/slides/v1/` (cached for a year; the folder name is the version): the whole picture at 800 to 2560 px for tablets and desktops (18 to 111 KB AVIF) and a tighter crop around the motorcycle at 480 to 1080 px for phones (14 to 44 KB AVIF). It loads eagerly at low priority, because the scroll header above is the page's largest paint; the slide box has a fixed shape, so nothing moves while it loads. A 178-byte copy of the photo, stretched, colours the space around it.
+- Every slide now has the same shape at 4:5 on phones, 4:3 on tablets and 16:5 on desktops (was 4:3, 21:9 and 3:1).
+- A new join between the scroll header and the slider: the dark rises from the header's grey in a shallow arc traced by a thin orange light trail.
+
 ### Changed (product import upload box)
 - The product import page (`/admin/imports`) has a large dashed upload box in place of the small browser file field: a «انتخاب فایل اکسل» button, drag and drop, the chosen file's name and size, and an immediate note for an old .xls, a non-spreadsheet or a file over 5 MB. Uploading now opens the file's check report (the preview step) straight away instead of leaving it in the list.
 
