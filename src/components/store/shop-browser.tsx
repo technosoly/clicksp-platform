@@ -2,12 +2,14 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useId, useState, useTransition, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { openPanel, SlidePanel } from "@/components/layout/slide-panel";
 import { formatCount } from "@/lib/i18n/numbers";
 import { useRouter } from "@/lib/i18n/navigation";
 import { normalizeForSearch } from "@/lib/persian-text";
 import { cn } from "@/lib/utils/cn";
+import { PRODUCT_GRID_CLASS } from "./grid-class";
+import { loadMoreProducts } from "./shop-more-action";
 import { activeFilterCount, cleanAmount, SHOP_SORTS, shopFiltersQuery, type ShopFilters, type ShopSort } from "@/modules/catalog/domain/shop-filters";
 
 /**
@@ -386,35 +388,253 @@ export function ShopFilterDrawer(props: FilterPanelProps) {
   );
 }
 
-/** Previous / next pages, loaded in place. */
-export function ShopPager({ pages, labels }: { pages: number; labels: { pagination: string; previous: string; next: string; pageOf: string } }) {
+/** How many times "show more" loads by itself as the reader scrolls down; after that it waits for a tap, so the footer can be reached. */
+const AUTO_LOADS = 4;
+/** A list brought back after the back button is at most this old. */
+const KEEP_MS = 30 * 60 * 1000;
+
+// Back/forward inside the site: the list the reader had grown is brought back (see ShopLoadMore).
+let poppedAt = 0;
+let firstMount = true;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => (poppedAt = Date.now()));
+
+type Saved = { last: number; shown: number; y: number; at: number };
+
+function readSaved(key: string): Saved | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as Saved | null;
+    return saved && Number.isInteger(saved.last) && Date.now() - saved.at < KEEP_MS ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Was this page reached with the back or forward button? */
+function cameBack(): boolean {
+  if (Date.now() - poppedAt < 5000) return true;
+  if (!firstMount) return false;
+  const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return nav?.type === "back_forward";
+}
+
+/** The earlier page's link, above the results when the reader arrived on a later page (e.g. from a search engine). */
+export function ShopEarlier() {
+  const t = useTranslations("Shop.more");
   const { go, filters, pending } = useContext(ShopNav);
   const pathname = usePathname();
-  if (pages <= 1) return null;
-  const page = Math.min(filters.page, pages);
-  const href = (p: number) => {
-    const q = shopFiltersQuery({ ...filters, page: p });
-    return q ? `${pathname}?${q}` : pathname;
-  };
-  const button = "rounded-md border px-3 py-2 transition-colors hover:border-brand-orange/60 hover:bg-accent disabled:opacity-60";
-  const to = (p: number) => (e: React.MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    go({ ...filters, page: p }, { toTop: true });
-  };
+  if (filters.page <= 1) return null;
+  const q = shopFiltersQuery({ ...filters, page: filters.page - 1 });
   return (
-    <nav className="flex items-center justify-center gap-3 text-sm" aria-label={labels.pagination}>
-      {page > 1 ? (
-        <a href={href(page - 1)} onClick={to(page - 1)} rel="prev" aria-disabled={pending} className={button} data-testid="page-prev">
-          {labels.previous}
-        </a>
-      ) : null}
-      <span className="text-muted-foreground">{labels.pageOf}</span>
-      {page < pages ? (
-        <a href={href(page + 1)} onClick={to(page + 1)} rel="next" aria-disabled={pending} className={button} data-testid="page-next">
-          {labels.next}
-        </a>
-      ) : null}
-    </nav>
+    <div className="mb-4 flex justify-center">
+      <a
+        href={q ? `${pathname}?${q}` : pathname}
+        rel="prev"
+        aria-disabled={pending}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          go({ ...filters, page: filters.page - 1 }, { toTop: true });
+        }}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border bg-card px-5 text-sm font-semibold transition-colors hover:border-brand-orange/60 hover:text-brand-orange-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        data-testid="shop-earlier"
+      >
+        <ChevronIcon className="size-4 rotate-180" />
+        {t("earlier")}
+      </a>
+    </div>
+  );
+}
+
+/**
+ * "Show more products" under the grid. The next 24 cards are rendered on the
+ * server and added below the ones already shown, without leaving the page.
+ * The button loads by itself when it scrolls into view (the first
+ * AUTO_LOADS times), with a spinner while it waits; after that, or after a
+ * failure, it waits for a tap. It is a real link to the next page (`?page=n`),
+ * so it works without JavaScript and search engines can follow it. Filters
+ * and sort start a fresh list (the page keys this by the filters). The grown
+ * list and the scroll position are kept for the tab's session, so the back
+ * button from a product returns the reader to where they were.
+ */
+export function ShopLoadMore({ pages: firstPages, total, shown: firstShown }: { pages: number; total: number; shown: number }) {
+  const t = useTranslations("Shop.more");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const { filters } = useContext(ShopNav);
+  const start = Math.min(filters.page, firstPages);
+  const query = shopFiltersQuery({ ...filters, page: 1 });
+  const storeKey = `shop-more:${locale}:${start}:${query}`;
+
+  const [batches, setBatches] = useState<{ id: number; items: ReactNode }[]>([]);
+  const [last, setLast] = useState(start);
+  const [pages, setPages] = useState(firstPages);
+  const [shown, setShown] = useState(firstShown);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [announce, setAnnounce] = useState("");
+  const busy = useRef(false);
+  const autoLoads = useRef(0);
+  const focusNext = useRef<number | null>(null);
+  const restoreY = useRef<number | null>(null);
+  const zone = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+  const state = useRef({ last, shown });
+  useEffect(() => {
+    state.current = { last, shown };
+  }, [last, shown]);
+
+  const load = useCallback(
+    async (to: number, how: "auto" | "tap" | "restore") => {
+      const from = state.current.last + 1;
+      if (busy.current || to < from) return;
+      busy.current = true;
+      setLoading(true);
+      setFailed(false);
+      try {
+        const result = await loadMoreProducts({ locale, query, from, to });
+        if (!result.ok) throw new Error("not loaded");
+        const id = from;
+        setBatches((b) => [...b, { id, items: result.items }]);
+        setLast(result.last);
+        setPages(result.pages);
+        setShown((s) => s + result.count);
+        state.current = { last: result.last, shown: state.current.shown + result.count };
+        setAnnounce(t("added", { count: formatCount(result.count, locale) }));
+        if (how === "tap") focusNext.current = id;
+      } catch {
+        setFailed(true);
+      } finally {
+        busy.current = false;
+        setLoading(false);
+      }
+    },
+    [locale, query, t],
+  );
+
+  // Back from a product: bring back the batches the reader had, then their place on the page.
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const back = cameBack();
+    firstMount = false;
+    const saved = back ? readSaved(storeKey) : null;
+    if (saved && saved.last > start) {
+      restoreY.current = saved.y;
+      autoLoads.current = AUTO_LOADS; // they had scrolled this far: no surprise loads on the way back
+      void load(saved.last, "restore");
+    }
+  }, [storeKey, start, load]);
+
+  // Remember how far the reader got, for the back button.
+  useEffect(() => {
+    const save = () => {
+      try {
+        sessionStorage.setItem(storeKey, JSON.stringify({ ...state.current, y: window.scrollY, at: Date.now() } satisfies Saved));
+      } catch {
+        // Private mode or storage full: the list just starts again.
+      }
+    };
+    document.addEventListener("click", save, true);
+    window.addEventListener("pagehide", save);
+    return () => {
+      document.removeEventListener("click", save, true);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [storeKey]);
+
+  // After new cards are in place: put a tapping reader on the first one, or scroll a returning one back.
+  useEffect(() => {
+    if (restoreY.current !== null && !loading) {
+      const y = restoreY.current;
+      restoreY.current = null;
+      requestAnimationFrame(() => window.scrollTo({ top: y }));
+    }
+    if (focusNext.current !== null) {
+      const first = document.querySelector<HTMLElement>(`[data-batch="${focusNext.current}"] a`);
+      focusNext.current = null;
+      first?.focus({ preventScroll: true });
+    }
+  }, [batches, loading]);
+
+  // Load by itself as the button comes near the bottom of the screen.
+  useEffect(() => {
+    const el = zone.current;
+    if (!el || loading || failed || last >= pages || autoLoads.current >= AUTO_LOADS || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        autoLoads.current += 1;
+        void load(state.current.last + 1, "auto");
+      },
+      { rootMargin: "0px 0px 300px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [last, pages, loading, failed, load]);
+
+  if (pages <= 1 && start <= 1) return null;
+  const nextQuery = shopFiltersQuery({ ...filters, page: last + 1 });
+  const percent = total > 0 ? Math.min(100, Math.round((shown / total) * 100)) : 100;
+  const more = last < pages;
+  return (
+    <div className="space-y-3 pt-3">
+      {batches.map((b) => (
+        <ul key={b.id} className={cn(PRODUCT_GRID_CLASS, "shop-batch-in")} data-batch={b.id} data-testid="product-grid-more">
+          {b.items}
+        </ul>
+      ))}
+      <div ref={zone} className="flex flex-col items-center gap-3 pt-5 pb-2" data-testid="shop-more">
+        <p className="text-sm text-muted-foreground" data-testid="shop-more-count">
+          {t("shown", { shown: formatCount(shown, locale), total: formatCount(total, locale) })}
+        </p>
+        <div aria-hidden className="h-1 w-48 overflow-hidden rounded-full bg-brand-silver">
+          <div className="h-full rounded-full bg-brand-orange transition-[inline-size] duration-500 ease-out" style={{ inlineSize: `${percent}%` }} />
+        </div>
+        {more ? (
+          <a
+            href={nextQuery ? `${pathname}?${nextQuery}` : pathname}
+            rel="next"
+            aria-disabled={loading}
+            aria-busy={loading}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              void load(last + 1, "tap");
+            }}
+            className={cn(
+              "group/more mt-1 inline-flex min-h-12 min-w-60 items-center justify-center gap-2.5 rounded-full border-2 border-brand-orange-strong bg-card px-6 font-bold text-brand-orange-strong shadow-sm transition-all duration-200",
+              "hover:-translate-y-px hover:bg-brand-orange-strong hover:text-white hover:shadow-md hover:shadow-brand-orange/30 active:translate-y-0 active:scale-[0.98]",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              loading && "pointer-events-none bg-brand-orange-strong text-white",
+            )}
+            data-testid="shop-more-button"
+          >
+            {loading ? (
+              <span aria-hidden className="size-5 shrink-0 animate-spin rounded-full border-2 border-current/30 border-t-current" data-testid="shop-more-spinner" />
+            ) : (
+              <ChevronIcon className="size-5 shrink-0 transition-transform group-hover/more:translate-y-0.5" />
+            )}
+            <span>{loading ? t("loading") : failed ? t("retry") : t("button")}</span>
+          </a>
+        ) : (
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground" data-testid="shop-more-done">
+            <span aria-hidden className="size-1.5 rounded-full bg-brand-orange" />
+            {t("allShown")}
+          </p>
+        )}
+        <p className="sr-only" aria-live="polite">
+          {announce}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ChevronIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
