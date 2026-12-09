@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (home slider: photo first slide)
+- The home slider opens with a photo: a rider on a night highway, with «با اطمینان کامل برانید / بزن به دل جاده و فقط لذت ببر» (English: "Ride with complete confidence / Hit the open road and just enjoy it") in a dark glass box beside the motorcycle, never on it: to its right in Persian, to its left in English. On phones and tablets the text sits above the motorcycle. No link or button. The text slides in from the screen's edge when the slide comes into view (and again when it comes back); with reduced motion it is simply there. Measured contrast of the text on the glass: at least 6:1 over the brightest light trail.
+- The picture is served as ready-made AVIF with WebP fallback in `public/hero/slides/v1/` (cached for a year; the folder name is the version): the whole picture at 800 to 2560 px for tablets and desktops (18 to 111 KB AVIF) and a tighter crop around the motorcycle at 480 to 1080 px for phones (14 to 44 KB AVIF). It loads eagerly at low priority, because the scroll header above is the page's largest paint; the slide box has a fixed shape, so nothing moves while it loads. A 178-byte copy of the photo, stretched, colours the space around it.
+- Every slide now has the same shape at 4:5 on phones, 4:3 on tablets and 16:5 on desktops (was 4:3, 21:9 and 3:1).
+- A new join between the scroll header and the slider: the dark rises from the header's grey in a shallow arc traced by a thin orange light trail.
+
 ### Changed (shop "show more")
 - The shop page (`/shop`) no longer has previous/next page buttons. Under the 24 products a «نمایش محصولات بیشتر» button adds the next 24 below them, without leaving the page. It loads by itself (with a spinner) when it scrolls into view, the first four times; after that, or after a failed load, it waits for a tap so the footer stays reachable. A line above it shows how many of the products have been seen, with a thin progress bar; at the end it says every product has been seen. New cards fade in (not with reduced motion), a screen reader hears how many were added, and a keyboard user lands on the first new card.
 - Filters and sort start a fresh list. The back button from a product brings back the cards that had been added and the place on the page (kept for the tab's session, up to 30 minutes).

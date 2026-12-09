@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
       { source: "/hero/scroll/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // About page header photo: same rule, the folder name (v1, v2...) is a version.
       { source: "/about/v:version/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      // Home slider photos: same rule, the folder name (v1, v2...) is a version.
+      { source: "/hero/slides/v:version/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };

@@ -23,19 +23,39 @@ export type HeroBrandSlide = SlideText & {
   eyebrow: string | null;
 };
 
-export type HeroSlide = HeroBrandSlide;
+/** A built-in photo slide: a picture with a short line of text in a glass box beside the subject; no link. */
+export type HeroPhotoSlide = SlideText & {
+  kind: "photo";
+  photo: keyof typeof PHOTOS;
+  imageAlt: string;
+};
+
+export type HeroSlide = HeroBrandSlide | HeroPhotoSlide;
+
+/**
+ * Photo slide pictures in public/hero/slides/v1 (the folder name is a version), made from the owner's original:
+ * the whole picture for tablets and desktops and a tighter crop around the
+ * motorcycle for phones, each in AVIF and WebP at a few widths.
+ */
+const PHOTOS = {
+  ride: {
+    wide: { name: "ride", widths: [800, 1280, 1920, 2560], width: 3168, height: 1344 },
+    phone: { name: "ride-m", widths: [480, 720, 1080], width: 1720, height: 1228 },
+  },
+} as const;
 
 const INTERVAL = 6000;
 
-// Every slide has the same box at every width, so nothing moves while pictures load.
-const FRAME = "aspect-[4/3] w-full sm:aspect-[21/9] lg:aspect-[3/1]";
+// Every slide has the same box at every width, so nothing moves while pictures load:
+// 4:5 on phones (text above the motorcycle), 4:3 on tablets, 16:5 on desktops (text beside it).
+const FRAME = "aspect-[4/5] w-full sm:aspect-[4/3] lg:aspect-[16/5]";
 
 /**
  * The home page header slider: one slide per screen width, swiped natively
  * (CSS scroll snap, works without JavaScript), with arrows, dots and a
  * pause button. Slides advance every few seconds unless the visitor prefers
  * reduced motion, pressed pause, or is pointing at, focusing or touching the
- * slider. Arrows wrap around. Only the first picture loads eagerly.
+ * slider. Arrows wrap around. Brand slides draw no picture; the photo slide loads its own.
  */
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const t = useTranslations("Home.slider");
@@ -92,7 +112,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
     "absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-brand-charcoal shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange sm:flex sm:size-11";
   return (
     <section
-      className="relative bg-brand-charcoal"
+      className="hero-slider relative bg-brand-charcoal"
       aria-roledescription="carousel"
       aria-label={t("label")}
       data-testid="home-slider"
@@ -104,6 +124,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onTouchEnd={() => setTouching(false)}
       onTouchCancel={() => setTouching(false)}
     >
+      <HeaderSeam />
       <div
         ref={track}
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -120,7 +141,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             data-testid="home-slide"
             data-kind={s.kind}
           >
-            <Slide slide={s} first={i === 0} />
+            {s.kind === "photo" ? <PhotoSlide slide={s} motion={!reduced} /> : <Slide slide={s} />}
           </div>
         ))}
       </div>
@@ -217,7 +238,7 @@ function SlideCopy({ slide, eyebrow, ctaClass }: { slide: SlideText; eyebrow?: s
   );
 }
 
-function Slide({ slide, first }: { slide: HeroSlide; first: boolean }) {
+function Slide({ slide }: { slide: HeroBrandSlide }) {
   const body = (
     <div className={cn("relative flex items-center overflow-hidden", FRAME, BRAND_TONE[slide.tone].box)}>
       <BrandArt className={BRAND_TONE[slide.tone].accent} />
@@ -238,6 +259,106 @@ function Slide({ slide, first }: { slide: HeroSlide; first: boolean }) {
     <Link href={slide.href.path} className="block" draggable={false}>
       {body}
     </Link>
+  );
+}
+
+const srcSet = (name: string, widths: readonly number[], type: "avif" | "webp") => widths.map((w) => `/hero/slides/v1/${name}-${w}.${type} ${w}w`).join(", ");
+
+/**
+ * A photo slide. Phones and tablets: the picture fills the slide's width at
+ * the bottom and fades into the dark background at its top, where the text
+ * sits. Desktops: the picture stands at the slide's end side (left in Persian,
+ * right in English) and fades out toward the start side, where the text sits
+ * beside the motorcycle, never on it. The text is in a dark glass box so it
+ * stays readable over the picture's light trails.
+ *
+ * The text slides in from the start side the first time the slide is mostly
+ * in view, and again whenever it comes back after leaving the screen. Without
+ * JavaScript or with reduced motion it is simply there.
+ *
+ * The picture is usually below the first screen (the scroll header comes
+ * first), so it loads eagerly but at low priority and never competes with
+ * the header's first frame, the page's largest paint.
+ */
+function PhotoSlide({ slide, motion }: { slide: HeroPhotoSlide; motion: boolean }) {
+  const { wide, phone } = PHOTOS[slide.photo];
+  const box = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !motion) return;
+    const observer = new IntersectionObserver(
+      ([e]) => {
+        if (!e) return;
+        if (e.intersectionRatio >= 0.6) setOn(true);
+        else if (!e.isIntersecting) setOn(false);
+      },
+      { threshold: [0, 0.6] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [motion]);
+
+  return (
+    <div ref={box} className={cn("hero-photo relative overflow-hidden bg-brand-charcoal", FRAME)} data-armed={motion ? "" : undefined} data-on={on ? "" : undefined}>
+      <picture>
+        <source media="(min-width: 640px)" type="image/avif" srcSet={srcSet(wide.name, wide.widths, "avif")} sizes="(min-width: 1024px) 74vw, 100vw" width={wide.width} height={wide.height} />
+        <source media="(min-width: 640px)" type="image/webp" srcSet={srcSet(wide.name, wide.widths, "webp")} sizes="(min-width: 1024px) 74vw, 100vw" width={wide.width} height={wide.height} />
+        <source type="image/avif" srcSet={srcSet(phone.name, phone.widths, "avif")} sizes="100vw" width={phone.width} height={phone.height} />
+        <img
+          src={`/hero/slides/v1/${phone.name}-720.webp`}
+          srcSet={srcSet(phone.name, phone.widths, "webp")}
+          sizes="100vw"
+          width={phone.width}
+          height={phone.height}
+          alt={slide.imageAlt}
+          loading="eager"
+          fetchPriority="low"
+          decoding="async"
+          draggable={false}
+          className="hero-photo-img"
+          data-testid="home-slide-photo"
+        />
+      </picture>
+      <div className="hero-photo-copy" lang={slide.lang}>
+        <div className="hero-glass">
+          <p className="hero-glass-title">{slide.title}</p>
+          {slide.subtitle ? <p className="hero-glass-sub">{slide.subtitle}</p> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The join between the light scroll header above and the dark slider: the
+ * dark rises in a shallow arc, traced by a thin orange light trail like the
+ * tail lights on the slide's highway, over a soft shadow on the light side.
+ */
+function HeaderSeam() {
+  return (
+    <div className="hero-seam" aria-hidden>
+      <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id="hero-seam-shade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#17191c" stopOpacity="0" />
+            <stop offset="1" stopColor="#17191c" stopOpacity="0.16" />
+          </linearGradient>
+          <linearGradient id="hero-seam-trail" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#c65a19" stopOpacity="0" />
+            <stop offset="0.3" stopColor="#c65a19" stopOpacity="0.9" />
+            <stop offset="0.5" stopColor="#ff9a52" />
+            <stop offset="0.7" stopColor="#c65a19" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#c65a19" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <rect width="1440" height="72" fill="url(#hero-seam-shade)" />
+        <path d="M0 72V64Q720 0 1440 64v8z" fill="#17191c" />
+        <path className="hero-seam-glow" d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="8" vectorEffect="non-scaling-stroke" />
+        <path d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
   );
 }
 
