@@ -901,6 +901,9 @@
   .hero-photo :is(.hero-glass, .hero-glass-title, .hero-glass-sub) {
     opacity: 1 !important;
     animation: none !important;
+  }
+}
+
 /* Products added by "show more" on the shop page (src/components/store/shop-browser.tsx). */
 @keyframes shop-batch-in {
   from {
