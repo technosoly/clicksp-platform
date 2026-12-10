@@ -290,6 +290,8 @@ function PhotoSlide({ slide, motion }: { slide: HeroSlide; motion: boolean }) {
  * The join between the light scroll header above and the dark slider: the
  * dark rises in a shallow arc, traced by a thin orange light trail like the
  * tail lights on the slide's highway, over a soft shadow on the light side.
+ * The line is slightly blurred and its glow wide and faint, so the join reads
+ * as light rather than as a drawn edge.
  */
 function HeaderSeam() {
   return (
@@ -298,20 +300,22 @@ function HeaderSeam() {
         <defs>
           <linearGradient id="hero-seam-shade" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#17191c" stopOpacity="0" />
-            <stop offset="1" stopColor="#17191c" stopOpacity="0.16" />
+            <stop offset="0.5" stopColor="#17191c" stopOpacity="0.02" />
+            <stop offset="0.8" stopColor="#17191c" stopOpacity="0.06" />
+            <stop offset="1" stopColor="#17191c" stopOpacity="0.12" />
           </linearGradient>
           <linearGradient id="hero-seam-trail" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#c65a19" stopOpacity="0" />
-            <stop offset="0.3" stopColor="#c65a19" stopOpacity="0.9" />
-            <stop offset="0.5" stopColor="#ff9a52" />
-            <stop offset="0.7" stopColor="#c65a19" stopOpacity="0.9" />
+            <stop offset="0.22" stopColor="#c65a19" stopOpacity="0.45" />
+            <stop offset="0.5" stopColor="#f08a45" stopOpacity="0.9" />
+            <stop offset="0.78" stopColor="#c65a19" stopOpacity="0.45" />
             <stop offset="1" stopColor="#c65a19" stopOpacity="0" />
           </linearGradient>
         </defs>
         <rect width="1440" height="72" fill="url(#hero-seam-shade)" />
         <path d="M0 72V64Q720 0 1440 64v8z" fill="#17191c" />
-        <path className="hero-seam-glow" d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="8" vectorEffect="non-scaling-stroke" />
-        <path d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path className="hero-seam-glow" d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path className="hero-seam-line" d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
