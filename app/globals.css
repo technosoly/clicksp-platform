@@ -1048,43 +1048,37 @@
 }
 
 /* Home: brand logo tiles and "back to top" above the footer (src/components/store/brand-logos.tsx).
-   The band fades in from the page background over a short run that ends before the tiles start, so the
-   tiles sit on the dark colour and not on the fade. Its lower edge is a shallow arc with an orange glow line
-   (`.brand-band-edge`), below which the footer begins. */
+   The dark band has no fade: it is cut by two shallow arcs that bow outwards, a lens shape, each traced by
+   an orange line that is brightest in the middle and fades out towards both sides (`.brand-band-edge`).
+   Above the top arc is the page colour, below the bottom arc the footer's charcoal. */
 .brand-band {
-  --band-fade: 3rem;
+  --band-edge: 1.75rem;
   --band-glass: #25282c;
   --band-end: #1f2225;
   --glow: var(--brand-orange);
   position: relative;
-  padding-top: calc(var(--band-fade) + 1.75rem);
-  /* Eased stops, so the page colour turns dark without a visible starting line. */
+  padding-top: calc(var(--band-edge) + 2rem);
   background:
     radial-gradient(70% 45% at 50% 48%, color-mix(in oklab, var(--glow) 10%, transparent), transparent 72%),
-    linear-gradient(
-      in oklab to bottom,
-      var(--background) 0,
-      color-mix(in oklab, var(--background) 86%, var(--band-glass)) calc(var(--band-fade) * 0.2),
-      color-mix(in oklab, var(--background) 55%, var(--band-glass)) calc(var(--band-fade) * 0.45),
-      color-mix(in oklab, var(--background) 20%, var(--band-glass)) calc(var(--band-fade) * 0.72),
-      var(--band-glass) var(--band-fade),
-      var(--band-end) 100%
-    );
+    linear-gradient(in oklab to bottom, var(--band-glass), var(--band-end));
 }
 @media (min-width: 640px) {
   .brand-band {
-    --band-fade: 3.5rem;
-    padding-top: calc(var(--band-fade) + 2.5rem);
+    --band-edge: 3rem;
+    padding-top: calc(var(--band-edge) + 2.5rem);
   }
 }
-/* The band's lower edge: the footer's charcoal rises under a shallow arc, traced by an orange line that is
-   brightest in the middle and fades out towards both sides, with a soft warm glow spilling into the footer. */
 .brand-band-edge {
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
-  height: 1.75rem;
+  height: var(--band-edge);
   pointer-events: none;
+}
+.brand-band-edge[data-side="top"] {
+  top: -1px;
+}
+.brand-band-edge[data-side="bottom"] {
+  bottom: -1px;
 }
 .brand-band-edge svg {
   display: block;
@@ -1092,6 +1086,8 @@
   height: 100%;
   overflow: visible;
 }
+/* A soft warm glow from the middle of each line, falling on the dark side of the top line and into the footer
+   below the bottom one. */
 .brand-band-edge::after {
   content: "";
   position: absolute;
@@ -1100,11 +1096,6 @@
   height: 2.5rem;
   background: radial-gradient(50% 50% at 50% 0%, color-mix(in oklab, var(--glow) 28%, transparent), transparent 70%);
   pointer-events: none;
-}
-@media (min-width: 640px) {
-  .brand-band-edge {
-    height: 3rem;
-  }
 }
 .brand-tile {
   position: relative;

@@ -9,9 +9,9 @@ import { BrandTileList } from "./brand-tile-list";
  * trimmed, transparent WebP files in public/brand/partners (at most 480px
  * wide, 2x their shown size).
  *
- * The band is dark: it fades in from the page background over a short run in
- * the gap above the tiles, and ends in a shallow arc traced by an orange glow
- * line, under which the footer's charcoal begins (`BandEdge`). The tiles are
+ * The band is dark, cut at top and bottom by shallow arcs that bow outwards,
+ * each traced by an orange glow line (`BandEdge`): the page colour above, the
+ * footer's charcoal below. The tiles are
  * light, slightly see-through glass (the logos have dark lettering), and light
  * up with an orange glow on hover, on touch, and on phones while their row
  * crosses the middle of the screen (styles: `.brand-band`, `.brand-tile` in
@@ -36,6 +36,7 @@ export async function BrandLogos() {
   const t = await getTranslations("Home");
   return (
     <section aria-label={t("brandsLabel")} className="brand-band" data-look="home.brands">
+      <BandEdge side="top" />
       <BrandTileList className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-4 lg:gap-5">
         {BRANDS.map((b) => (
           <li
@@ -60,24 +61,28 @@ export async function BrandLogos() {
       <div className="flex justify-center px-4 pt-9 pb-12 sm:pt-12 sm:pb-18">
         <BackToTop label={t("backToTop")} />
       </div>
-      <BandEdge />
+      <BandEdge side="bottom" />
     </section>
   );
 }
 
 /**
- * The line between the band and the footer: the footer's charcoal fills the
- * space under a shallow arc, and an orange line, brightest in the middle and
- * fading to nothing at both sides, traces the arc. The shape is symmetric, so
- * it needs no mirroring on the Persian page.
+ * One edge of the band: the colour outside it (the page above, the footer's
+ * charcoal below) fills the space beyond a shallow arc that bows away from the
+ * band, and an orange line, brightest in the middle and fading to nothing at
+ * both sides, traces the arc. Symmetric, so it needs no mirroring on the
+ * Persian page.
  */
-function BandEdge() {
-  const arc = "M0 0 Q720 48 1440 0";
+function BandEdge({ side }: { side: "top" | "bottom" }) {
+  const top = side === "top";
+  const arc = top ? "M0 48 Q720 0 1440 48" : "M0 0 Q720 48 1440 0";
+  const outside = top ? `${arc} V0 H0 Z` : `${arc} V48 H0 Z`;
+  const id = `brand-band-edge-${side}`;
   return (
-    <div aria-hidden="true" className="brand-band-edge" data-testid="home-brands-edge">
+    <div aria-hidden="true" className="brand-band-edge" data-side={side} data-testid={`home-brands-edge-${side}`}>
       <svg viewBox="0 0 1440 48" preserveAspectRatio="none" focusable="false">
         <defs>
-          <linearGradient id="brand-band-edge-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
             <stop offset="0" stopColor="var(--brand-orange)" stopOpacity="0" />
             <stop offset="0.3" stopColor="var(--brand-orange)" stopOpacity="0.55" />
             <stop offset="0.5" stopColor="var(--brand-orange)" stopOpacity="1" />
@@ -85,9 +90,9 @@ function BandEdge() {
             <stop offset="1" stopColor="var(--brand-orange)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d={`${arc} V48 H0 Z`} fill="var(--brand-charcoal)" />
-        <path d={arc} fill="none" stroke="url(#brand-band-edge-line)" strokeWidth="8" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
-        <path d={arc} fill="none" stroke="url(#brand-band-edge-line)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d={outside} fill={top ? "var(--background)" : "var(--brand-charcoal)"} />
+        <path d={arc} fill="none" stroke={`url(#${id})`} strokeWidth="8" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
+        <path d={arc} fill="none" stroke={`url(#${id})`} strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
