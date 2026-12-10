@@ -10,7 +10,7 @@ The first block of the home page (`src/components/store/scroll-hero.tsx`) plays 
 - No third-party script: no GSAP, no Lenis, no CDN. Native scroll plus `requestAnimationFrame` in one small client component.
 - RTL and LTR: logical properties; the slide-in is mirrored with `:dir(rtl)`.
 - The section background is the video's own grey (`#d7dee1`), so the picture needs only a 2–3% soft edge.
-- The home slider (built-in brand slides), categories and newest products render below it.
+- The home slider (two built-in photo slides: the night ride and the shopping cart), categories and newest products render below it.
 
 ## Loading and weight
 

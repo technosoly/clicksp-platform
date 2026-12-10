@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home slider: shopping cart slide, two slides only)
+- New second slide: the owner's shopping cart photo, built like the first slide (dark glass text box that slides in from the screen edge, the same frame shapes, AVIF and WebP at several widths, a blurred copy behind it). Text: «سبد خریدت رو پر کن!» / «هر چی که برای موتورت لازم داری اینجا هست» (EN "Fill up your cart!" / "Everything your motorcycle needs is right here"). On desktops the text sits in the photo's empty left part in both languages and comes in from the left; on phones and tablets it sits above the cart.
+- The three brand-colour slides are gone: the slider now has exactly the ride slide and the cart slide.
+
 ### Changed (home brand tiles: shorter top fade, curved line above the footer)
 - The fade from the page colour into the dark brand band is much shorter (about 3 rem) and ends in the gap above the tiles, so the tiles sit on the dark colour and not on the fade.
 - The band and the footer are now separated by a shallow arc: the footer's charcoal begins under it, and an orange line, brightest in the middle and fading out towards both sides, traces it with a soft warm glow.

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * The home page header slider (the built-in brand slides) is always visible,
+ * The home page header slider (the two built-in photo slides) is always visible,
  * works in both directions and on phones and desktops, and can be paused.
  */
 for (const locale of ["fa", "en"] as const) {
