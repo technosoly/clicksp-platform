@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home brand tiles: curved orange edge at the top too)
+- The gradient at the top of the dark brand band is gone. The band now starts with a shallow arc bowing upwards, traced by the same orange glow line as its lower edge, so the band reads as a lens shape cleanly cut from the page above and the footer below.
+- The tiles now come in one after another when the visitor first scrolls to them: each from its own side (the outer ones from the sides, the middle ones from above or below), starting slightly small and blurred and settling into place. Not with reduced motion, and not when the tiles are already on screen as the page loads.
+
 ### Changed (home slider: softer join on phones)
 - On phones the curved join is a little taller (a gentler curve) and its orange line and glow are thinner and fainter, so they no longer read as a hard stroke.
 - On phones and tablets the photo's top edge fades into the dark on a longer, eased curve.

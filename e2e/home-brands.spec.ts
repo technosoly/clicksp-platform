@@ -36,7 +36,7 @@ for (const locale of ["fa", "en"] as const) {
     }
 
     // The curved orange line closes the band: below the tiles, right above the footer.
-    const edge = page.getByTestId("home-brands-edge");
+    const edge = page.getByTestId("home-brands-edge-bottom");
     const edgeBox = (await edge.boundingBox())!;
     const lastTile = (await tiles.nth(5).boundingBox())!;
     const footer = (await page.locator("footer").boundingBox())!;
