@@ -966,31 +966,62 @@
 }
 
 /* Home: brand logo tiles and "back to top" above the footer (src/components/store/brand-logos.tsx).
-   The band fades in from the page background at its top and ends in the footer's charcoal. */
+   The band fades in from the page background over a short run that ends before the tiles start, so the
+   tiles sit on the dark colour and not on the fade. Its lower edge is a shallow arc with an orange glow line
+   (`.brand-band-edge`), below which the footer begins. */
 .brand-band {
-  --band-fade: 7rem;
+  --band-fade: 3rem;
   --band-glass: #25282c;
+  --band-end: #1f2225;
   --glow: var(--brand-orange);
-  padding-top: calc(var(--band-fade) * 0.78);
+  position: relative;
+  padding-top: calc(var(--band-fade) + 1.75rem);
   /* Eased stops, so the page colour turns dark without a visible starting line. */
   background:
     radial-gradient(70% 45% at 50% 48%, color-mix(in oklab, var(--glow) 10%, transparent), transparent 72%),
     linear-gradient(
       in oklab to bottom,
       var(--background) 0,
-      color-mix(in oklab, var(--background) 94%, var(--band-glass)) calc(var(--band-fade) * 0.14),
-      color-mix(in oklab, var(--background) 78%, var(--band-glass)) calc(var(--band-fade) * 0.32),
-      color-mix(in oklab, var(--background) 52%, var(--band-glass)) calc(var(--band-fade) * 0.52),
-      color-mix(in oklab, var(--background) 24%, var(--band-glass)) calc(var(--band-fade) * 0.74),
-      color-mix(in oklab, var(--background) 7%, var(--band-glass)) calc(var(--band-fade) * 0.9),
+      color-mix(in oklab, var(--background) 86%, var(--band-glass)) calc(var(--band-fade) * 0.2),
+      color-mix(in oklab, var(--background) 55%, var(--band-glass)) calc(var(--band-fade) * 0.45),
+      color-mix(in oklab, var(--background) 20%, var(--band-glass)) calc(var(--band-fade) * 0.72),
       var(--band-glass) var(--band-fade),
-      #1f2225 62%,
-      var(--brand-charcoal) 100%
+      var(--band-end) 100%
     );
 }
 @media (min-width: 640px) {
   .brand-band {
-    --band-fade: 10rem;
+    --band-fade: 3.5rem;
+    padding-top: calc(var(--band-fade) + 2.5rem);
+  }
+}
+/* The band's lower edge: the footer's charcoal rises under a shallow arc, traced by an orange line that is
+   brightest in the middle and fades out towards both sides, with a soft warm glow spilling into the footer. */
+.brand-band-edge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1.75rem;
+  pointer-events: none;
+}
+.brand-band-edge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.brand-band-edge::after {
+  content: "";
+  position: absolute;
+  inset-inline: 15%;
+  top: 50%;
+  height: 2.5rem;
+  background: radial-gradient(50% 50% at 50% 0%, color-mix(in oklab, var(--glow) 28%, transparent), transparent 70%);
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .brand-band-edge {
+    height: 3rem;
   }
 }
 .brand-tile {

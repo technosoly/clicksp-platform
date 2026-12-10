@@ -9,8 +9,9 @@ import { BrandTileList } from "./brand-tile-list";
  * trimmed, transparent WebP files in public/brand/partners (at most 480px
  * wide, 2x their shown size).
  *
- * The band is dark: it fades in from the page background at its top and ends
- * in the footer's charcoal, so there is no seam on either side. The tiles are
+ * The band is dark: it fades in from the page background over a short run in
+ * the gap above the tiles, and ends in a shallow arc traced by an orange glow
+ * line, under which the footer's charcoal begins (`BandEdge`). The tiles are
  * light, slightly see-through glass (the logos have dark lettering), and light
  * up with an orange glow on hover, on touch, and on phones while their row
  * crosses the middle of the screen (styles: `.brand-band`, `.brand-tile` in
@@ -56,9 +57,38 @@ export async function BrandLogos() {
           </li>
         ))}
       </BrandTileList>
-      <div className="flex justify-center px-4 pt-9 pb-10 sm:pt-12 sm:pb-14">
+      <div className="flex justify-center px-4 pt-9 pb-12 sm:pt-12 sm:pb-18">
         <BackToTop label={t("backToTop")} />
       </div>
+      <BandEdge />
     </section>
+  );
+}
+
+/**
+ * The line between the band and the footer: the footer's charcoal fills the
+ * space under a shallow arc, and an orange line, brightest in the middle and
+ * fading to nothing at both sides, traces the arc. The shape is symmetric, so
+ * it needs no mirroring on the Persian page.
+ */
+function BandEdge() {
+  const arc = "M0 0 Q720 48 1440 0";
+  return (
+    <div aria-hidden="true" className="brand-band-edge" data-testid="home-brands-edge">
+      <svg viewBox="0 0 1440 48" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id="brand-band-edge-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
+            <stop offset="0" stopColor="var(--brand-orange)" stopOpacity="0" />
+            <stop offset="0.3" stopColor="var(--brand-orange)" stopOpacity="0.55" />
+            <stop offset="0.5" stopColor="var(--brand-orange)" stopOpacity="1" />
+            <stop offset="0.7" stopColor="var(--brand-orange)" stopOpacity="0.55" />
+            <stop offset="1" stopColor="var(--brand-orange)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${arc} V48 H0 Z`} fill="var(--brand-charcoal)" />
+        <path d={arc} fill="none" stroke="url(#brand-band-edge-line)" strokeWidth="8" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
+        <path d={arc} fill="none" stroke="url(#brand-band-edge-line)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
   );
 }
