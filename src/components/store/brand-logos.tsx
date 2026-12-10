@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { getTranslations } from "next-intl/server";
 import { BackToTop } from "./back-to-top";
 import { BrandTileList } from "./brand-tile-list";
@@ -21,15 +22,17 @@ import { BrandTileList } from "./brand-tile-list";
  * Michelin, YSS), so the grid is laid out left to right on the Persian page
  * too: three rows of two on phones, two rows of three from 640px. `width` is
  * each logo's share of its tile's width, chosen so that wide wordmarks and
- * compact emblems look equally large.
+ * compact emblems look equally large. `from` is where each tile comes in from
+ * when the list scrolls into view (each from its own side, one after another;
+ * see `BrandTileList`).
  */
 const BRANDS = [
-  { key: "honda", name: "Honda", w: 299, h: 240, width: "w-[46%]" },
-  { key: "yamaha", name: "Yamaha", w: 480, h: 104, width: "w-[82%]" },
-  { key: "sym", name: "SYM", w: 235, h: 240, width: "w-[41%]" },
-  { key: "gp-kompozit", name: "GP Kompozit", w: 480, h: 164, width: "w-[70%]" },
-  { key: "michelin", name: "Michelin", w: 480, h: 211, width: "w-[62%]" },
-  { key: "yss", name: "YSS", w: 480, h: 177, width: "w-[67%]" },
+  { key: "honda", name: "Honda", w: 299, h: 240, width: "w-[46%]", from: "-48px -24px" },
+  { key: "yamaha", name: "Yamaha", w: 480, h: 104, width: "w-[82%]", from: "0 -40px" },
+  { key: "sym", name: "SYM", w: 235, h: 240, width: "w-[41%]", from: "48px -24px" },
+  { key: "gp-kompozit", name: "GP Kompozit", w: 480, h: 164, width: "w-[70%]", from: "-48px 24px" },
+  { key: "michelin", name: "Michelin", w: 480, h: 211, width: "w-[62%]", from: "0 40px" },
+  { key: "yss", name: "YSS", w: 480, h: 177, width: "w-[67%]", from: "48px 24px" },
 ] as const;
 
 export async function BrandLogos() {
@@ -38,9 +41,10 @@ export async function BrandLogos() {
     <section aria-label={t("brandsLabel")} className="brand-band" data-look="home.brands">
       <BandEdge side="top" />
       <BrandTileList className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-4 sm:grid-cols-3 sm:gap-4 lg:gap-5">
-        {BRANDS.map((b) => (
+        {BRANDS.map((b, i) => (
           <li
             key={b.key}
+            style={{ "--tile-from": b.from, "--tile-delay": `${i * 90}ms` } as CSSProperties}
             className="brand-tile group flex aspect-[3/2] items-center justify-center rounded-2xl sm:aspect-[16/9] sm:rounded-3xl"
             data-testid="home-brand"
           >
