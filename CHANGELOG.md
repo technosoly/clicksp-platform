@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (home category tiles: seam on hover)
+- The thin line between a tile's photo and its title no longer flickers while the tile lifts and the photo zooms on hover: the photo layer is composited on its own and the title panel overlaps the photo's fade by a pixel.
+
 ### Changed (home brand tiles: curved orange edge at the top too)
 - The gradient at the top of the dark brand band is gone. The band now starts with a shallow arc bowing upwards, traced by the same orange glow line as its lower edge, so the band reads as a lens shape cleanly cut from the page above and the footer below.
 - The tiles now come in one after another when the visitor first scrolls to them: each from its own side (the outer ones from the sides, the middle ones from above or below), starting slightly small and blurred and settling into place. Not with reduced motion, and not when the tiles are already on screen as the page loads.

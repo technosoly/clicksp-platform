@@ -45,7 +45,7 @@ export function MainCategoryBox({ name, href, renditions, cta }: { name: string;
         className="group flex h-full flex-col overflow-hidden rounded-3xl bg-brand-charcoal text-brand-offwhite shadow-[0_6px_20px_-8px_rgb(23_25_28/0.45)] ring-1 ring-brand-charcoal/10 transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_22px_40px_-16px_rgb(198_90_25/0.45)] hover:ring-2 hover:ring-brand-orange focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-brand-orange active:translate-y-0 active:scale-[0.98] active:duration-100"
         data-testid="home-category-box"
       >
-        <span className="relative block aspect-square overflow-hidden bg-brand-charcoal">
+        <span className="relative isolate block aspect-square transform-gpu overflow-hidden bg-brand-charcoal [backface-visibility:hidden]">
           {renditions.length > 0 ? (
             <CatalogImage renditions={renditions} alt="" sizes={SIZES} width={768} className={`absolute inset-0 ${zoom}`} />
           ) : photo ? (
@@ -70,10 +70,10 @@ export function MainCategoryBox({ name, href, renditions, cta }: { name: string;
               </span>
             </span>
           )}
-          {/* Blends the picture's bottom edge into the tile's text panel. */}
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/5 bg-gradient-to-t from-brand-charcoal to-transparent" />
+          {/* Blends the picture's bottom edge into the tile's text panel; it reaches 1px past the picture and the panel overlaps it by 1px, so no seam shows while the tile moves. */}
+          <span aria-hidden="true" className="absolute inset-x-0 -bottom-px z-10 h-[calc(20%+2px)] bg-gradient-to-t from-brand-charcoal from-[2px] to-transparent" />
         </span>
-        <span className="flex flex-1 flex-col gap-4 px-5 pt-4 pb-5 md:px-4 md:pb-4 lg:px-6 lg:pb-6">
+        <span className="relative z-10 -mt-px flex flex-1 flex-col gap-4 bg-brand-charcoal px-5 pt-4 pb-5 md:px-4 md:pb-4 lg:px-6 lg:pb-6">
           <span className="truncate text-center text-lg font-extrabold md:text-base lg:text-xl xl:text-[1.375rem]" title={name}>
             {name}
           </span>
