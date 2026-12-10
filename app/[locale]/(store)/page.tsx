@@ -59,8 +59,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
           ),
           "home.categories": (
-            <section aria-labelledby="home-categories-heading" className={wrap} data-look="home.categories">
-              <h2 id="home-categories-heading" className="text-xl font-bold" data-look="home.categoriesHeading">
+            <section aria-labelledby="home-categories-heading" className="mx-auto w-full max-w-7xl px-4 pt-10 pb-6 md:px-6 md:pt-14 lg:px-8" data-look="home.categories">
+              {/* The three tiles speak for themselves; the heading is for screen readers only. */}
+              <h2 id="home-categories-heading" className="sr-only">
                 {ts("categories")}
               </h2>
               {categories.length === 0 ? (
@@ -68,7 +69,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {ts("categoriesEmpty")}
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="home-categories">
+                <ul className="mx-auto grid max-w-md grid-cols-1 gap-6 md:max-w-none md:grid-cols-3 md:gap-5 lg:gap-8" data-testid="home-categories">
                   {categories.map((c) => (
                     <MainCategoryBox key={c.id} name={c.name} href={`/c/${c.slug}`} renditions={c.renditions} cta={th("viewProducts")} />
                   ))}
