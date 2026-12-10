@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home brand tiles: dark glass band and back to top)
+- The brand tiles now sit on a dark band that fades in from the page colour at its top and ends in the footer's charcoal, so there is no visible edge on either side. The tiles are light, slightly see-through glass. On hover (and on phones, on touch and while a row of tiles crosses the middle of the screen) a tile glows orange around its frame, softly inside and stronger outside; with reduced motion the glow stays but nothing moves.
+- Phones show the tiles in three rows of two; from 640 px wide, two rows of three as before.
+- GP Kompozit's logo is the owner's new image, which includes the «KOMPOZIT» line itself (the line set separately before is gone).
+- New «بازگشت به بالای صفحه» / "Back to top" button under the tiles: an eased, timed scroll to the very top of the page (at most 1.4 s; a wheel turn, touch or key press stops it; an instant jump with reduced motion). Used from the keyboard, it also moves focus to the top of the page.
+
 ### Added (home brand logos)
 - The home page ends with the logos of the brands the store carries, right above the footer: Honda, Yamaha and SYM on the top row, GP Kompozit, Michelin and YSS below, in that order from left to right in both languages. No heading (the list is named for screen readers only). Each logo sits in its own white tile on a light silver band; on hover the tile lifts with an orange ring and the logo grows slightly (no motion with reduced motion). Three tiles per row on every screen size.
 - The logos are trimmed, transparent WebP files in `public/brand/partners/` (at most 480 px wide, 9 to 24 KB each), loaded lazily. Their white or black backgrounds were removed; GP Kompozit's «KOMPOZIT» line, unreadable in the supplied image, was set again in dark type under the mark.
