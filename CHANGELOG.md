@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home category tiles: photos, wider tiles)
+- The «دسته‌بندی محصولات» heading above the three main category tiles is gone from view (it stays for screen readers).
+- The three tiles are wider (the row now spans up to 1280px) with more space between them, and the row sits further below the slider.
+- Each tile is now a dark card: a square studio photo across its whole top, the category name on one line under it and a full-width orange «مشاهده محصولات» button at the bottom. Hover lifts the tile with an orange ring and zooms the photo; the button darkens and its arrow moves forward; a tap presses the tile in.
+- Photos from the owner's originals, as square WebP files at 480, 768 and 1080px (15–96 KB) in public/home/categories/v1, cached for a year: oils, shocks and brake pad for consumables; orange, black and white fairings for body parts; backrest, top box and windshield for accessories. A picture uploaded for the category in the admin still takes precedence; other categories keep their icon.
+
 ### Changed (home slider: softer join under the scroll header)
 - The top of both slides now melts into the dark of the curved join on an eased fade, so the photo no longer starts with a hard horizontal edge under the orange line (desktop, tablet and phone).
 - The orange line along the curve is softer: a slightly blurred core with a wider, fainter glow, and the shadow above it fades in gradually instead of as a band.
