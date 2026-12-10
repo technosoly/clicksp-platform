@@ -209,6 +209,24 @@
   padding-block: 1.25rem calc(4.5rem + env(safe-area-inset-bottom));
   padding-inline: 1.25rem;
 }
+/* Phones and tablets: the stage is as tall as its content instead of the
+   whole screen, so there is less empty grey above the text, under the picture
+   and before the slider. It still pins under the header while the video plays,
+   and the slider rises into view under it near the end. */
+@media (max-width: 1023px) {
+  .scroll-hero {
+    height: 140svh;
+  }
+  .scroll-hero-stage {
+    height: auto;
+    align-content: start;
+    gap: 1.25rem;
+    padding-block: 1.75rem 2.75rem;
+  }
+  .scroll-hero .scroll-hero-hint {
+    bottom: 0.25rem;
+  }
+}
 @media (min-width: 1024px) {
   .scroll-hero {
     height: 180vh;
@@ -240,10 +258,27 @@
   aspect-ratio: 1440 / 806; /* the whole picture, phones and desktop */
   margin-inline: -1.25rem; /* edge to edge on phones */
   width: calc(100% + 2.5rem);
-  /* A very thin soft edge; the section background is the video's own grey. */
+  /* Soft edges into the section's grey. The sides keep their very thin fade;
+     the top and bottom fade further, on an eased curve, because the middle of
+     the picture is a little lighter than its corners and a thin fade left a
+     visible band there. The curve reaches full strength within 7%, so the
+     scooters (which come within about 5% of the edges in the last frames)
+     stay clear. */
   mask-image:
     linear-gradient(to right, transparent, #000 2%, #000 98%, transparent),
-    linear-gradient(to bottom, transparent, #000 3%, #000 97%, transparent);
+    linear-gradient(
+      to bottom,
+      transparent,
+      rgb(0 0 0 / 0.3) 1.5%,
+      rgb(0 0 0 / 0.62) 3%,
+      rgb(0 0 0 / 0.88) 5%,
+      #000 7%,
+      #000 93%,
+      rgb(0 0 0 / 0.88) 95%,
+      rgb(0 0 0 / 0.62) 97%,
+      rgb(0 0 0 / 0.3) 98.5%,
+      transparent
+    );
   mask-composite: intersect;
 }
 @media (min-width: 1024px) {
@@ -431,6 +466,15 @@
     top: 0;
     height: min(100svh, 44rem);
   }
+}
+/* Phones and tablets, static: as tall as the content, like the moving version. */
+@media (max-width: 1023px) {
+  .scroll-hero[data-static] .scroll-hero-stage,
+  .scroll-hero .scroll-hero-stage {
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   .scroll-hero :is(.scroll-hero-canvas, .scroll-hero-hint, [data-step="b"]) {
     display: none;
   }
