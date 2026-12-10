@@ -964,3 +964,152 @@
     animation: shop-batch-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 }
+
+/* Home: brand logo tiles and "back to top" above the footer (src/components/store/brand-logos.tsx).
+   The band fades in from the page background at its top and ends in the footer's charcoal. */
+.brand-band {
+  --band-fade: 7rem;
+  --band-glass: #25282c;
+  --glow: var(--brand-orange);
+  padding-top: calc(var(--band-fade) * 0.78);
+  /* Eased stops, so the page colour turns dark without a visible starting line. */
+  background:
+    radial-gradient(70% 45% at 50% 48%, color-mix(in oklab, var(--glow) 10%, transparent), transparent 72%),
+    linear-gradient(
+      in oklab to bottom,
+      var(--background) 0,
+      color-mix(in oklab, var(--background) 94%, var(--band-glass)) calc(var(--band-fade) * 0.14),
+      color-mix(in oklab, var(--background) 78%, var(--band-glass)) calc(var(--band-fade) * 0.32),
+      color-mix(in oklab, var(--background) 52%, var(--band-glass)) calc(var(--band-fade) * 0.52),
+      color-mix(in oklab, var(--background) 24%, var(--band-glass)) calc(var(--band-fade) * 0.74),
+      color-mix(in oklab, var(--background) 7%, var(--band-glass)) calc(var(--band-fade) * 0.9),
+      var(--band-glass) var(--band-fade),
+      #1f2225 62%,
+      var(--brand-charcoal) 100%
+    );
+}
+@media (min-width: 640px) {
+  .brand-band {
+    --band-fade: 10rem;
+  }
+}
+.brand-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.95), rgb(250 249 246 / 0.88));
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -1px 0 rgb(23 25 28 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 12px 28px -14px rgb(0 0 0 / 0.7);
+  transition:
+    box-shadow 380ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 380ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 380ms cubic-bezier(0.23, 1, 0.32, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+/* The glass sheen: a soft diagonal highlight across the upper part of the tile. */
+.brand-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(125deg, rgb(255 255 255 / 0.7) 0%, rgb(255 255 255 / 0) 42%);
+  pointer-events: none;
+}
+.brand-tile-logo {
+  transition: transform 380ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Lit: an orange glow around the frame, weaker inside, stronger outside. */
+.brand-tile:is([data-lit], :active) {
+  border-color: color-mix(in oklab, var(--glow) 75%, white);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 0 14px 1px color-mix(in oklab, var(--glow) 28%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--glow) 85%, transparent),
+    0 0 18px 2px color-mix(in oklab, var(--glow) 55%, transparent),
+    0 0 44px 8px color-mix(in oklab, var(--glow) 28%, transparent);
+  transform: translateY(-2px);
+}
+.brand-tile:is([data-lit], :active) .brand-tile-logo {
+  transform: scale(1.04);
+}
+@media (hover: hover) {
+  .brand-tile:hover {
+    border-color: color-mix(in oklab, var(--glow) 75%, white);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      inset 0 0 14px 1px color-mix(in oklab, var(--glow) 28%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--glow) 85%, transparent),
+      0 0 18px 2px color-mix(in oklab, var(--glow) 55%, transparent),
+      0 0 44px 8px color-mix(in oklab, var(--glow) 28%, transparent);
+    transform: translateY(-4px);
+  }
+  .brand-tile:hover .brand-tile-logo {
+    transform: scale(1.06);
+  }
+}
+
+.back-to-top {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 0.375rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.88);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04));
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 22px -12px rgb(0 0 0 / 0.8);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition:
+    color 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 300ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 300ms cubic-bezier(0.23, 1, 0.32, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.back-to-top-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: white;
+  background: var(--brand-orange-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.back-to-top:is(:hover, :active) {
+  color: white;
+  border-color: color-mix(in oklab, var(--glow, var(--brand-orange)) 70%, transparent);
+  box-shadow:
+    inset 0 0 12px color-mix(in oklab, var(--brand-orange) 22%, transparent),
+    0 0 20px 2px color-mix(in oklab, var(--brand-orange) 40%, transparent);
+}
+.back-to-top:is(:hover, :active) .back-to-top-icon {
+  transform: translateY(-3px);
+}
+.back-to-top:focus-visible {
+  outline: 2px solid var(--brand-orange);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-tile,
+  .brand-tile-logo,
+  .back-to-top,
+  .back-to-top-icon {
+    transition: none;
+  }
+  .brand-tile:is([data-lit], :active, :hover),
+  .brand-tile:is([data-lit], :active, :hover) .brand-tile-logo,
+  .back-to-top:is(:hover, :active) .back-to-top-icon {
+    transform: none;
+  }
+}
