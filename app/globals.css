@@ -787,8 +787,12 @@
   overflow: visible;
 }
 .hero-seam-glow {
-  opacity: 0.45;
-  filter: blur(3px);
+  opacity: 0.35;
+  filter: blur(6px);
+}
+.hero-seam-line {
+  opacity: 0.8;
+  filter: blur(0.6px);
 }
 
 .hero-photo {
@@ -808,6 +812,27 @@
 .hero-photo:dir(rtl) {
   --hero-dir: -1;
 }
+/* The slide's top melts into the seam's dark on an eased curve, over the
+   picture and the glow behind it alike, so there is no hard edge under the
+   orange line. Below the text box (z-index 2), above the picture. */
+.hero-photo::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 1;
+  height: clamp(3.5rem, 14%, 9rem);
+  background: linear-gradient(
+    to bottom,
+    #17191c,
+    rgb(23 25 28 / 0.86) 18%,
+    rgb(23 25 28 / 0.62) 38%,
+    rgb(23 25 28 / 0.34) 60%,
+    rgb(23 25 28 / 0.12) 80%,
+    rgb(23 25 28 / 0)
+  );
+  pointer-events: none;
+}
 /* Phones and tablets: the picture across the bottom, fading into the dark at its top. */
 .hero-photo-img {
   position: absolute;
@@ -823,7 +848,7 @@
   position: absolute;
   inset-inline: 0;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   height: 46%;
   display: flex;
   align-items: center;

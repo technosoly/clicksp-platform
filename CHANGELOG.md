@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home slider: softer join under the scroll header)
+- The top of both slides now melts into the dark of the curved join on an eased fade, so the photo no longer starts with a hard horizontal edge under the orange line (desktop, tablet and phone).
+- The orange line along the curve is softer: a slightly blurred core with a wider, fainter glow, and the shadow above it fades in gradually instead of as a band.
+
 ### Changed (home slider: shopping cart slide, two slides only)
 - New second slide: the owner's shopping cart photo, built like the first slide (dark glass text box that slides in from the screen edge, the same frame shapes, AVIF and WebP at several widths, a blurred copy behind it). Text: «سبد خریدت رو پر کن!» / «هر چی که برای موتورت لازم داری اینجا هست» (EN "Fill up your cart!" / "Everything your motorcycle needs is right here"). On desktops the text sits in the photo's empty left part in both languages and comes in from the left; on phones and tablets it sits above the cart.
 - The three brand-colour slides are gone: the slider now has exactly the ride slide and the cart slide.
