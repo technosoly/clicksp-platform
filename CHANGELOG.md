@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (phone categories sheet: photo cards)
+- The categories sheet opened from the bottom tab bar now shows each main category as a taller dark card: its square picture on the start side (the owner's upload, else the same studio photo as the home tile, else its icon), the name beside it and an orange arrow at the end (an orange chevron when it opens subcategories).
+- Hover gives the card an orange ring, zooms the picture slightly and fills the arrow orange; a tap presses the card in. The subcategory list under an open card stays on a light background.
+- The studio photo lookup moved to `src/components/store/category-photos.ts`, shared by the home tiles and the sheet.
+
 ### Fixed (home category tiles: seam on hover)
 - The thin line between a tile's photo and its title no longer flickers while the tile lifts and the photo zooms on hover: the photo layer is composited on its own and the title panel overlaps the photo's fade by a pixel.
 

@@ -1,26 +1,10 @@
 import { CategoryIcon } from "@/components/layout/category-icon";
 import { CatalogImage } from "@/components/media/catalog-image";
 import { Link } from "@/lib/i18n/navigation";
+import { categoryPhoto } from "@/components/store/category-photos";
 import type { Rendition } from "@/modules/media/domain/image-rules";
 
-/**
- * Studio photos for the three main categories, made from the owner's
- * originals as square WebP files at three widths in
- * public/home/categories/v1 (the folder name is a version). A category is
- * matched by words in its name or slug, the same way as its icon.
- */
-const PHOTOS: { words: string[]; name: string }[] = [
-  { words: ["مصرفی", "consumable"], name: "consumables" },
-  { words: ["بدنه", "body"], name: "body" },
-  { words: ["اکسسوری", "accessor"], name: "accessories" },
-];
-const WIDTHS = [480, 768, 1080] as const;
 const SIZES = "(min-width: 1280px) 400px, (min-width: 768px) 31vw, (min-width: 480px) 448px, calc(100vw - 2rem)";
-
-function photoFor(name: string, slug: string): string | undefined {
-  const text = `${name} ${slug}`.toLowerCase();
-  return PHOTOS.find((p) => p.words.some((w) => text.includes(w)))?.name;
-}
 
 /**
  * A home page tile for one main product category: a square picture across
@@ -36,7 +20,7 @@ function photoFor(name: string, slug: string): string | undefined {
  */
 export function MainCategoryBox({ name, href, renditions, cta }: { name: string; href: string; renditions: Rendition[]; cta: string }) {
   const slug = href.split("/").pop() ?? "";
-  const photo = renditions.length > 0 ? undefined : photoFor(name, slug);
+  const photo = renditions.length > 0 ? undefined : categoryPhoto(name, slug);
   const zoom = "size-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]";
   return (
     <li>
@@ -51,8 +35,8 @@ export function MainCategoryBox({ name, href, renditions, cta }: { name: string;
           ) : photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP files; next/image optimization isn't needed
             <img
-              src={`/home/categories/v1/${photo}-768.webp`}
-              srcSet={WIDTHS.map((w) => `/home/categories/v1/${photo}-${w}.webp ${w}w`).join(", ")}
+              src={photo.src}
+              srcSet={photo.srcSet}
               sizes={SIZES}
               width={1080}
               height={1080}
