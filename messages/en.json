@@ -3305,7 +3305,6 @@
     "on": "Auto-posting on",
     "off": "Auto-posting off",
     "notOnServer": "Bot not set up on the server",
-    "relay": "Through a relay",
     "counts": "{sent} posted · {failed} failed",
     "switchOn": "Switch on",
     "switchOff": "Switch off",
@@ -3313,7 +3312,7 @@
     "how1": "Create a bot with @BotFather in Telegram and @botfather in Bale, and keep its token.",
     "how2": "Make the bot an admin of the store's channel, allowed to post messages.",
     "how3": "Set the token and the channel's username (such as @clicksp) on the server with the clicksp-set-channels script, never on this page or in chat.",
-    "how4": "If the server can't reach Telegram, the same script takes the address of a relay outside Iran. Bale has Iranian servers and needs no relay.",
+    "how4": "If the server can't reach Telegram and you have no server abroad, set Telegram up \"through GitHub\": the site hands each post to GitHub, and GitHub posts it to the channel a few minutes later. The Telegram bot token and channel stay only in the GitHub repository's secrets. Bale has Iranian servers and works directly.",
     "productTitle": "Telegram & Bale channels",
     "productHelp": "This product in the store's channels.",
     "posted": "Posted",
@@ -3334,6 +3333,12 @@
       "not_found": "Unknown channel.",
       "not_configured": "This channel's bot is not set up on the server.",
       "not_published": "Only a published, priced product can be posted."
-    }
+    },
+    "route": {
+      "relay": "Through a relay",
+      "github": "Through GitHub"
+    },
+    "how5": "Through GitHub, if a post doesn't appear in the channel, open the \"Telegram post\" run under Actions in GitHub; GitHub also emails you when it fails.",
+    "relayed": "Handed to GitHub"
   }
 }

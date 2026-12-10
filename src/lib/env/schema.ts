@@ -11,6 +11,11 @@ export const BOT_TOKEN = /^\d{3,20}:[A-Za-z0-9_-]{20,100}$/;
 /** A channel: @username, or its numeric id (-100... for Telegram channels). */
 export const CHAT_ID = /^(@[A-Za-z][A-Za-z0-9_]{3,63}|-?\d{3,20})$/;
 
+/** A GitHub token (fine-grained github_pat_..., or classic ghp_...). */
+export const GITHUB_TOKEN = /^(github_pat_[A-Za-z0-9_]{20,255}|ghp_[A-Za-z0-9]{30,255})$/;
+/** owner/name of a GitHub repository. */
+export const GITHUB_REPO = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+
 export const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_ENV: z.enum(["development", "staging", "production"]).default("development"),
@@ -109,6 +114,20 @@ export const serverEnvSchema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().regex(BOT_TOKEN, "TELEGRAM_BOT_TOKEN does not look like a bot token").optional().catch(undefined),
   TELEGRAM_CHAT_ID: z.string().regex(CHAT_ID, "TELEGRAM_CHAT_ID must be @channelusername or a numeric id").optional().catch(undefined),
   TELEGRAM_API_BASE: z.url({ protocol: /^https$/ }).default("https://api.telegram.org").catch("https://api.telegram.org"),
+  /**
+   * How Telegram posts leave this server: "direct" calls the Bot API (or the
+   * relay in TELEGRAM_API_BASE) with TELEGRAM_BOT_TOKEN; "github" hands each
+   * post to a GitHub Actions workflow in GITHUB_DISPATCH_REPO
+   * (.github/workflows/telegram-post.yml), which posts it from GitHub's
+   * servers with the bot token and channel kept in that repository's
+   * secrets. The server then holds only GITHUB_DISPATCH_TOKEN: a
+   * fine-grained token for that one repository with "Contents: read and
+   * write" (needed to start a repository_dispatch) and nothing else.
+   * TELEGRAM_CHAT_ID is optional in "github" mode (shown in the admin only).
+   */
+  TELEGRAM_VIA: z.enum(["direct", "github"]).default("direct").catch("direct"),
+  GITHUB_DISPATCH_TOKEN: z.string().regex(GITHUB_TOKEN, "GITHUB_DISPATCH_TOKEN does not look like a GitHub token").optional().catch(undefined),
+  GITHUB_DISPATCH_REPO: z.string().regex(GITHUB_REPO, "GITHUB_DISPATCH_REPO must be owner/name").default("technosoly/clicksp-platform").catch("technosoly/clicksp-platform"),
   BALE_BOT_TOKEN: z.string().regex(BOT_TOKEN, "BALE_BOT_TOKEN does not look like a bot token").optional().catch(undefined),
   BALE_CHAT_ID: z.string().regex(CHAT_ID, "BALE_CHAT_ID must be @channelusername or a numeric id").optional().catch(undefined),
   BALE_API_BASE: z.url({ protocol: /^https$/ }).default("https://tapi.bale.ai").catch("https://tapi.bale.ai"),

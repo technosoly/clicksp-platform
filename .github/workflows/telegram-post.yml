@@ -1,0 +1,113 @@
+# Posts a product to the store's Telegram channel for a server that can't
+# reach Telegram (TELEGRAM_VIA=github, see docs/DEPLOYMENT.md "Telegram and
+# Bale channels"). The store hands each post to GitHub with a
+# repository_dispatch event "telegram-post"; this job runs on GitHub's servers,
+# fetches the product photo from the store and calls the Telegram Bot API
+# (https://core.telegram.org/bots/api: sendPhoto / sendMessage, HTML captions).
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   TELEGRAM_BOT_TOKEN  the bot's token from @BotFather
+#   TELEGRAM_CHAT_ID    the channel: @username or numeric id (the bot is its admin)
+#
+# The payload comes from the store's server (only a token with write access to
+# this repository can send it). It is read from the event file, never pasted
+# into a shell command. Nothing is checked out.
+name: Telegram post
+
+on:
+  repository_dispatch:
+    types: [telegram-post]
+
+permissions: {}
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to the Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        shell: python3 {0}
+        run: |
+          import json, os, sys, time, urllib.error, urllib.request, uuid
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+          chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat:
+              sys.exit("Set the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              post = (json.load(f).get("client_payload") or {}).get("post") or {}
+          text = post.get("text")
+          if not isinstance(text, str) or not 0 < len(text) <= 1024:
+              sys.exit("The post has no text (or it is too long).")
+          print(f"Product {post.get('product_id')}, store event {post.get('event_id')}")
+
+          markup = None
+          button = post.get("button")
+          if isinstance(button, dict) and str(button.get("url", "")).startswith("https://") and button.get("text"):
+              markup = json.dumps({"inline_keyboard": [[{"text": str(button["text"])[:64], "url": str(button["url"])}]]})
+
+          def hide(s):
+              return s.replace(token, "***")
+
+          def call(method, body, content_type):
+              """One Bot API call; waits and retries on 429 (at most 3 times)."""
+              for attempt in range(4):
+                  req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=body, method="POST", headers={"Content-Type": content_type})
+                  try:
+                      with urllib.request.urlopen(req, timeout=60) as r:
+                          return json.loads(r.read())
+                  except urllib.error.HTTPError as e:
+                      try:
+                          answer = json.loads(e.read())
+                      except Exception:
+                          answer = {"ok": False, "error_code": e.code, "description": f"HTTP {e.code}"}
+                      wait = (answer.get("parameters") or {}).get("retry_after")
+                      if e.code == 429 and attempt < 3:
+                          time.sleep(min(int(wait or 5), 60))
+                          continue
+                      return answer
+              return {"ok": False, "description": "too many requests"}
+
+          def multipart(fields, file):
+              boundary = uuid.uuid4().hex
+              parts = []
+              for name, value in fields.items():
+                  parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+              name, filename, ctype, data = file
+              parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + b"\r\n")
+              parts.append(f"--{boundary}--\r\n".encode())
+              return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+          answer = None
+          photo_url = post.get("photo_url")
+          if isinstance(photo_url, str) and photo_url.startswith("https://") and "/media/" in photo_url:
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(photo_url, headers={"User-Agent": "clicksp-telegram-post"}), timeout=60) as r:
+                      photo = r.read(10 * 1024 * 1024 + 1)
+                      ctype = r.headers.get("Content-Type", "image/webp")
+                  if len(photo) > 10 * 1024 * 1024:
+                      raise ValueError("photo larger than 10 MB")
+                  fields = {"chat_id": chat, "caption": text, "parse_mode": "HTML"}
+                  if markup:
+                      fields["reply_markup"] = markup
+                  ext = "webp" if "webp" in ctype else "jpg"
+                  body, content_type = multipart(fields, ("photo", f"product.{ext}", ctype, photo))
+                  answer = call("sendPhoto", body, content_type)
+                  if not answer.get("ok"):
+                      print("The photo was refused, posting text only: " + hide(str(answer.get("description"))))
+                      answer = None
+              except Exception as e:
+                  print("Could not fetch the photo from the store, posting text only: " + hide(str(e)))
+                  answer = None
+          if answer is None:
+              fields = {"chat_id": chat, "text": text, "parse_mode": "HTML"}
+              if markup:
+                  fields["reply_markup"] = json.loads(markup)
+              answer = call("sendMessage", json.dumps(fields).encode(), "application/json")
+
+          if not answer.get("ok"):
+              sys.exit("Telegram refused the post: " + hide(f"{answer.get('error_code')} {answer.get('description')}"))
+          print(f"Posted: message {answer['result']['message_id']}")

@@ -20,10 +20,10 @@ export async function ProductChannelPosts({ productId, posts, published, locale 
             <span className="flex flex-col gap-1 text-sm">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{t(`names.${c.channel}`)}</span>
-                {c.post?.status === "sent" ? <Badge tone="success">{t("posted")}</Badge> : c.post?.status === "failed" ? <Badge tone="danger">{t("failed")}</Badge> : <Badge>{t("notPosted")}</Badge>}
+                {c.post?.status === "sent" ? <Badge tone="success">{t("posted")}</Badge> : c.post?.status === "relayed" ? <Badge tone="success">{t("relayed")}</Badge> : c.post?.status === "failed" ? <Badge tone="danger">{t("failed")}</Badge> : <Badge>{t("notPosted")}</Badge>}
                 {c.configured ? null : <Badge tone="danger">{t("notOnServer")}</Badge>}
               </span>
-              {c.post?.status === "sent" && c.post.sentAt ? (
+              {c.post?.status !== "failed" && c.post?.sentAt ? (
                 <span className="text-muted-foreground">
                   {t("postedAt", { time: when(c.post.sentAt) })}
                   {c.post.link ? (
@@ -44,7 +44,7 @@ export async function ProductChannelPosts({ productId, posts, published, locale 
               {!c.post && c.configured && !c.autopost ? <span className="text-muted-foreground">{t("autopostOff")}</span> : null}
             </span>
             {c.configured && published ? (
-              <ActionForm action={resendProductAction} submitLabel={c.post?.status === "sent" ? t("sendAgain") : t("sendNow")} submitVariant="outline" testId={`admin-product-channel-send-${c.channel}`} namespace="AdminChannels">
+              <ActionForm action={resendProductAction} submitLabel={c.post && c.post.status !== "failed" ? t("sendAgain") : t("sendNow")} submitVariant="outline" testId={`admin-product-channel-send-${c.channel}`} namespace="AdminChannels">
                 <input type="hidden" name="productId" value={productId} />
                 <input type="hidden" name="channel" value={c.channel} />
               </ActionForm>

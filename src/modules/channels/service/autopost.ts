@@ -14,11 +14,13 @@ import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 import { channelAutopost, setChannelAutopost } from "@/modules/settings/service/channel-settings";
+import { mediaUrl } from "@/modules/media/domain/image-rules";
 import { BotApiError, sendPost, type OutgoingPost } from "../adapters/bot-api";
-import { channelConfig, usesRelay } from "../adapters/registry";
-import { CHANNELS, isChannel, postLink, PRODUCT_PUBLISHED_TOPIC, PRODUCT_RESEND_TOPIC, resendChannels, shouldPost, type ChannelKey } from "../domain/channels";
+import { dispatchToGitHub } from "../adapters/github-relay";
+import { channelConfig, GITHUB_CHAT_PLACEHOLDER, routeOf } from "../adapters/registry";
+import { CHANNELS, GITHUB_POST_EVENT, isChannel, postLink, PRODUCT_PUBLISHED_TOPIC, PRODUCT_RESEND_TOPIC, resendChannels, shouldPost, type ChannelKey, type PostStatus } from "../domain/channels";
 import { baleCaption, telegramCaption, type PostProduct } from "../domain/post-text";
-import { postCounts, postsForProduct, saveFailedPost, saveSentPost } from "../repo/channel-post-repo";
+import { postCounts, postsForProduct, saveFailedPost, saveRelayedPost, saveSentPost } from "../repo/channel-post-repo";
 
 /**
  * Posts published products to the store's Telegram and Bale channels.
@@ -28,6 +30,9 @@ import { postCounts, postsForProduct, saveFailedPost, saveSentPost } from "../re
  * - Each channel needs its bot on the server (env) and, for automatic posts,
  *   its switch on in the admin (settings.store). "Send again" works whenever
  *   the bot is set up.
+ * - Telegram can also go through GitHub (TELEGRAM_VIA=github): the post is
+ *   handed to the telegram-post workflow and recorded as "relayed"; GitHub's
+ *   servers post it a minute or two later.
  * - Posts go in Persian, the store's language, with the main photo, the
  *   short description, the main price and a link to the product page.
  * - A messenger that doesn't answer is tried again later (outbox back-off);
@@ -84,7 +89,8 @@ export async function onChannelEvent(event: OutboxEvent): Promise<void> {
     url: productUrl(env().APP_URL, product.slug),
   };
   let photo: Uint8Array<ArrayBuffer> | null = null;
-  if (product.photoKey) {
+  // Only a channel the server posts to itself needs the photo here; the GitHub workflow fetches it from the store.
+  if (product.photoKey && todo.some((t) => t.config.kind === "bot")) {
     photo = await publicImageAsJpeg(product.photoKey).catch((error: unknown) => {
       logger.warn("channel post: photo could not be prepared, posting text only", { productId, error: String(error) });
       return null;
@@ -94,6 +100,19 @@ export async function onChannelEvent(event: OutboxEvent): Promise<void> {
   let retry: string | null = null;
   for (const { channel, config } of todo) {
     try {
+      if (config.kind === "github") {
+        const post = await postFor(channel, text, null);
+        await dispatchToGitHub(config, GITHUB_POST_EVENT, {
+          productId,
+          eventId: event.id,
+          text: post.text,
+          photoUrl: product.photoKey ? `${env().APP_URL.replace(/\/+$/, "")}${mediaUrl(product.photoKey)}` : null,
+          button: post.button,
+        });
+        await saveRelayedPost(db(), { productId, channel, chatId: config.chatId, eventId: event.id, at: new Date() });
+        logger.info("product post handed to GitHub for the channel", { productId, channel });
+        continue;
+      }
       const { messageId } = await sendPost(config, await postFor(channel, text, photo));
       await saveSentPost(db(), { productId, channel, chatId: config.chatId, messageId, eventId: event.id, at: new Date() });
       logger.info("product posted to channel", { productId, channel, messageId: messageId.toString() });
@@ -131,8 +150,9 @@ export async function channelsForAdmin(actor: Actor) {
   const [switches, counts] = await Promise.all([channelAutopost(), postCounts(db())]);
   return CHANNELS.map((channel) => {
     const config = channelConfig(channel);
-    const count = (status: "sent" | "failed") => counts.find((c) => c.channel === channel && c.status === status)?.count ?? 0;
-    return { channel, configured: config !== null, chatId: config?.chatId ?? null, relay: usesRelay(channel), autopost: switches[channel], sent: count("sent"), failed: count("failed") };
+    const count = (status: PostStatus) => counts.find((c) => c.channel === channel && c.status === status)?.count ?? 0;
+    const chatId = config && config.chatId !== GITHUB_CHAT_PLACEHOLDER ? config.chatId : null;
+    return { channel, configured: config !== null, chatId, route: routeOf(channel), autopost: switches[channel], sent: count("sent") + count("relayed"), failed: count("failed") };
   });
 }
 

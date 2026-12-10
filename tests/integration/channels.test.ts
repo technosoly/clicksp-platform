@@ -252,9 +252,9 @@ describe("posting published products to the store's channels", () => {
   it("the channels page shows each bot as set up, with its channel and counts", async () => {
     const sa = await actorFor("super_admin");
     const list = await channelsForAdmin(sa);
-    expect(list.map((c) => [c.channel, c.configured, c.chatId, c.relay])).toEqual([
-      ["telegram", true, "@clicksp_test", false],
-      ["bale", true, "@clicksp_bale_test", false],
+    expect(list.map((c) => [c.channel, c.configured, c.chatId, c.route])).toEqual([
+      ["telegram", true, "@clicksp_test", "direct"],
+      ["bale", true, "@clicksp_bale_test", "direct"],
     ]);
     expect(list[0]!.sent).toBeGreaterThan(0);
   });

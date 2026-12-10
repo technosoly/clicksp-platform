@@ -33,7 +33,7 @@ export default async function AdminChannelsPage({ params }: { params: Promise<{ 
                   ) : (
                     <Badge tone="danger">{t("notOnServer")}</Badge>
                   )}
-                  {c.configured && c.relay ? <Badge tone="orange">{t("relay")}</Badge> : null}
+                  {c.configured && c.route !== "direct" ? <Badge tone="orange">{t(`route.${c.route}`)}</Badge> : null}
                 </span>
                 {c.chatId ? (
                   <span className="text-muted-foreground" dir="ltr">
@@ -58,6 +58,7 @@ export default async function AdminChannelsPage({ params }: { params: Promise<{ 
           <li>{t("how2")}</li>
           <li>{t("how3")}</li>
           <li>{t("how4")}</li>
+          <li>{t("how5")}</li>
         </ol>
       </Card>
     </>

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Telegram posts through GitHub, no server abroad)
+- Telegram posts can go through GitHub Actions instead of from the store's server (`TELEGRAM_VIA=github`): the store hands each post to the new "Telegram post" workflow, which posts it to the channel from GitHub's servers within a few minutes, with the photo, caption and button. The Telegram bot token and channel are kept only in the repository's Actions secrets; the server holds a fine-grained GitHub token limited to the repository. Bale stays direct.
+- Such posts show as "Handed to GitHub" on the product page and count once, like other posts; "Send again" works the same. The admin channels page shows "Through GitHub".
+- `clicksp-set-channels telegram` asks whether to post directly or through GitHub and checks the GitHub token before saving. Migration `20261210150000_channel_posts_relayed` allows the `relayed` state.
+
 ### Added (products posted to the Telegram and Bale channels)
 - A product is posted to the store's Telegram and Bale channels about a minute after it is published: main photo, Persian title, short description, price (with the old price when discounted) and a link and button to its page. Each product is posted automatically once per channel; editing it or publishing it again does not repeat the post, and a product unpublished within the minute is not posted.
 - New admin page "Telegram & Bale channels" (`/admin/channels`, Super and Business Admin) to switch auto-posting on or off per channel (off by default, audited), with post counts. The product page shows where the product was posted, the last error if any, a link to the Telegram post, and "Send again" (audited).

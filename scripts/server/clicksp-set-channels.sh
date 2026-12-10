@@ -14,7 +14,15 @@
 # RESTART_CMD (default: docker compose --profile app up -d app) point it at
 # another installation.
 #
-# What it does:
+# For Telegram it first asks how posts leave the server:
+#   1) directly (or through a relay abroad), with the bot token on this server;
+#   2) through GitHub: the bot token and channel stay in the GitHub repository's
+#      secrets, and this server keeps only a fine-grained GitHub token limited
+#      to that repository with "Contents: read and write". The script checks
+#      the token by sending GitHub a "clicksp-setup-check" event, which no
+#      workflow listens to, so nothing is posted.
+#
+# What it does (direct):
 # 1. Asks for the bot token (hidden input), the channel (@username or numeric
 #    id) and, for Telegram only, an optional relay address (for a server that
 #    can't reach api.telegram.org; Enter keeps the official address).
@@ -118,12 +126,18 @@ case "${2:-}" in
   --status)
     say "${PREFIX}_BOT_TOKEN=$(mask "$(env_get "${PREFIX}_BOT_TOKEN")")"
     say "${PREFIX}_CHAT_ID=$(env_get "${PREFIX}_CHAT_ID")"
-    [[ "$messenger" == telegram ]] && say "TELEGRAM_API_BASE=$(env_get TELEGRAM_API_BASE)"
+    if [[ "$messenger" == telegram ]]; then
+      say "TELEGRAM_VIA=$(env_get TELEGRAM_VIA)"
+      say "TELEGRAM_API_BASE=$(env_get TELEGRAM_API_BASE)"
+      say "GITHUB_DISPATCH_REPO=$(env_get GITHUB_DISPATCH_REPO)"
+      say "GITHUB_DISPATCH_TOKEN=$(t="$(env_get GITHUB_DISPATCH_TOKEN)"; [[ ${#t} -ge 16 ]] && printf '%s…%s' "${t:0:11}" "${t: -3}" || printf '(none)')"
+    fi
     exit 0
     ;;
   --off)
     backup="$(backup_env)"
     declare -A NEW_VALUES=(["${PREFIX}_BOT_TOKEN"]="" ["${PREFIX}_CHAT_ID"]="")
+    [[ "$messenger" == telegram ]] && NEW_VALUES[GITHUB_DISPATCH_TOKEN]="" && NEW_VALUES[TELEGRAM_VIA]="direct"
     env_write
     if restart_app; then say "DONE: the $NAME bot is off on this server. Backup: $backup"; exit 0; fi
     install -m 600 "$backup" "$ENV_FILE"; restart_app || true
@@ -136,6 +150,57 @@ esac
 [[ -t 0 ]] || fail "run with a terminal: ssh -t root@<server> /usr/local/sbin/clicksp-set-channels $messenger"
 
 say "$NAME channel setup"
+
+if [[ "$messenger" == telegram ]]; then
+  say "How should Telegram posts leave this server?"
+  say "  1) Directly (or through a relay server abroad): the bot token is kept on this server"
+  say "  2) Through GitHub (no server abroad needed): GitHub posts them, a few minutes later"
+  read -r -p "Choose 1 or 2: " via
+  [[ "$via" == 1 || "$via" == 2 ]] || fail "choose 1 or 2"
+  if [[ "$via" == 2 ]]; then
+    current_repo="$(env_get GITHUB_DISPATCH_REPO)"; current_repo="${current_repo:-technosoly/clicksp-platform}"
+    read -r -p "GitHub repository (Enter keeps $current_repo): " repo
+    repo="$(printf '%s' "${repo:-$current_repo}" | tr -d '[:space:]')"
+    [[ "$repo" =~ ^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$ ]] || fail "use owner/name. Nothing was changed."
+    say "Paste the fine-grained GitHub token: only the repository $repo, permission Contents: read and write, nothing else."
+    read -r -s -p "Token (hidden), then Enter: " gh_token
+    printf '\n'
+    gh_token="$(printf '%s' "$gh_token" | tr -d '[:space:]')"
+    [[ "$gh_token" =~ ^(github_pat_[A-Za-z0-9_]{20,255}|ghp_[A-Za-z0-9]{30,255})$ ]] || fail "that doesn't look like a GitHub token (github_pat_...). Nothing was changed."
+    read -r -p "The channel's @username, only to show it in the admin (Enter to skip): " chat
+    chat="$(printf '%s' "$chat" | tr -d '[:space:]')"
+    [[ -z "$chat" || "$chat" =~ ^(@[A-Za-z][A-Za-z0-9_]{3,63}|-?[0-9]{3,20})$ ]] || fail "use @username or the numeric id. Nothing was changed."
+
+    say "Checking the token with GitHub (a check event no workflow listens to; nothing is posted)..."
+    # The token goes to curl through its config on stdin, never as an argument.
+    status="$(printf 'header = "Authorization: Bearer %s"\n' "$gh_token" |
+      curl -sS -m 20 -o /dev/null -w '%{http_code}' -K - -X POST "https://api.github.com/repos/$repo/dispatches" \
+        -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -H 'User-Agent: clicksp-set-channels' \
+        --data '{"event_type":"clicksp-setup-check"}' 2>/dev/null)" || fail "could not reach api.github.com from this server (no route or timeout). Nothing was changed."
+    case "$status" in
+      204) say "GitHub accepted the token for $repo." ;;
+      401) fail "GitHub: the token is not valid (401). Nothing was changed." ;;
+      403|404) fail "GitHub: this token may not start workflows in $repo ($status). Give it access to that repository with Contents: read and write. Nothing was changed." ;;
+      *) fail "GitHub answered $status. Nothing was changed." ;;
+    esac
+
+    backup="$(backup_env)"
+    declare -A NEW_VALUES=([TELEGRAM_VIA]="github" [GITHUB_DISPATCH_TOKEN]="$gh_token" [GITHUB_DISPATCH_REPO]="$repo" [TELEGRAM_CHAT_ID]="$chat" [TELEGRAM_BOT_TOKEN]="")
+    env_write
+    unset gh_token NEW_VALUES
+    if restart_app; then
+      say "DONE: Telegram posts go through GitHub ($repo)."
+      say "Make sure the repository has the secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (Settings > Secrets and variables > Actions)."
+      say "Next: in the admin panel open 'Telegram & Bale channels' and press 'Switch on' for Telegram."
+      say "Backup of the previous settings: $backup"
+      exit 0
+    fi
+    install -m 600 "$backup" "$ENV_FILE"
+    restart_app || true
+    fail "the app did not come back healthy; the previous .env was restored."
+  fi
+fi
+
 say "Before you start: create the bot with @BotFather in $NAME, and add it to the store's channel as an admin that may post messages."
 read -r -s -p "Paste the bot token (hidden), then Enter: " token
 printf '\n'
@@ -171,7 +236,7 @@ say "The bot sees the channel."
 
 backup="$(backup_env)"
 declare -A NEW_VALUES=(["${PREFIX}_BOT_TOKEN"]="$token" ["${PREFIX}_CHAT_ID"]="$chat")
-[[ "$messenger" == telegram ]] && NEW_VALUES[TELEGRAM_API_BASE]="$base"
+[[ "$messenger" == telegram ]] && NEW_VALUES[TELEGRAM_API_BASE]="$base" && NEW_VALUES[TELEGRAM_VIA]="direct"
 env_write
 unset token NEW_VALUES
 
