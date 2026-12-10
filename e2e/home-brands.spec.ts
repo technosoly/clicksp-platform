@@ -35,6 +35,14 @@ for (const locale of ["fa", "en"] as const) {
       await expect.poll(() => glow(0)).not.toBe(resting);
     }
 
+    // The curved orange line closes the band: below the tiles, right above the footer.
+    const edge = page.getByTestId("home-brands-edge");
+    const edgeBox = (await edge.boundingBox())!;
+    const lastTile = (await tiles.nth(5).boundingBox())!;
+    const footer = (await page.locator("footer").boundingBox())!;
+    expect(edgeBox.y).toBeGreaterThan(lastTile.y + lastTile.height);
+    expect(Math.abs(edgeBox.y + edgeBox.height - footer.y)).toBeLessThanOrEqual(2);
+
     const button = page.getByTestId("back-to-top");
     await expect(button).toHaveText(locale === "fa" ? "بازگشت به بالای صفحه" : "Back to top");
     await button.scrollIntoViewIfNeeded();

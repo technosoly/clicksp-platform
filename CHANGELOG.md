@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home brand tiles: shorter top fade, curved line above the footer)
+- The fade from the page colour into the dark brand band is much shorter (about 3 rem) and ends in the gap above the tiles, so the tiles sit on the dark colour and not on the fade.
+- The band and the footer are now separated by a shallow arc: the footer's charcoal begins under it, and an orange line, brightest in the middle and fading out towards both sides, traces it with a soft warm glow.
+
 ### Changed (home brand tiles: dark glass band and back to top)
 - The brand tiles now sit on a dark band that fades in from the page colour at its top and ends in the footer's charcoal, so there is no visible edge on either side. The tiles are light, slightly see-through glass. On hover (and on phones, on touch and while a row of tiles crosses the middle of the screen) a tile glows orange around its frame, softly inside and stronger outside; with reduced motion the glow stays but nothing moves.
 - Phones show the tiles in three rows of two; from 640 px wide, two rows of three as before.
