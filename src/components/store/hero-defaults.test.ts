@@ -17,21 +17,12 @@ describe("default home slides", () => {
     expect(slides).toHaveLength(DEFAULT_HERO_SLIDES.length);
     for (const s of slides) {
       expect(s.lang).toBe(locale);
-      const texts = s.kind === "brand" ? [s.eyebrow, s.title, s.subtitle, s.ctaLabel] : [s.title, s.subtitle, s.imageAlt];
-      for (const text of texts) expect(text?.trim()).toBeTruthy();
+      for (const text of [s.title, s.subtitle, s.imageAlt]) expect(text?.trim()).toBeTruthy();
     }
     expect(new Set(slides.map((s) => s.id)).size).toBe(slides.length);
   });
 
-  it("opens with the photo slide, which only informs (no link, no button)", () => {
-    const [first] = defaultHeroSlides(() => "x", "fa");
-    expect(first).toMatchObject({ kind: "photo", href: null, ctaLabel: null });
-  });
-
-  it("links only to store pages, never outside the site", () => {
-    for (const s of defaultHeroSlides(() => "x", "fa")) {
-      if (s.kind === "photo") continue;
-      expect(s.href).toEqual({ kind: "internal", path: expect.stringMatching(/^\/[a-z]+$/) });
-    }
+  it("has exactly the two photo slides, the ride first and the cart second", () => {
+    expect(defaultHeroSlides(() => "x", "fa").map((s) => s.photo)).toEqual(["ride", "cart"]);
   });
 });

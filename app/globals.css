@@ -793,13 +793,17 @@
 
 .hero-photo {
   --hero-dir: 1; /* the start side: left in English, right in Persian */
-  /* Behind the picture: the same photo shrunk to 24x10 pixels (178 bytes) and
-     stretched, so the space around it glows in its own colours instead of
-     flat grey, and the glass has something to blur. */
+  /* Behind the picture: the same photo shrunk to 24x10 pixels (about 100-180
+     bytes) and stretched, so the space around it glows in its own colours
+     instead of flat grey, and the glass has something to blur. */
+  --hero-blur: url("data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAAAwBACdASoYAAoAPrVInkmnJCKhMAgA4BaJQBOmUAS3ok+Br1lhRw50/0AA/uoBxmGHUNVScBZK++P35tnBv4bpJ+59mUrEuIoIfbi0Z+d1fAJuuMvTdhSTrwe3BjARwf26jLu8jv9StkQMrm98QpDLAAs8dZelSii5NGvd4Yy1xU9iOaDRvpDoL2vl6xGxo3DAeTJRa01B6nV1bYDQAA==");
   background:
     linear-gradient(rgb(17 19 22 / 0.7), rgb(17 19 22 / 0.7)),
-    url("data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAAAwBACdASoYAAoAPrVInkmnJCKhMAgA4BaJQBOmUAS3ok+Br1lhRw50/0AA/uoBxmGHUNVScBZK++P35tnBv4bpJ+59mUrEuIoIfbi0Z+d1fAJuuMvTdhSTrwe3BjARwf26jLu8jv9StkQMrm98QpDLAAs8dZelSii5NGvd4Yy1xU9iOaDRvpDoL2vl6xGxo3DAeTJRa01B6nV1bYDQAA==") center / cover,
+    var(--hero-blur) center / cover,
     var(--brand-charcoal);
+}
+.hero-photo[data-photo="cart"] {
+  --hero-blur: url("data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoYAAoAPu1krU2ppaSiMAgBMB2JZQDKACHw9IFiCpr2bsAA/vKpthT0L9/cnFjNPoP4/i64USgjhG9G5sAbDP1UherAGIMzQAA=");
 }
 .hero-photo:dir(rtl) {
   --hero-dir: -1;
@@ -851,6 +855,32 @@
     width: 44%;
     padding-block: 0 1.5rem;
     padding-inline: max(4.75rem, calc((100vw - 80rem) / 2)) 1rem; /* clear of the arrow */
+  }
+}
+/*
+ * Desktops, a "left" picture (the cart): the picture stands at the right in
+ * both languages and the text sits in its empty left part, coming in from the
+ * left edge. The cart starts about 34% in from the picture's left edge, so the
+ * fade ends well before it.
+ */
+@media (min-width: 1024px) {
+  .hero-photo[data-side="left"] {
+    --hero-dir: 1;
+  }
+  .hero-photo[data-side="left"] .hero-photo-img {
+    left: auto;
+    right: 0;
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.55) 9%, #000 22%);
+  }
+  .hero-photo[data-side="left"] .hero-photo-copy {
+    left: 0;
+    right: auto;
+    padding-left: max(4.75rem, calc((100vw - 80rem) / 2)); /* clear of the arrow */
+    padding-right: 1rem;
+  }
+  /* Persian: the box keeps to the left edge of its column, like the English one. */
+  .hero-photo[data-side="left"]:dir(rtl) .hero-photo-copy {
+    justify-content: flex-end;
   }
 }
 

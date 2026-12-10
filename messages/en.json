@@ -45,23 +45,10 @@
           "subtitle": "Hit the open road and just enjoy it",
           "imageAlt": "A rider in a leather jacket on a black sport motorcycle on a highway at night"
         },
-        "parts": {
-          "eyebrow": "Clicksp Spare Parts",
-          "title": "Motorcycle spare parts and consumables",
-          "subtitle": "Search parts and consumables by name, part number or SKU.",
-          "cta": "Search parts"
-        },
-        "fitment": {
-          "eyebrow": "Parts that fit your bike",
-          "title": "Pick your motorcycle, find its parts",
-          "subtitle": "See the parts listed as compatible with your motorcycle model.",
-          "cta": "Choose a motorcycle"
-        },
-        "guides": {
-          "eyebrow": "Clicksp shop",
-          "title": "Motorcycle parts and accessories in one place",
-          "subtitle": "Browse the shop and find the part you need.",
-          "cta": "Go to the shop"
+        "cart": {
+          "title": "Fill up your cart!",
+          "subtitle": "Everything your motorcycle needs is right here",
+          "imageAlt": "A shopping cart full of motorcycle parts, with engine oil and spares beside it"
         }
       }
     }

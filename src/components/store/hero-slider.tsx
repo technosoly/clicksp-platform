@@ -2,45 +2,39 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 
-type SlideHref = { kind: "internal"; path: string } | { kind: "external"; url: string } | null;
-
-type SlideText = {
-  id: string;
-  title: string;
-  subtitle: string | null;
-  ctaLabel: string | null;
-  lang: "fa" | "en";
-  href: SlideHref;
-};
-
-/** A built-in slide drawn in the brand colours; its wording comes from the Home.slider.defaults messages. */
-export type HeroBrandSlide = SlideText & {
-  kind: "brand";
-  tone: "charcoal" | "orange" | "light";
-  eyebrow: string | null;
-};
-
 /** A built-in photo slide: a picture with a short line of text in a glass box beside the subject; no link. */
-export type HeroPhotoSlide = SlideText & {
+export type HeroSlide = {
+  id: string;
   kind: "photo";
   photo: keyof typeof PHOTOS;
+  lang: "fa" | "en";
+  title: string;
+  subtitle: string | null;
   imageAlt: string;
 };
 
-export type HeroSlide = HeroBrandSlide | HeroPhotoSlide;
-
 /**
- * Photo slide pictures in public/hero/slides/v1 (the folder name is a version), made from the owner's original:
+ * Photo slide pictures in public/hero/slides/v1 (the folder name is a version), made from the owner's originals:
  * the whole picture for tablets and desktops and a tighter crop around the
- * motorcycle for phones, each in AVIF and WebP at a few widths.
+ * subject for phones, each in AVIF and WebP at a few widths.
+ *
+ * `side` is where the text sits on desktops: "start" puts it on the start side
+ * (right in Persian, left in English) with the picture at the end side; "left"
+ * keeps it on the left in both languages, for a picture whose empty part is
+ * on its left.
  */
 const PHOTOS = {
   ride: {
+    side: "start",
     wide: { name: "ride", widths: [800, 1280, 1920, 2560], width: 3168, height: 1344 },
     phone: { name: "ride-m", widths: [480, 720, 1080], width: 1720, height: 1228 },
+  },
+  cart: {
+    side: "left",
+    wide: { name: "cart", widths: [800, 1280, 1920, 2560], width: 3136, height: 1344 },
+    phone: { name: "cart-m", widths: [480, 720, 1080], width: 1720, height: 1228 },
   },
 } as const;
 
@@ -55,7 +49,7 @@ const FRAME = "aspect-[4/5] w-full sm:aspect-[4/3] lg:aspect-[16/5]";
  * (CSS scroll snap, works without JavaScript), with arrows, dots and a
  * pause button. Slides advance every few seconds unless the visitor prefers
  * reduced motion, pressed pause, or is pointing at, focusing or touching the
- * slider. Arrows wrap around. Brand slides draw no picture; the photo slide loads its own.
+ * slider. Arrows wrap around. Each photo slide loads its own picture.
  */
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const t = useTranslations("Home.slider");
@@ -141,7 +135,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             data-testid="home-slide"
             data-kind={s.kind}
           >
-            {s.kind === "photo" ? <PhotoSlide slide={s} motion={!reduced} /> : <Slide slide={s} />}
+            <PhotoSlide slide={s} motion={!reduced} />
           </div>
         ))}
       </div>
@@ -216,63 +210,17 @@ const PlayIcon = () => (
   </svg>
 );
 
-const BRAND_TONE = {
-  charcoal: { box: "bg-brand-charcoal text-brand-offwhite", accent: "text-brand-orange/35", cta: "bg-brand-orange-strong text-white" },
-  orange: { box: "bg-brand-orange-strong text-white", accent: "text-white/15", cta: "bg-brand-charcoal text-white" },
-  light: { box: "bg-brand-silver text-brand-charcoal", accent: "text-brand-orange/25", cta: "bg-brand-orange-strong text-white" },
-} as const;
-
-function SlideCopy({ slide, eyebrow, ctaClass }: { slide: SlideText; eyebrow?: string | null; ctaClass: string }) {
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-2 px-5 sm:space-y-3 sm:px-20" lang={slide.lang}>
-      {eyebrow ? <p className="text-xs font-bold tracking-wide opacity-80 sm:text-sm">{eyebrow}</p> : null}
-      <p className="max-w-2xl text-2xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">{slide.title}</p>
-      {slide.subtitle ? <p className="line-clamp-3 max-w-xl text-sm opacity-90 sm:text-lg">{slide.subtitle}</p> : null}
-      {slide.ctaLabel ? (
-        <span className={cn("mt-1 inline-flex min-h-11 items-center gap-2 rounded-md px-5 text-sm font-bold shadow sm:text-base", ctaClass)}>
-          {slide.ctaLabel}
-          <Chevron className="size-4 rtl:rotate-180" />
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function Slide({ slide }: { slide: HeroBrandSlide }) {
-  const body = (
-    <div className={cn("relative flex items-center overflow-hidden", FRAME, BRAND_TONE[slide.tone].box)}>
-      <BrandArt className={BRAND_TONE[slide.tone].accent} />
-      <div className="relative w-full pb-6">
-        <SlideCopy slide={slide} eyebrow={slide.eyebrow} ctaClass={BRAND_TONE[slide.tone].cta} />
-      </div>
-    </div>
-  );
-  if (!slide.href) return body;
-  if (slide.href.kind === "external") {
-    return (
-      <a href={slide.href.url} rel="noopener noreferrer" target="_blank" className="block" draggable={false}>
-        {body}
-      </a>
-    );
-  }
-  return (
-    <Link href={slide.href.path} className="block" draggable={false}>
-      {body}
-    </Link>
-  );
-}
-
 const srcSet = (name: string, widths: readonly number[], type: "avif" | "webp") => widths.map((w) => `/hero/slides/v1/${name}-${w}.${type} ${w}w`).join(", ");
 
 /**
  * A photo slide. Phones and tablets: the picture fills the slide's width at
  * the bottom and fades into the dark background at its top, where the text
  * sits. Desktops: the picture stands at the slide's end side (left in Persian,
- * right in English) and fades out toward the start side, where the text sits
- * beside the motorcycle, never on it. The text is in a dark glass box so it
- * stays readable over the picture's light trails.
+ * right in English), or at the right in both languages for a "left" picture,
+ * and fades out toward the text, which sits beside the subject, never on it.
+ * The text is in a dark glass box so it stays readable over the picture.
  *
- * The text slides in from the start side the first time the slide is mostly
+ * The text slides in from its own screen edge the first time the slide is mostly
  * in view, and again whenever it comes back after leaving the screen. Without
  * JavaScript or with reduced motion it is simply there.
  *
@@ -280,8 +228,8 @@ const srcSet = (name: string, widths: readonly number[], type: "avif" | "webp") 
  * first), so it loads eagerly but at low priority and never competes with
  * the header's first frame, the page's largest paint.
  */
-function PhotoSlide({ slide, motion }: { slide: HeroPhotoSlide; motion: boolean }) {
-  const { wide, phone } = PHOTOS[slide.photo];
+function PhotoSlide({ slide, motion }: { slide: HeroSlide; motion: boolean }) {
+  const { side, wide, phone } = PHOTOS[slide.photo];
   const box = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState(false);
 
@@ -301,7 +249,14 @@ function PhotoSlide({ slide, motion }: { slide: HeroPhotoSlide; motion: boolean 
   }, [motion]);
 
   return (
-    <div ref={box} className={cn("hero-photo relative overflow-hidden bg-brand-charcoal", FRAME)} data-armed={motion ? "" : undefined} data-on={on ? "" : undefined}>
+    <div
+      ref={box}
+      className={cn("hero-photo relative overflow-hidden bg-brand-charcoal", FRAME)}
+      data-photo={slide.photo}
+      data-side={side}
+      data-armed={motion ? "" : undefined}
+      data-on={on ? "" : undefined}
+    >
       <picture>
         <source media="(min-width: 640px)" type="image/avif" srcSet={srcSet(wide.name, wide.widths, "avif")} sizes="(min-width: 1024px) 74vw, 100vw" width={wide.width} height={wide.height} />
         <source media="(min-width: 640px)" type="image/webp" srcSet={srcSet(wide.name, wide.widths, "webp")} sizes="(min-width: 1024px) 74vw, 100vw" width={wide.width} height={wide.height} />
@@ -359,25 +314,5 @@ function HeaderSeam() {
         <path d="M0 64Q720 0 1440 64" fill="none" stroke="url(#hero-seam-trail)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
-  );
-}
-
-// Six wheel spokes, rounded so the server and the browser draw the same numbers.
-const SPOKES = Array.from({ length: 6 }, (_, i) => {
-  const a = (i * Math.PI) / 3;
-  return [52, 150].flatMap((r) => [Math.round(200 + r * Math.cos(a)), Math.round(200 + r * Math.sin(a))]);
-});
-
-/** Decorative wheel and disc shapes at the slide's end side (no picture to download). */
-function BrandArt({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 400 400" aria-hidden className={cn("pointer-events-none absolute -end-16 top-1/2 h-[140%] -translate-y-1/2 sm:-end-8 sm:h-[130%]", className)} fill="none" stroke="currentColor">
-      <circle cx="200" cy="200" r="170" strokeWidth="26" />
-      <circle cx="200" cy="200" r="118" strokeWidth="6" strokeDasharray="22 14" />
-      <circle cx="200" cy="200" r="38" strokeWidth="18" />
-      {SPOKES.map(([x1, y1, x2, y2], i) => (
-        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="14" strokeLinecap="round" />
-      ))}
-    </svg>
   );
 }
