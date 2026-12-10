@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { MAX_OUTBOX_ATTEMPTS, OUTBOX_LEASE_MS, retryDelayMs, type OutboxHandler } from "../domain/outbox";
-import { claimOutboxEvents, markOutboxDone, markOutboxFailed, markOutboxRetry } from "../repo/outbox-repo";
+import { claimOutboxEvents, insertOutboxEvent, markOutboxDone, markOutboxFailed, markOutboxRetry } from "../repo/outbox-repo";
 
 /**
  * Delivers due outbox events to their handlers, a batch at a time. Only
@@ -39,4 +39,16 @@ export async function dispatchOutbox(handlers: ReadonlyMap<string, OutboxHandler
     }
   }
   return counts;
+}
+
+/**
+ * Writes an outbox event for another module to handle. Call it with the
+ * transaction of the business change, so the event exists exactly when the
+ * change does. `availableAt` holds it back until then (default: due now).
+ */
+export async function enqueueOutboxEvent(
+  tx: Parameters<typeof insertOutboxEvent>[0],
+  event: Parameters<typeof insertOutboxEvent>[1],
+): Promise<string> {
+  return insertOutboxEvent(tx, event);
 }

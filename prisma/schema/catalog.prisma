@@ -353,6 +353,7 @@ model Product {
   subcategories   ProductSubcategory[]
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
+  channelPosts    ChannelPost[]
 
   @@index([status, publishedAt(sort: Desc)], map: "products_listing_idx", where: raw("deleted_at IS NULL"))
   @@index([brandId])

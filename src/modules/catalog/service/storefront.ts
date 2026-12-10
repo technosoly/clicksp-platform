@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { normalizeForSearch, normalizeForStorage, normalizeIdentifier, toEnDigits } from "@/lib/persian-text";
-import type { Rendition } from "@/modules/media/domain/image-rules";
+import { pickRendition, type Rendition } from "@/modules/media/domain/image-rules";
 import {
   categoryBySlug,
   categoryChainActive,
@@ -364,6 +364,31 @@ export async function productPage(locale: ShopLocale, slug: string) {
       return renditions.length ? [{ id: i.id, kind: "image", renditions, alt, variantId: i.variantId }] : [];
     }),
     identifiers: product.identifiers,
+  };
+}
+
+/**
+ * A published product as the store's own channels show it (Telegram, Bale):
+ * its Persian title, short description and slug, the main version's price,
+ * and the main photo's storage key (about 1280 pixels wide). Null when the
+ * product isn't in the shop (a draft, archived, deleted or not priced). A
+ * public read, like the product page: no actor.
+ */
+export async function productForSharing(productId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) return null;
+  const product = await productForShop(db(), productId);
+  const text = product ? pick(product.translations, "fa") : undefined;
+  const main = product?.variants[0];
+  if (!product || !text || !main) return null;
+  const photo = product.images.map((i) => servableRenditions(i.media)).find((r) => r.length > 0);
+  return {
+    id: product.id,
+    title: text.title,
+    slug: text.slug,
+    shortDescription: text.shortDescription,
+    price: main.price,
+    compareAtPrice: main.compareAtPrice && main.compareAtPrice > main.price ? main.compareAtPrice : null,
+    photoKey: photo ? (pickRendition(photo, 1280)?.key ?? null) : null,
   };
 }
 

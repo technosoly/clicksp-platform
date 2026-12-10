@@ -1,4 +1,5 @@
 /** Database access for delivering outbox events (`outbox_events`). */
+import type { Prisma } from "@/generated/prisma/client";
 import type { DbClient } from "@/lib/db";
 import type { OutboxEvent } from "../domain/outbox";
 
@@ -43,4 +44,13 @@ export async function markOutboxRetry(client: DbClient, claim: { id: string; att
 
 export async function markOutboxFailed(client: DbClient, claim: { id: string; attempts: number }, error: string): Promise<void> {
   await client.outboxEvent.updateMany({ where: { id: claim.id, attempts: claim.attempts, status: "processing" }, data: { status: "failed", lastError: error.slice(0, 2000) } });
+}
+
+/** Writes an event (call inside the business change's own transaction). */
+export async function insertOutboxEvent(
+  client: DbClient,
+  event: { topic: string; aggregateType: string; aggregateId: string; payload: Prisma.InputJsonValue; availableAt?: Date },
+): Promise<string> {
+  const row = await client.outboxEvent.create({ data: event, select: { id: true } });
+  return row.id;
 }

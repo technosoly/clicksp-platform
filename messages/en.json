@@ -135,7 +135,8 @@
       "customerOrders": "Customer orders",
       "subcategories": "Sub-categories",
       "appearance": "Page builder",
-      "visits": "Visits"
+      "visits": "Visits",
+      "channels": "Telegram & Bale channels"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -3284,6 +3285,55 @@
       "up": "Move {name} earlier",
       "down": "Move {name} later",
       "reset": "Back to the usual order"
+    }
+  },
+  "ChannelPost": {
+    "price": "Price:",
+    "priceBefore": "Was:",
+    "link": "View and buy in the store",
+    "button": "View and buy"
+  },
+  "AdminChannels": {
+    "title": "Telegram & Bale channels",
+    "intro": "Every product you publish is posted about a minute later, with its main photo, name, short description, price and link, to the channels switched on here. Each product is posted automatically only once; editing or publishing it again does not repeat it.",
+    "channelsTitle": "Channels",
+    "channelsHelp": "Switch automatic posting on or off for each channel. Publishing never waits for Telegram or Bale; a post that doesn't go through is tried again several times.",
+    "names": {
+      "telegram": "Telegram",
+      "bale": "Bale"
+    },
+    "on": "Auto-posting on",
+    "off": "Auto-posting off",
+    "notOnServer": "Bot not set up on the server",
+    "relay": "Through a relay",
+    "counts": "{sent} posted · {failed} failed",
+    "switchOn": "Switch on",
+    "switchOff": "Switch off",
+    "howTitle": "Connecting a channel",
+    "how1": "Create a bot with @BotFather in Telegram and @botfather in Bale, and keep its token.",
+    "how2": "Make the bot an admin of the store's channel, allowed to post messages.",
+    "how3": "Set the token and the channel's username (such as @clicksp) on the server with the clicksp-set-channels script, never on this page or in chat.",
+    "how4": "If the server can't reach Telegram, the same script takes the address of a relay outside Iran. Bale has Iranian servers and needs no relay.",
+    "productTitle": "Telegram & Bale channels",
+    "productHelp": "This product in the store's channels.",
+    "posted": "Posted",
+    "failed": "Failed",
+    "notPosted": "Not posted",
+    "postedAt": "Posted: {time}",
+    "viewPost": "View post",
+    "lastError": "Last attempt failed ({time}):",
+    "autopostOff": "Auto-posting is off for this channel.",
+    "sendAgain": "Send again",
+    "sendNow": "Send to channel",
+    "messages": {
+      "switchedOn": "Auto-posting switched on.",
+      "switchedOff": "Auto-posting switched off.",
+      "resendQueued": "Queued; it appears in the channel within a minute or two."
+    },
+    "errors": {
+      "not_found": "Unknown channel.",
+      "not_configured": "This channel's bot is not set up on the server.",
+      "not_published": "Only a published, priced product can be posted."
     }
   }
 }

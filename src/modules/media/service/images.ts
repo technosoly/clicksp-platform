@@ -146,3 +146,16 @@ export async function openPublicImage(key: string): Promise<{ body: ReadableStre
   if (!(await isServableKey(db(), mediaId, key))) return null;
   return objectStorage().get(key);
 }
+
+/**
+ * A public image as a JPEG no wider than `maxWidth`, for sharing outside the
+ * site (the store's Telegram and Bale channels take JPEG photos; the stored
+ * files are WebP). Null when the key isn't a servable public image.
+ */
+export async function publicImageAsJpeg(key: string, maxWidth = 1280): Promise<Uint8Array<ArrayBuffer> | null> {
+  const file = await openPublicImage(key);
+  if (!file) return null;
+  const bytes = new Uint8Array(await new Response(file.body).arrayBuffer());
+  const jpeg = await sharp(bytes, { limitInputPixels: MAX_IMAGE_PIXELS }).resize({ width: maxWidth, withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 85, mozjpeg: true }).toBuffer();
+  return new Uint8Array(jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.byteLength) as ArrayBuffer);
+}

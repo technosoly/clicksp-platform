@@ -5,6 +5,7 @@ import { Badge, Card, Field, PageHeader } from "@/components/admin/admin-ui";
 import { money, moneyInputValue, ProductDetailsFields } from "@/components/admin/catalog-fields";
 import { InlineAction } from "@/components/admin/inline-action";
 import { MediaUploadSlot } from "@/components/admin/media-upload-slot";
+import { ProductChannelPosts } from "@/components/admin/product-channel-posts";
 import { VariantFields } from "@/components/admin/variant-fields";
 import { CatalogImage } from "@/components/media/catalog-image";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ import { categoryOptions } from "@/modules/catalog/service/categories";
 import { subcategoryOptions } from "@/modules/catalog/service/subcategories";
 import { listProductImagesForAdmin, PRODUCT_MEDIA_LIMIT } from "@/modules/catalog/service/product-images";
 import { getProductForAdmin } from "@/modules/catalog/service/products";
+import { productChannelPosts } from "@/modules/channels/service/autopost";
 import { adminPage } from "@/modules/identity/api/admin-page";
 import { stockForAdmin } from "@/modules/inventory/service/stock";
 import { mediaUrl } from "@/modules/media/domain/image-rules";
@@ -56,6 +58,7 @@ export default async function AdminProductPage({
         canStock: actor.permissions.has("inventory.adjust"),
         categories: detail.can.edit ? await categoryOptions(actor, "product.update") : [],
         subcategories: detail.can.edit ? await subcategoryOptions(actor, "product.update") : [],
+        channels: await productChannelPosts(actor, id),
       };
     },
     `/admin/products/${id}`,
@@ -312,6 +315,8 @@ export default async function AdminProductPage({
           </Card>
         ) : null}
       </section>
+
+      {data.channels && product.status === "active" ? <ProductChannelPosts productId={product.id} posts={data.channels} published={publishProblems.length === 0} locale={loc} /> : null}
 
       <Link href="/admin/products" className="inline-block text-sm text-brand-orange-strong underline">
         {t("backToProducts")}

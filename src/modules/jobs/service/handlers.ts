@@ -1,4 +1,5 @@
 import "server-only";
+import { CHANNEL_OUTBOX_HANDLERS } from "@/modules/channels/service/autopost";
 import { onProductChanged } from "@/modules/search/service/product-search";
 import type { OutboxHandler } from "../domain/outbox";
 
@@ -9,4 +10,6 @@ import type { OutboxHandler } from "../domain/outbox";
  */
 export const OUTBOX_HANDLERS: ReadonlyMap<string, OutboxHandler> = new Map([
   ["search.product_changed", onProductChanged],
+  // Posts newly published products to the store's Telegram and Bale channels.
+  ...CHANNEL_OUTBOX_HANDLERS,
 ]);

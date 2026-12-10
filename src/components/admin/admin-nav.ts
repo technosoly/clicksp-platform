@@ -54,6 +54,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       // Super Admin only: the permission can't be held below level 1.
       item("/admin/builder", "appearance", ["appearance.edit"], true),
+      item("/admin/channels", "channels", ["settings.store"], true),
     ],
   },
   {

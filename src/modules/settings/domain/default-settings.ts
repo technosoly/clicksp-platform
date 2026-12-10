@@ -40,6 +40,18 @@ export const STORE_SETTINGS: readonly SettingDefinition[] = [
     description: "Show unverified compatibility rows on the storefront (clearly labelled). Off: only verified fitment is shown.",
   },
   {
+    key: "channels.telegram.autopost",
+    valueType: "boolean",
+    value: false,
+    description: "Post newly published products to the store's Telegram channel (needs the bot set up on the server).",
+  },
+  {
+    key: "channels.bale.autopost",
+    valueType: "boolean",
+    value: false,
+    description: "Post newly published products to the store's Bale channel (needs the bot set up on the server).",
+  },
+  {
     key: "checkout.guest_checkout_enabled",
     valueType: "boolean",
     value: false,
