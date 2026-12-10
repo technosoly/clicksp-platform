@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BuilderPage } from "@/components/builder/builder-page";
+import { BrandLogos } from "@/components/store/brand-logos";
 import { PageLook } from "@/components/look/page-look";
 import { defaultHeroSlides } from "@/components/store/hero-defaults";
 import { HeroSlider } from "@/components/store/hero-slider";
@@ -18,7 +19,7 @@ const wrap = "mx-auto max-w-6xl space-y-3 px-4 py-5";
 
 /**
  * The home page: the scroll-video header, the brand slider, the three main
- * categories and the latest products. Its wording and look (colours, sizes,
+ * categories, the latest products and, last, the logos of the brands in stock. Its wording and look (colours, sizes,
  * order of the parts, what shows on each screen size) are edited in the
  * page builder (Website > Page builder), Super Admin only: these four parts
  * are the page's built-in parts there, which can be moved, styled and
@@ -85,6 +86,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           ),
         }}
       />
+      {/* The brands in stock: always the last part of the page, right above the footer. */}
+      <BrandLogos />
     </div>
   );
 }
