@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (home brand logos)
+- The home page ends with the logos of the brands the store carries, right above the footer: Honda, Yamaha and SYM on the top row, GP Kompozit, Michelin and YSS below, in that order from left to right in both languages. No heading (the list is named for screen readers only). Each logo sits in its own white tile on a light silver band; on hover the tile lifts with an orange ring and the logo grows slightly (no motion with reduced motion). Three tiles per row on every screen size.
+- The logos are trimmed, transparent WebP files in `public/brand/partners/` (at most 480 px wide, 9 to 24 KB each), loaded lazily. Their white or black backgrounds were removed; GP Kompozit's «KOMPOZIT» line, unreadable in the supplied image, was set again in dark type under the mark.
+
 ### Changed (home scroll header edges and phone spacing)
 - The scroll header's picture fades into the grey a little further at its top and bottom (an eased fade that reaches full strength within 7% of the edge, was a straight 3%), so the lighter middle of the picture no longer leaves a band against the background. The left and right edges are unchanged.
 - On phones and tablets the scroll header is as tall as its text and picture instead of the whole screen: less empty space above the text, under the picture and before the slider. It still pins under the header while the video plays.
