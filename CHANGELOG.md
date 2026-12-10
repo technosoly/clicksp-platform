@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (home slider: softer join on phones)
+- On phones the curved join is a little taller (a gentler curve) and its orange line and glow are thinner and fainter, so they no longer read as a hard stroke.
+- On phones and tablets the photo's top edge fades into the dark on a longer, eased curve.
+
 ### Changed (home category tiles: photos, wider tiles)
 - The «دسته‌بندی محصولات» heading above the three main category tiles is gone from view (it stays for screen readers).
 - The three tiles are wider (the row now spans up to 1280px) with more space between them, and the row sits further below the slider.

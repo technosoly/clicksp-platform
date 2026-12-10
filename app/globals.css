@@ -794,6 +794,24 @@
   opacity: 0.8;
   filter: blur(0.6px);
 }
+/* Phones: the join is only about 1.75 rem tall, so the desktop glow and line
+   read as a thick hard stroke there. A slightly taller join (a gentler curve),
+   a thinner, fainter glow and a softer line keep it light. */
+@media (max-width: 639px) {
+  .hero-seam {
+    height: 2.25rem;
+  }
+  .hero-seam-glow {
+    stroke-width: 8px;
+    opacity: 0.28;
+    filter: blur(5px);
+  }
+  .hero-seam-line {
+    stroke-width: 1.25px;
+    opacity: 0.6;
+    filter: blur(0.75px);
+  }
+}
 
 .hero-photo {
   --hero-dir: 1; /* the start side: left in English, right in Persian */
@@ -840,7 +858,16 @@
   bottom: 0;
   width: 100%;
   height: auto;
-  mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.6) 12%, #000 26%);
+  /* An eased fade, so the picture's top edge melts into the dark with no band. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0 / 0.08) 5%,
+    rgb(0 0 0 / 0.3) 11%,
+    rgb(0 0 0 / 0.6) 18%,
+    rgb(0 0 0 / 0.86) 25%,
+    #000 32%
+  );
   user-select: none;
 }
 /* The space above the picture: about 43% of the slide on phones (4:5) and tablets (4:3). */
