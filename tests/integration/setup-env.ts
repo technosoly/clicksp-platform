@@ -21,3 +21,8 @@ if (process.env.TEST_MEILISEARCH_HOST) {
   delete process.env.MEILISEARCH_HOST;
   delete process.env.MEILISEARCH_API_KEY;
 }
+// The store's channels: made-up bots (the messengers' APIs are replaced in the tests).
+process.env.TELEGRAM_BOT_TOKEN = "1111111111:TEST-telegram-token-not-real_0123456";
+process.env.TELEGRAM_CHAT_ID = "@clicksp_test";
+process.env.BALE_BOT_TOKEN = "2222222222:TEST-bale-token-not-real_01234567890";
+process.env.BALE_CHAT_ID = "@clicksp_bale_test";

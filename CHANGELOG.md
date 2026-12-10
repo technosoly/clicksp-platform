@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (products posted to the Telegram and Bale channels)
+- A product is posted to the store's Telegram and Bale channels about a minute after it is published: main photo, Persian title, short description, price (with the old price when discounted) and a link and button to its page. Each product is posted automatically once per channel; editing it or publishing it again does not repeat the post, and a product unpublished within the minute is not posted.
+- New admin page "Telegram & Bale channels" (`/admin/channels`, Super and Business Admin) to switch auto-posting on or off per channel (off by default, audited), with post counts. The product page shows where the product was posted, the last error if any, a link to the Telegram post, and "Send again" (audited).
+- Posting runs in the background through the outbox: publishing never waits for a messenger. A messenger that doesn't answer is retried; one that refuses the post is not, and the error is shown.
+- Bots and channels come from the server environment (`TELEGRAM_*`, `BALE_*`), set with the new `scripts/server/clicksp-set-channels.sh`, which checks the token and channel before saving. `TELEGRAM_API_BASE` accepts a relay abroad for servers that can't reach Telegram.
+- New table `channel_posts` (migration `20261210120000_channel_posts`) and store settings `channels.telegram.autopost`, `channels.bale.autopost`.
+
 ### Changed (phone categories sheet: photo cards)
 - The categories sheet opened from the bottom tab bar now shows each main category as a taller dark card: its square picture on the start side (the owner's upload, else the same studio photo as the home tile, else its icon), the name beside it and an orange arrow at the end (an orange chevron when it opens subcategories).
 - Hover gives the card an orange ring, zooms the picture slightly and fills the arrow orange; a tap presses the card in. The subcategory list under an open card stays on a light background.

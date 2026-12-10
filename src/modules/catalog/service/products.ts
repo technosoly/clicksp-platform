@@ -3,6 +3,8 @@ import { db, transaction } from "@/lib/db";
 import type { Rial } from "@/lib/money";
 import { normalizeForSearch, normalizeIdentifier } from "@/lib/persian-text";
 import { recordAudit } from "@/modules/audit/service/audit";
+import { POST_DELAY_MS, PRODUCT_PUBLISHED_TOPIC } from "@/modules/channels/domain/channels";
+import { enqueueOutboxEvent } from "@/modules/jobs/service/outbox";
 import type { Actor } from "@/modules/rbac/domain/actor";
 import { authorize } from "@/modules/rbac/service/authorize";
 import { getApprovalTtlHours, getDisplayUnit } from "@/modules/settings/service/catalog-settings";
@@ -342,6 +344,10 @@ export async function setProductStatus(actor: Actor, productId: string, status: 
       before: { status: product.status },
       after: { status: next },
     });
+    // The store's Telegram / Bale channels post it a minute later, at most once per product (channels module).
+    if (next === "active") {
+      await enqueueOutboxEvent(tx, { topic: PRODUCT_PUBLISHED_TOPIC, aggregateType: "product", aggregateId: productId, payload: {}, availableAt: new Date(now.getTime() + POST_DELAY_MS) });
+    }
   });
   return { status: "ok", id: productId };
 }

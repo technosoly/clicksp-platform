@@ -6,6 +6,11 @@ import { z } from "zod";
  * Optional integrations (SMS, payments, S3, search) stay optional so the
  * site builds and runs without them; each adapter checks its own config.
  */
+/** A messenger bot token: the bot's number, a colon, and its secret. */
+export const BOT_TOKEN = /^\d{3,20}:[A-Za-z0-9_-]{20,100}$/;
+/** A channel: @username, or its numeric id (-100... for Telegram channels). */
+export const CHAT_ID = /^(@[A-Za-z][A-Za-z0-9_]{3,63}|-?\d{3,20})$/;
+
 export const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_ENV: z.enum(["development", "staging", "production"]).default("development"),
@@ -90,6 +95,23 @@ export const serverEnvSchema = z.object({
   MELIPAYAMAK_FROM: z.string().optional(),
   // Gateway adapters this server may use, comma separated ("fake" only outside production).
   PAYMENT_PROVIDERS: z.string().default(""),
+
+  /**
+   * Automatic product posts to the store's channels (src/modules/channels).
+   * Each messenger needs a bot token (from its @BotFather bot) and the
+   * channel (@username or numeric id); the bot must be an
+   * admin of that channel. Without both, that channel is off. Set them on the
+   * server with scripts/server/clicksp-set-channels.sh, never in Git or chat.
+   * *_API_BASE replaces the messenger's address, e.g. with a relay abroad
+   * that forwards to api.telegram.org when the server can't reach it.
+   * A value that doesn't fit turns that channel off instead of stopping the site.
+   */
+  TELEGRAM_BOT_TOKEN: z.string().regex(BOT_TOKEN, "TELEGRAM_BOT_TOKEN does not look like a bot token").optional().catch(undefined),
+  TELEGRAM_CHAT_ID: z.string().regex(CHAT_ID, "TELEGRAM_CHAT_ID must be @channelusername or a numeric id").optional().catch(undefined),
+  TELEGRAM_API_BASE: z.url({ protocol: /^https$/ }).default("https://api.telegram.org").catch("https://api.telegram.org"),
+  BALE_BOT_TOKEN: z.string().regex(BOT_TOKEN, "BALE_BOT_TOKEN does not look like a bot token").optional().catch(undefined),
+  BALE_CHAT_ID: z.string().regex(CHAT_ID, "BALE_CHAT_ID must be @channelusername or a numeric id").optional().catch(undefined),
+  BALE_API_BASE: z.url({ protocol: /^https$/ }).default("https://tapi.bale.ai").catch("https://tapi.bale.ai"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

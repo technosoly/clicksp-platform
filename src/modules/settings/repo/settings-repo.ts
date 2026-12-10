@@ -13,7 +13,7 @@ export async function readStoreSettings(client: DbClient, keys: string[]): Promi
 /** Inserts or replaces one store setting (call inside a transaction); returns the previous value (undefined when it was missing). */
 export async function writeStoreSetting(
   client: DbClient,
-  input: { key: string; valueType: "string" | "integer" | "boolean" | "json" | "money_rial"; value: object; userId: string },
+  input: { key: string; valueType: "string" | "integer" | "boolean" | "json" | "money_rial"; value: object | boolean; userId: string },
 ): Promise<unknown> {
   // Locks the row, so two saves at once each record the value they replaced.
   const [before] = await client.$queryRaw<{ value: unknown }[]>`SELECT value FROM store_settings WHERE key = ${input.key} FOR UPDATE`;

@@ -121,6 +121,9 @@ See [ACCOUNTING.md](ACCOUNTING.md). In short: journal entries are inserted into 
 - Retired tables (`banners`, `menus`, `menu_items`, `articles` with their translations and tags) are kept with their data since the 2026-12-05 removal of those features; no code reads or writes them.
 - Media: allow-listed MIME types per kind (no SVG or HTML), SHA-256 recorded. Banner links must be relative paths or `https://` and canonical paths relative; both reject `//`, `/\`, backslashes and control characters.
 
+### Channels
+- `channel_posts` (module `channels`) holds one row per product and channel (`telegram`, `bale`; CHECK): the last post (`sent`, with the messenger's `message_id` and `sent_at`, CHECK) or failed attempt (`failed`, `last_error`), the channel it went to and the outbox event that made it. It is what stops a product being posted twice; deleted with the product.
+
 ### Visits
 - `visit_hits` is the raw store visit log (one row per page view: random visitor id from a cookie, client IP, source, referring site or app on the first page of a visit, path, whether the page was "not found"; the User-Agent and what it says (device type, OS, browser, phone model), screen size and browser language; approximate country, region, city and network from the IP (DB-IP Lite, looked up on the server); flags `is_bot` and `is_team`). It holds personal data (IPs), so the nightly `visits-purge` job deletes rows older than 90 days (`VISIT_RETENTION_DAYS`). Bot and team rows (a signed-in admin's own page views) are logged but never added to `visit_daily_stats`. CHECKs: device is mobile, tablet or desktop; country is two capital letters; screen is `<w>x<h>`.
 - `visit_daily_stats` keeps visits and page views per Tehran calendar day and source (no personal data) and is never purged. Sources are short lowercase keys (CHECK), counts are non-negative and visits never exceed page views (CHECK); paths start with `/`.
