@@ -22,8 +22,14 @@ export const PRODUCT_RESEND_TOPIC = "channels.product_resend";
  */
 export const POST_DELAY_MS = 60_000;
 
+export type PostStatus = "sent" | "failed" | "relayed";
+
+/** GitHub's event type for a Telegram post handed to the workflow (.github/workflows/telegram-post.yml). */
+export const GITHUB_POST_EVENT = "telegram-post";
+
 export interface PostRecord {
-  status: "sent" | "failed";
+  /** relayed: handed to the GitHub Actions workflow, which posts it (counts as posted here). */
+  status: PostStatus;
   /** The outbox event that made the post or the last attempt. */
   eventId: string;
 }
@@ -32,12 +38,14 @@ export interface PostRecord {
  * Whether this delivery should post the product to a channel that already has
  * `existing` (the last post or attempt there, or null).
  * - published: once per product and channel, ever; a failed attempt is tried again.
+ *   A post handed to GitHub (relayed) counts as posted.
  * - resend: a new post, unless this very event already made it (a repeated delivery).
  */
 export function shouldPost(kind: "published" | "resend", eventId: string, existing: PostRecord | null): boolean {
   if (!existing) return true;
-  if (kind === "published") return existing.status !== "sent";
-  return !(existing.status === "sent" && existing.eventId === eventId);
+  const done = existing.status !== "failed";
+  if (kind === "published") return !done;
+  return !(done && existing.eventId === eventId);
 }
 
 /** The channels a resend event names (anything else in the payload is ignored). */

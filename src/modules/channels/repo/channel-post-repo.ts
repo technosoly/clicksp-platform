@@ -1,10 +1,10 @@
 /** Database access for the channels module (`channel_posts`). */
 import type { DbClient } from "@/lib/db";
-import type { ChannelKey } from "../domain/channels";
+import type { ChannelKey, PostStatus } from "../domain/channels";
 
 export interface ChannelPostRow {
   channel: ChannelKey;
-  status: "sent" | "failed";
+  status: PostStatus;
   chatId: string;
   messageId: bigint | null;
   eventId: string;
@@ -28,6 +28,16 @@ export async function saveSentPost(client: DbClient, input: { productId: string;
   });
 }
 
+/** A Telegram post handed to the GitHub Actions workflow (no message id is known here). */
+export async function saveRelayedPost(client: DbClient, input: { productId: string; channel: ChannelKey; chatId: string; eventId: string; at: Date }): Promise<void> {
+  const data = { status: "relayed", chatId: input.chatId, messageId: null, eventId: input.eventId, lastError: null, sentAt: input.at };
+  await client.channelPost.upsert({
+    where: { productId_channel: { productId: input.productId, channel: input.channel } },
+    create: { productId: input.productId, channel: input.channel, ...data },
+    update: data,
+  });
+}
+
 /**
  * Records a failed attempt. A product already posted keeps its post (a failed
  * "send again" leaves the earlier post standing): only the error is noted.
@@ -36,7 +46,7 @@ export async function saveFailedPost(client: DbClient, input: { productId: strin
   const error = input.error.slice(0, 500);
   const where = { productId_channel: { productId: input.productId, channel: input.channel } };
   const existing = await client.channelPost.findUnique({ where, select: { status: true } });
-  if (existing?.status === "sent") {
+  if (existing && existing.status !== "failed") {
     await client.channelPost.update({ where, data: { lastError: error } });
     return;
   }
@@ -47,7 +57,7 @@ export async function saveFailedPost(client: DbClient, input: { productId: strin
   });
 }
 
-export async function postCounts(client: DbClient): Promise<{ channel: ChannelKey; status: "sent" | "failed"; count: number }[]> {
+export async function postCounts(client: DbClient): Promise<{ channel: ChannelKey; status: PostStatus; count: number }[]> {
   const rows = await client.channelPost.groupBy({ by: ["channel", "status"], _count: { _all: true } });
-  return rows.map((r) => ({ channel: r.channel as ChannelKey, status: r.status as "sent" | "failed", count: r._count._all }));
+  return rows.map((r) => ({ channel: r.channel as ChannelKey, status: r.status as PostStatus, count: r._count._all }));
 }

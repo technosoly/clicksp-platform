@@ -2,22 +2,36 @@ import "server-only";
 import { env } from "@/lib/env";
 import type { ChannelKey } from "../domain/channels";
 import type { BotApiConfig } from "./bot-api";
+import type { GitHubRelayConfig } from "./github-relay";
 
 /**
- * The channels this server can post to: a bot token and a channel in the
- * server environment (never in the database or the browser). Null when the
- * channel isn't set up here.
+ * How this server posts to a channel, from the server environment (never the
+ * database or the browser), or null when the channel isn't set up here:
+ * - bot: calls the messenger's Bot API itself (Bale; Telegram with TELEGRAM_VIA=direct);
+ * - github: hands Telegram posts to the GitHub Actions workflow (TELEGRAM_VIA=github).
  */
-export function channelConfig(channel: ChannelKey): BotApiConfig | null {
+export type ChannelTarget = ({ kind: "bot" } & BotApiConfig) | ({ kind: "github"; chatId: string } & GitHubRelayConfig);
+
+/** What is recorded as the channel when the workflow keeps it in its own secrets. */
+export const GITHUB_CHAT_PLACEHOLDER = "github";
+
+export function channelConfig(channel: ChannelKey): ChannelTarget | null {
   const e = env();
   if (channel === "telegram") {
-    return e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID ? { base: e.TELEGRAM_API_BASE, token: e.TELEGRAM_BOT_TOKEN, chatId: e.TELEGRAM_CHAT_ID, html: true } : null;
+    if (e.TELEGRAM_VIA === "github") {
+      return e.GITHUB_DISPATCH_TOKEN ? { kind: "github", repo: e.GITHUB_DISPATCH_REPO, token: e.GITHUB_DISPATCH_TOKEN, chatId: e.TELEGRAM_CHAT_ID ?? GITHUB_CHAT_PLACEHOLDER } : null;
+    }
+    return e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID ? { kind: "bot", base: e.TELEGRAM_API_BASE, token: e.TELEGRAM_BOT_TOKEN, chatId: e.TELEGRAM_CHAT_ID, html: true } : null;
   }
-  return e.BALE_BOT_TOKEN && e.BALE_CHAT_ID ? { base: e.BALE_API_BASE, token: e.BALE_BOT_TOKEN, chatId: e.BALE_CHAT_ID, html: false } : null;
+  return e.BALE_BOT_TOKEN && e.BALE_CHAT_ID ? { kind: "bot", base: e.BALE_API_BASE, token: e.BALE_BOT_TOKEN, chatId: e.BALE_CHAT_ID, html: false } : null;
 }
 
-/** Whether the messenger's address was changed (a relay), for the admin page. */
-export function usesRelay(channel: ChannelKey): boolean {
+/** How the channel is reached, for the admin page: directly, through a relay address, or through GitHub. */
+export function routeOf(channel: ChannelKey): "direct" | "relay" | "github" {
   const e = env();
-  return channel === "telegram" ? new URL(e.TELEGRAM_API_BASE).host !== "api.telegram.org" : new URL(e.BALE_API_BASE).host !== "tapi.bale.ai";
+  if (channel === "telegram") {
+    if (e.TELEGRAM_VIA === "github") return "github";
+    return new URL(e.TELEGRAM_API_BASE).host !== "api.telegram.org" ? "relay" : "direct";
+  }
+  return new URL(e.BALE_API_BASE).host !== "tapi.bale.ai" ? "relay" : "direct";
 }
