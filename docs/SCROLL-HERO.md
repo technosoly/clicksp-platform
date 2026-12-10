@@ -4,7 +4,7 @@ The first block of the home page (`src/components/store/scroll-hero.tsx`) plays 
 
 ## How it works
 
-- The section is taller than the screen (170svh on phones, 180vh from 1024 px). Its stage is `position: sticky`, so it stays pinned while the visitor scrolls through the section. On desktop the stage is shorter than the screen (at most 48rem) and pins in the middle, right where it sits under the header, so the video moves from the first scroll. Scroll progress counts from the top of the page.
+- The section is taller than the screen (140svh on phones and tablets, 180vh from 1024 px). Its stage is `position: sticky`, so it stays pinned while the visitor scrolls through the section. On phones and tablets the stage is as tall as its content and pins under the header, so the slider rises into view under it near the end. On desktop the stage is shorter than the screen (at most 48rem) and pins in the middle, right where it sits under the header, so the video moves from the first scroll. Scroll progress counts from the top of the page. The picture fades into the grey with a thin 2% fade at its sides and an eased fade within 7% at its top and bottom.
 - A client island (`scroll-hero-player.tsx`) draws the still frame that matches the scroll position on a `<canvas>`, and sets `--scroll-hero-p`, `data-phase`, `data-moved` and `data-ready` on the section. All motion is CSS driven by those values.
 - Two text steps, «صفر تا صد قطعات موتورسیکلت» then «لذت موتورسواری با قطعات اوریجینال», each with a «ورود به فروشگاه» link to `/shop`. Text comes from `Home.scrollHero` in `messages/*.json`.
 - No third-party script: no GSAP, no Lenis, no CDN. Native scroll plus `requestAnimationFrame` in one small client component.
