@@ -1083,6 +1083,10 @@
   --band-end: #1f2225;
   --glow: var(--brand-orange);
   position: relative;
+  /* The tiles start their entrance shifted out to the sides (`--tile-from`); clip them sideways so they
+     never widen the page on phones. `clip` (not `hidden`) keeps the band from becoming a scroll
+     container and leaves the arcs' glow free above and below. */
+  overflow-x: clip;
   padding-top: calc(var(--band-edge) + 2rem);
   background:
     radial-gradient(70% 45% at 50% 48%, color-mix(in oklab, var(--glow) 10%, transparent), transparent 72%),

@@ -51,3 +51,20 @@ for (const locale of ["fa", "en"] as const) {
     await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 4000 }).toBe(0);
   });
 }
+
+// The tiles come in from the sides; the band clips them, so the page never grows wider than the
+// screen on phones while they move (it could be nudged left and right with a finger).
+test("incoming brand tiles do not widen the page", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "the tiles come in from past the screen edges on phones only");
+  await page.goto("/fa");
+  await expect(page.getByTestId("home-brands")).toHaveAttribute("data-enter", "");
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  let widest = 0;
+  for (let y = 0; y <= height; y += 300) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(120);
+    widest = Math.max(widest, await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  }
+  await expect(page.getByTestId("home-brands")).toHaveAttribute("data-enter", "in");
+  expect(widest).toBeLessThanOrEqual(0);
+});

@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (home page moving sideways on phones)
+- On phones the home page could be nudged a little left and right with a finger: the brand logo tiles start their entrance shifted out past the screen edges, which widened the page by about 23px until they came in. The brand band now clips them sideways (`overflow-x: clip`), so the page never scrolls sideways; the entrance looks the same. A mobile E2E test scrolls the page and checks it never gets wider than the screen.
+
 ### Fixed (home slides on phones)
 - On phones the home slide pictures sit higher (starting about a third of the way down) with a short top fade, so the rider's face and the shopping cart are no longer under the dark haze. Their bottom edge now melts into the dark under the dots. Tablets and desktops are unchanged.
 
