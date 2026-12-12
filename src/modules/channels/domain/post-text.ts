@@ -9,9 +9,14 @@
  *   (https://docs.bale.ai), so those marks are taken out of the product's own
  *   text.
  *
+ * The description's size marks are taken out (src/lib/rich-text); its dot
+ * and star points stay as "•" and "★" lines.
+ *
  * A photo caption holds at most 1024 characters in both messengers; the short
  * description is shortened to fit, never the title, price or link.
  */
+
+import { descriptionToPlainText } from "@/lib/rich-text";
 
 export interface PostProduct {
   title: string;
@@ -76,7 +81,7 @@ export function telegramCaption(product: PostProduct, wording: PostWording, limi
     const visible = [title, ...(description ? [description] : []), `${priceVisible}\n${wording.link}`];
     return { text: parts.join("\n\n"), visible: length(visible.join("\n\n")) };
   };
-  return fit(build, (product.shortDescription ?? "").trim(), limit);
+  return fit(build, descriptionToPlainText(product.shortDescription), limit);
 }
 
 export function baleCaption(product: PostProduct, wording: PostWording, limit = CAPTION_LIMIT): string {
@@ -86,5 +91,5 @@ export function baleCaption(product: PostProduct, wording: PostWording, limit = 
     const text = [`*${title}*`, ...(description ? [description] : []), `${lines.join("\n")}\n[${plainForBale(wording.link)}](${product.url})`].join("\n\n");
     return { text, visible: length(text) };
   };
-  return fit(build, plainForBale((product.shortDescription ?? "").trim()), limit);
+  return fit(build, plainForBale(descriptionToPlainText(product.shortDescription)), limit);
 }

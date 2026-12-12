@@ -711,8 +711,8 @@
       "isGenuine": "Genuine parts brand",
       "title": "Product name",
       "titleEn": "Product name",
-      "short": "Short description",
-      "shortEn": "Short description",
+      "short": "Description",
+      "shortEn": "Description (English)",
       "primaryCategory": "Category",
       "brand": "Brand",
       "warranty": "Warranty (months)",
@@ -866,7 +866,7 @@
       "not_found": "Not found. It may have been removed.",
       "fa_title_required": "Enter the Persian product name.",
       "invalid_title": "The name is too long.",
-      "invalid_short": "The short description is too long.",
+      "invalid_short": "The description is too long (at most 3000 characters).",
       "en_title_required": "Add an English name for the English description.",
       "invalid_brand": "Choose a brand from the list.",
       "category_required": "Choose at least one category.",
@@ -992,7 +992,23 @@
     "versionProblem": "Check version {number}:",
     "uploadingMedia": "Uploading photos and videos: {done} of {total}",
     "galleryNewHelp": "Choose up to {count} photos or videos. The first photo is the product's main photo; reorder with the buttons. Files upload after the product is created.",
-    "variantsNewHelp": "The main version is always there. If the product comes in several models or colours, add a version for each with its own price, stock and photo."
+    "variantsNewHelp": "The main version is always there. If the product comes in several models or colours, add a version for each with its own price, stock and photo.",
+    "editor": {
+      "toolbar": "Description formatting",
+      "size": "Size:",
+      "sizes": {
+        "normal": "Normal",
+        "sm": "Small",
+        "lg": "Large",
+        "xl": "Extra large"
+      },
+      "dot": "Dot point (•)",
+      "star": "Star point (★)",
+      "emoji": "Emoji",
+      "preview": "Preview",
+      "hint": "Select text and pick a size. Put each note on its own line and add a dot or star.",
+      "empty": "No description yet."
+    }
   },
   "AdminApprovals": {
     "title": "Approvals",
@@ -3298,7 +3314,7 @@
   },
   "AdminChannels": {
     "title": "Telegram & Bale channels",
-    "intro": "Every product you publish is posted about a minute later, with its main photo, name, short description, price and link, to the channels switched on here. Each product is posted automatically only once; editing or publishing it again does not repeat it.",
+    "intro": "Every product you publish is posted about a minute later, with its main photo, name, description, price and link, to the channels switched on here. Each product is posted automatically only once; editing or publishing it again does not repeat it.",
     "channelsTitle": "Channels",
     "channelsHelp": "Switch automatic posting on or off for each channel. Publishing never waits for Telegram or Bale; a post that doesn't go through is tried again several times.",
     "names": {

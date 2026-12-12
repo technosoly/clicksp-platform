@@ -371,7 +371,8 @@ model ProductTranslation {
   locale           String   @db.VarChar(10)
   title            String   @db.VarChar(250)
   slug             String   @db.VarChar(260)
-  shortDescription String?  @map("short_description") @db.VarChar(1000)
+  /// Product description in the text markup of src/lib/rich-text (sizes, points, emojis; never HTML).
+  shortDescription String?  @map("short_description") @db.VarChar(3000)
   /// Structured rich text (validated JSON), never raw HTML.
   description      Json?
   warrantyTerms    String?  @map("warranty_terms") @db.VarChar(2000)
