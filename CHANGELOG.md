@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (product description editor with sizes, points and emojis)
+- The product form's "short description" is now "Description" (توضیحات), on new and existing products, shown above "More details". It has a small toolbar: text size (small, normal, large, extra large, in the site's own font), dot (•) and star (★) points to set notes apart, an emoji panel and a preview. The product page shows the description with the same sizes and points.
+- Emojis look the same for every visitor on every device: the 100 emojis in the panel are bundled as a 16 KB colour font (`public/fonts/clicksp-emoji.woff2`, Twemoji, OFL; rebuild with `scripts/emoji-font/subset.sh`), downloaded only on pages that show one. Other emojis use the device's own font.
+- The description is stored as text with a few marks (`[lg]…[/lg]`, lines starting "•" or "★"), never HTML (`src/lib/rich-text`). Saving rewrites it to that form (stray marks, control and direction-override characters removed), and the page builds it from React text, so nothing in it can add tags or scripts. Existing descriptions show as before; lines that started with "- " or "* " now show as points. Meta description, Product structured data and Telegram/Bale posts use the text without marks.
+- A description may hold 3000 characters (was 1000). Migration `20261212100000_product_description_length` widens `product_translations.short_description`; no row changes.
+
 ### Added (product reviews and star ratings)
 - Product pages have a "Customer reviews" section: the product's average rating (approved reviews only) with stars beside the title and at the top of the section, and the approved comments as chat bubbles in one row that scrolls sideways (right to left in Persian, left to right in English; swipe on phones, arrow buttons on larger screens), so the page doesn't grow. The writer is shown by first name and last initial, with the Jalali (Persian) or Gregorian date.
 - A signed-in customer whose profile has a first and last name (and a verified mobile number, from sign-in) writes one review per product: 1 to 5 stars (required) and an optional comment of up to 1000 characters. Writing again changes their review and sends it back for approval. Others are asked to sign in (and come back to the product) or to complete their name in their account.

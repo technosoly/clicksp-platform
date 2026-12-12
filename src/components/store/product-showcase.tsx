@@ -54,7 +54,7 @@ export function ProductShowcase({
           />
         ) : (
           <>
-            {description ? <div className="max-h-48 overflow-y-auto rounded-xl border bg-card p-4 text-sm leading-7 whitespace-pre-line">{description}</div> : null}
+            {description ? <div className="max-h-48 overflow-y-auto rounded-xl border bg-card p-4 text-sm leading-7">{description}</div> : null}
             {outOfStock}
           </>
         )}

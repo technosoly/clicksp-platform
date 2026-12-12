@@ -110,7 +110,7 @@ export function ProductOptions({
         <section className="border-b p-4" aria-label={t("description")}>
           <h2 className="mb-2 text-sm font-bold text-brand-orange-strong">{t("description")}</h2>
           <div
-            className="max-h-48 overflow-y-auto overscroll-contain pe-2 text-sm leading-7 whitespace-pre-line text-foreground/90 [scrollbar-color:var(--brand-orange)_transparent] [scrollbar-width:thin]"
+            className="max-h-48 overflow-y-auto overscroll-contain pe-2 text-sm leading-7 text-foreground/90 [scrollbar-color:var(--brand-orange)_transparent] [scrollbar-width:thin]"
             tabIndex={0}
             data-testid="product-description"
           >

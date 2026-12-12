@@ -1,4 +1,6 @@
 import { BuilderPage } from "@/components/builder/builder-page";
+import { RichText } from "@/components/rich-text";
+import { descriptionToPlainText } from "@/lib/rich-text";
 import { PageLook } from "@/components/look/page-look";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!product) return {};
   return {
     title: product.title,
-    description: product.shortDescription ?? undefined,
+    description: descriptionToPlainText(product.shortDescription, { oneLine: true }).slice(0, 300) || undefined,
     alternates: alternatesFor(shopLocale(locale), "p", product.alternates),
   };
 }
@@ -50,13 +52,14 @@ export default async function ProductPage({ params }: Props) {
   ]);
   // Structured data with the approved rating, only once the product has approved reviews.
   const main0 = product.variants[0];
+  const plainDescription = descriptionToPlainText(product.shortDescription, { oneLine: true });
   const jsonLd =
     reviews.count > 0
       ? {
           "@context": "https://schema.org",
           "@type": "Product",
           name: product.title,
-          ...(product.shortDescription ? { description: product.shortDescription } : {}),
+          ...(plainDescription ? { description: plainDescription } : {}),
           ...(main0 ? { sku: main0.sku, offers: { "@type": "Offer", price: main0.price.toString(), priceCurrency: "IRR", availability: (stock.get(main0.id) ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
           aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
         }
@@ -94,7 +97,7 @@ export default async function ProductPage({ params }: Props) {
             <RatingSummary view={reviews} locale={locale} />
           </div>
         }
-        description={product.shortDescription}
+        description={product.shortDescription ? <RichText text={product.shortDescription} /> : null}
         variants={options}
         outOfStock={<p className="text-destructive">{t("availability.out")}</p>}
         details={

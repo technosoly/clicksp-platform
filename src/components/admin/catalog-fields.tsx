@@ -2,7 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { Field, selectClass } from "@/components/admin/admin-ui";
 import { Input } from "@/components/ui/input";
 import { formatMoney, type DisplayUnit } from "@/lib/money";
+import { DESCRIPTION_MAX } from "@/lib/rich-text";
 import { AutoEnglishInput } from "./auto-english";
+import { DescriptionEditor } from "./description-editor";
 
 /** Form pieces shared by the catalog screens (server components). */
 
@@ -228,15 +230,17 @@ export async function ProductDetailsFields({
           <p className="text-xs text-muted-foreground">{t("subcategoriesFieldHint")}</p>
         </div>
       ) : null}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Field label={t("fields.short")} htmlFor="faShort">
+          <DescriptionEditor id="faShort" name="faShort" defaultValue={fa?.shortDescription ?? ""} maxLength={DESCRIPTION_MAX} dir="rtl" lang="fa" />
+        </Field>
+        <Field label={t("fields.shortEn")} htmlFor="enShort">
+          <DescriptionEditor id="enShort" name="enShort" defaultValue={en?.shortDescription ?? ""} maxLength={DESCRIPTION_MAX} dir="ltr" lang="en" />
+        </Field>
+      </div>
       <details className="rounded-lg border p-3">
         <summary className="cursor-pointer text-sm font-medium">{t("moreDetails")}</summary>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
-          <Field label={t("fields.short")} htmlFor="faShort">
-            <textarea id="faShort" name="faShort" defaultValue={fa?.shortDescription ?? ""} maxLength={1000} rows={3} dir="rtl" className="w-full rounded-md border border-input bg-background p-2 text-base" />
-          </Field>
-          <Field label={t("fields.shortEn")} htmlFor="enShort">
-            <textarea id="enShort" name="enShort" defaultValue={en?.shortDescription ?? ""} maxLength={1000} rows={3} dir="ltr" className="w-full rounded-md border border-input bg-background p-2 text-base" />
-          </Field>
           <Field label={t("fields.slug")} htmlFor="faSlug" hint={t("fields.slugHint")}>
             <Input id="faSlug" name="faSlug" defaultValue={fa?.slug ?? ""} maxLength={150} />
           </Field>

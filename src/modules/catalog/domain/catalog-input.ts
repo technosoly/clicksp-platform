@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MoneyError, parseMoneyInput, type DisplayUnit, type Rial } from "@/lib/money";
 import { cleanText, namesSchema, requiredText, slugInput, SLUG_PATTERN, slugify, type LocalizedName } from "@/lib/i18n/names";
 import { normalizeForSearch, normalizeForStorage, normalizeIdentifier, toEnDigits } from "@/lib/persian-text";
+import { DESCRIPTION_MAX, sanitizeDescription } from "@/lib/rich-text";
 import { translateFaToEn } from "@/lib/translate/fa-to-en";
 
 export { slugify, SLUG_PATTERN, type LocalizedName };
@@ -99,14 +100,20 @@ const optionalInt = (min: number, max: number, message: string) =>
     .transform((v) => (v === "" ? null : Number(v)))
     .pipe(z.number().int(message).min(min, message).max(max, message).nullable());
 
+/** The product description: rewritten into the safe markup of src/lib/rich-text (sizes, points, emojis; never HTML). */
+const descriptionText = z
+  .string()
+  .transform((v) => sanitizeDescription(v.replace(/\r\n?/g, "\n").split("\n").map((line) => normalizeForStorage(line)).join("\n")))
+  .pipe(z.string().max(DESCRIPTION_MAX, "invalid_short"));
+
 const productDetailsObject = z
   .object({
     faTitle: requiredText(250, "fa_title_required"),
     faSlug: slugInput.optional().default(""),
-    faShort: cleanText(1000, "invalid_short").optional().default(""),
+    faShort: descriptionText.optional().default(""),
     enTitle: cleanText(250, "invalid_title").optional().default(""),
     enSlug: slugInput.optional().default(""),
-    enShort: cleanText(1000, "invalid_short").optional().default(""),
+    enShort: descriptionText.optional().default(""),
     /** Optional: the first ticked category is the main one when it's left out. */
     primaryCategoryId: z
       .string()
