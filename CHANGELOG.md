@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed (home slides on phones)
+- On phones the home slide pictures sit higher (starting about a third of the way down) with a short top fade, so the rider's face and the shopping cart are no longer under the dark haze. Their bottom edge now melts into the dark under the dots. Tablets and desktops are unchanged.
+
 ### Added (Telegram posts through GitHub, no server abroad)
 - Telegram posts can go through GitHub Actions instead of from the store's server (`TELEGRAM_VIA=github`): the store hands each post to the new "Telegram post" workflow, which posts it to the channel from GitHub's servers within a few minutes, with the photo, caption and button. The Telegram bot token and channel are kept only in the repository's Actions secrets; the server holds a fine-grained GitHub token limited to the repository. Bale stays direct.
 - Such posts show as "Handed to GitHub" on the product page and count once, like other posts; "Send again" works the same. The admin channels page shows "Through GitHub".

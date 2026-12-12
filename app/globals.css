@@ -881,6 +881,32 @@
   align-items: center;
   padding-inline: 1rem;
 }
+/*
+ * Phones (4:5): the picture is 57% of the slide's height. Flush with the
+ * bottom, its long top fade covered the rider's face and the top of the cart
+ * in a dark haze. Lift it to start 36% down, keep the top fade short, and
+ * melt its bottom edge into the dark instead, under the dots. The text box
+ * keeps to the space above it.
+ */
+@media (max-width: 639px) {
+  .hero-photo-img {
+    top: 36%;
+    bottom: auto;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(0 0 0 / 0.35) 4%,
+      rgb(0 0 0 / 0.8) 8%,
+      #000 12%,
+      #000 86%,
+      rgb(0 0 0 / 0.6) 94%,
+      transparent
+    );
+  }
+  .hero-photo-copy {
+    height: 38%;
+  }
+}
 @media (min-width: 640px) {
   .hero-photo-copy {
     padding-inline: 2rem;
