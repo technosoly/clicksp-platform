@@ -1,7 +1,7 @@
 import "server-only";
 import { db, transaction } from "@/lib/db";
 import type { RequestMeta } from "@/lib/http/request-meta";
-import { recordAudit } from "@/modules/audit/service/audit";
+import { countRecentAuditActions, recordAudit } from "@/modules/audit/service/audit";
 import { productForSharing } from "@/modules/catalog/service/storefront";
 import { myProfile, type CurrentCustomer } from "@/modules/identity/service/current-customer";
 import type { Actor } from "@/modules/rbac/domain/actor";
@@ -23,7 +23,6 @@ import {
   decideReviewRow,
   deleteReviewRow,
   ratingStat,
-  recentReviewCount,
   reviewById,
   reviewCountsByStatus,
   reviewOf,
@@ -108,7 +107,11 @@ export async function submitReview(
 
   return transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`review:${customer.userId}`}))`;
-    const [recent, own] = await Promise.all([recentReviewCount(tx, customer.userId, new Date(now.getTime() - 3_600_000)), reviewOf(tx, productId, customer.userId)]);
+    // Every submission counts (a new review or a change), so editing the same reviews over and over is limited too.
+    const [recent, own] = await Promise.all([
+      countRecentAuditActions(tx, customer.userId, ["review.submitted", "review.updated"], new Date(now.getTime() - 3_600_000)),
+      reviewOf(tx, productId, customer.userId),
+    ]);
     if (rateLimitOutcome({ recentCount: recent, ownLastUpdate: own?.submittedAt ?? null, now }) !== "ok") return { status: "rate_limited" as const };
     const saved = await upsertReview(tx, { productId, userId: customer.userId, rating, body, authorName: authorFullName(profile), locale, at: now });
     await recordAudit(tx, meta, {
@@ -160,6 +163,7 @@ export async function reviewsForModerator(actor: Actor, status: ReviewStatus, pa
         status: r.status as ReviewStatus,
         createdAt: r.createdAt,
         submittedAt: r.submittedAt,
+        version: r.submittedAt.toISOString(),
         decidedAt: r.decidedAt,
         decidedBy: r.decidedBy ? r.decidedBy.name || r.decidedBy.username || "" : null,
         product: { id: r.product.id, title: text?.title ?? "", slug: text?.slug ?? null, sku: r.product.variants[0]?.sku ?? null, inShop: r.product.status === "active" },
@@ -168,30 +172,39 @@ export async function reviewsForModerator(actor: Actor, status: ReviewStatus, pa
   };
 }
 
-/**
- * How many reviews wait for a moderator, for the badge in the admin menu. A
- * bare number; the panel layout asks only for admins holding review.moderate.
- */
-export async function countPendingReviews(): Promise<number> {
+/** How many reviews wait for a moderator, for the badge in the admin menu (0 for admins without review.moderate). */
+export async function countPendingReviews(actor: Actor): Promise<number> {
+  if (actor.kind !== "admin" || !actor.permissions.has("review.moderate")) return 0;
+  await authorize(actor, "review.moderate", { type: "product_review" }, { stepUp: false });
   return (await reviewCountsByStatus(db())).pending;
 }
 
-export type ModerationResult = { status: "ok" } | { status: "not_found" } | { status: "already_decided" };
+export type ModerationResult = { status: "ok" } | { status: "not_found" } | { status: "already_decided" } | { status: "changed" };
 
 /**
  * Approves or rejects a review. A pending review can go either way; an
  * approved one can be taken down (rejected) and a rejected one approved after
  * all. The rating totals follow in the same transaction (trigger).
  */
-export async function decideReview(actor: Actor, reviewId: string, decision: "approve" | "reject", now = new Date()): Promise<ModerationResult> {
+export async function decideReview(
+  actor: Actor,
+  reviewId: string,
+  decision: "approve" | "reject",
+  /** The review's submittedAt as the moderator saw it (ISO): a review the customer changed since is not decided. */
+  seenVersion: string,
+  now = new Date(),
+): Promise<ModerationResult> {
   const userId = moderatorId(actor);
   const review = IS_UUID.test(reviewId) ? await reviewById(db(), reviewId) : null;
   await authorize(actor, "review.moderate", { type: "product_review", id: review?.id });
   if (!review) return { status: "not_found" };
   const to = decision === "approve" ? "approved" : "rejected";
+  const seen = new Date(seenVersion);
+  if (Number.isNaN(seen.getTime()) || seen.getTime() !== review.submittedAt.getTime()) return { status: "changed" };
   if (review.status === to) return { status: "already_decided" };
   return transaction(async (tx) => {
-    if (!(await decideReviewRow(tx, review.id, review.status as ReviewStatus, to, userId, now))) return { status: "already_decided" as const };
+    // Compare-and-set on the state and the version read: a concurrent edit or decision wins, this one reports it.
+    if (!(await decideReviewRow(tx, review.id, review.status as ReviewStatus, review.submittedAt, to, userId, now))) return { status: "changed" as const };
     await recordAudit(tx, actor.meta, {
       actorUserId: userId,
       action: decision === "approve" ? "review.approved" : "review.rejected",

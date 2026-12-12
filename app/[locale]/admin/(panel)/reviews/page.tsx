@@ -106,12 +106,14 @@ export default async function AdminReviewsPage({
                     <InlineAction action={decideReviewAction} label={t("approve")} tone="default" namespace="AdminReviews" testId="review-approve">
                       <input type="hidden" name="reviewId" value={r.id} />
                       <input type="hidden" name="decision" value="approve" />
+                      <input type="hidden" name="version" value={r.version} />
                     </InlineAction>
                   ) : null}
                   {r.status !== "rejected" ? (
                     <InlineAction action={decideReviewAction} label={r.status === "approved" ? t("unpublish") : t("reject")} tone="outline" namespace="AdminReviews" testId="review-reject">
                       <input type="hidden" name="reviewId" value={r.id} />
                       <input type="hidden" name="decision" value="reject" />
+                      <input type="hidden" name="version" value={r.version} />
                     </InlineAction>
                   ) : null}
                   <InlineAction action={deleteReviewAction} label={t("delete")} tone="destructive" namespace="AdminReviews" confirm={t("deleteConfirm")} testId="review-delete">

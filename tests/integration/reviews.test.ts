@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { db as prisma } from "@/lib/db";
 import { AuthzError } from "@/modules/rbac/service/authorize";
-import { decideReview, deleteReview, productReviews, reviewFormFor, reviewsForModerator, submitReview } from "@/modules/reviews/service/reviews";
+import { decideReview as decideAt, deleteReview, productReviews, reviewFormFor, reviewsForModerator, submitReview } from "@/modules/reviews/service/reviews";
 import { actorFor, meta, q } from "./admin-actors";
 import { dbError, inTx, uid } from "./helpers";
 import { customer, ok, part } from "./order-fixtures";
@@ -20,6 +20,11 @@ const stats = async (productId: string) =>
   (await q<{ rating_count: number; rating_total: number }>("SELECT rating_count, rating_total FROM product_rating_stats WHERE product_id = $1", [productId]))[0] ?? { rating_count: 0, rating_total: 0 };
 /** Lets the customer change the review again (past the one-minute cooldown). */
 const coolDown = (userId: string) => q("UPDATE product_reviews SET submitted_at = submitted_at - interval '2 hours' WHERE user_id = $1", [userId]);
+/** Decides a review as the moderator would, with the version shown on the page. */
+async function decideReview(actor: Parameters<typeof decideAt>[0], reviewId: string, decision: "approve" | "reject") {
+  const [row] = await q<{ v: Date }>("SELECT submitted_at AS v FROM product_reviews WHERE id = $1", [reviewId]);
+  return decideAt(actor, reviewId, decision, (row?.v ?? new Date(0)).toISOString());
+}
 const submit = (c: Awaited<ReturnType<typeof customer>> | null, productId: string, rating: string, body = "") => submitReview(c, productId, { rating, body }, "fa", meta());
 
 describe("writing a review", () => {
@@ -76,10 +81,20 @@ describe("writing a review", () => {
     expect(await reviewFormFor(c, productId)).toEqual({ state: "ready", own: { rating: 5, body: "بعد از یک ماه هنوز خوب است", status: "pending" } });
   });
 
-  it(`limits a customer to a few reviews an hour`, async () => {
+  it("limits a customer to a few reviews an hour", async () => {
     const c = await reviewer();
     for (let i = 0; i < 5; i++) ok(await submit(c, (await part(0)).productId, "4"));
     expect(await submit(c, (await part(0)).productId, "4")).toEqual({ status: "rate_limited" });
+  });
+
+  it("counts every change toward the hourly limit, not only new reviews", async () => {
+    const { productId } = await part(0);
+    const c = await reviewer();
+    for (let i = 0; i < 5; i++) {
+      ok(await submit(c, productId, String((i % 5) + 1)));
+      await coolDown(c.userId);
+    }
+    expect(await submit(c, productId, "5")).toEqual({ status: "rate_limited" });
   });
 });
 
@@ -105,9 +120,19 @@ describe("moderation and the product's rating", () => {
     expect(view.reviews.map((r) => r.body).sort()).toEqual(["خوب ولی دیر رسید", "عالی بود"]);
     expect(view.reviews[0]!.author).toMatch(/^TEST سارا ک\.$/);
 
+    // A review its writer changed after the moderator opened the page is not decided on the old version.
+    await coolDown(c.userId);
+    const stale = (await q<{ v: Date }>("SELECT submitted_at AS v FROM product_reviews WHERE id = $1", [rc.reviewId]))[0]!.v.toISOString();
+    ok(await submit(c, productId, "1", "نظرم عوض شد"));
+    expect(await decideAt(ba, rc.reviewId, "approve", stale)).toEqual({ status: "changed" });
+    expect(await decideAt(ba, rc.reviewId, "approve", "nonsense")).toEqual({ status: "changed" });
+    expect(await stats(productId)).toEqual({ rating_count: 2, rating_total: 8 });
+    ok(await decideReview(ba, rc.reviewId, "approve"));
+    expect(await stats(productId)).toEqual({ rating_count: 3, rating_total: 9 });
+
     // Taking one down and deleting another leave the totals right.
     ok(await decideReview(ba, rb.reviewId, "reject"));
-    expect(await stats(productId)).toEqual({ rating_count: 2, rating_total: 9 });
+    expect(await stats(productId)).toEqual({ rating_count: 2, rating_total: 6 });
     expect(await decideReview(ba, rb.reviewId, "reject")).toEqual({ status: "already_decided" });
     ok(await deleteReview(sa, rc.reviewId));
     expect(await stats(productId)).toEqual({ rating_count: 1, rating_total: 5 });
@@ -118,7 +143,7 @@ describe("moderation and the product's rating", () => {
       ba.userId,
       sa.userId,
     ]);
-    expect(actions.map((x) => x.action)).toEqual(["review.approved", "review.approved", "review.approved", "review.rejected", "review.deleted"]);
+    expect(actions.map((x) => x.action)).toEqual(["review.approved", "review.approved", "review.approved", "review.approved", "review.rejected", "review.deleted"]);
   });
 
   it("lists new reviews with the product's title and code for moderators", async () => {

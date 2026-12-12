@@ -42,7 +42,7 @@ export async function submitReviewAction(_prev: ReviewFormState, form: FormData)
 export async function decideReviewAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   return runAdminAction(form, async (actor) => {
     const decision = text(form, "decision") === "approve" ? "approve" : "reject";
-    const result = await decideReview(actor, text(form, "reviewId"), decision);
+    const result = await decideReview(actor, text(form, "reviewId"), decision, text(form, "version"));
     return result.status === "ok" ? { ok: true, message: decision === "approve" ? "approved" : "rejected" } : { error: result.status };
   });
 }

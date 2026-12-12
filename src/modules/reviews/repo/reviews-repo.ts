@@ -9,11 +9,6 @@ export async function reviewOf(client: DbClient, productId: string, userId: stri
   });
 }
 
-/** Reviews this customer wrote or changed since the given time (spam limit). */
-export async function recentReviewCount(client: DbClient, userId: string, since: Date): Promise<number> {
-  return client.productReview.count({ where: { userId, submittedAt: { gte: since } } });
-}
-
 /**
  * Writes the customer's review of a product: a new one, or their existing one
  * changed and sent back to the moderation queue (one review per customer and
@@ -33,12 +28,12 @@ export async function upsertReview(
 }
 
 export async function reviewById(client: DbClient, id: string) {
-  return client.productReview.findUnique({ where: { id }, select: { id: true, productId: true, userId: true, rating: true, status: true } });
+  return client.productReview.findUnique({ where: { id }, select: { id: true, productId: true, userId: true, rating: true, status: true, submittedAt: true } });
 }
 
-/** Sets a decision unless the review already has it; false when nothing changed. */
-export async function decideReviewRow(client: DbClient, id: string, from: ReviewStatus, to: "approved" | "rejected", decidedById: string, at: Date): Promise<boolean> {
-  const { count } = await client.productReview.updateMany({ where: { id, status: from }, data: { status: to, decidedById, decidedAt: at } });
+/** Sets a decision if the review is still in `from` and unchanged since `submittedAt`; false when it moved on. */
+export async function decideReviewRow(client: DbClient, id: string, from: ReviewStatus, submittedAt: Date, to: "approved" | "rejected", decidedById: string, at: Date): Promise<boolean> {
+  const { count } = await client.productReview.updateMany({ where: { id, status: from, submittedAt }, data: { status: to, decidedById, decidedAt: at } });
   return count === 1;
 }
 

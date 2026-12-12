@@ -2,7 +2,7 @@ import "server-only";
 import { db, type DbClient } from "@/lib/db";
 import type { RequestMeta } from "@/lib/http/request-meta";
 import { logger } from "@/lib/logger";
-import { countSecurityEvents, insertAuditLog, insertSecurityEvent } from "../repo/audit-repo";
+import { countAuditActions, countSecurityEvents, insertAuditLog, insertSecurityEvent } from "../repo/audit-repo";
 
 const SECRET_KEYS = /password|secret|token|code|hash|otp/i;
 
@@ -78,4 +78,13 @@ export async function recordSecurityEvent(meta: RequestMeta, input: SecurityEven
 /** How many security events of a type this IP caused since a time (for limits counted in PostgreSQL, ADR 0002). */
 export async function countRecentSecurityEvents(type: string, ipAddress: string | null, since: Date): Promise<number> {
   return countSecurityEvents(db(), { type, ipAddress, since });
+}
+
+/**
+ * How many times a user did one of these audited actions since a time, for
+ * per-user limits (e.g. reviews written or changed in the last hour). Pass the
+ * transaction of the action being limited so its own lock covers the count.
+ */
+export async function countRecentAuditActions(client: DbClient, actorUserId: string, actions: readonly string[], since: Date): Promise<number> {
+  return countAuditActions(client, { actorUserId, actions, since });
 }

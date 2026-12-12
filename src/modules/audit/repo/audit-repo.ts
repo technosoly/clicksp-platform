@@ -67,6 +67,11 @@ export async function countSecurityEvents(
   });
 }
 
+/** Audit rows of these actions written by one user since a time (uses the actor/time index). */
+export async function countAuditActions(client: DbClient, filter: { actorUserId: string; actions: readonly string[]; since: Date }): Promise<number> {
+  return client.auditLog.count({ where: { actorUserId: filter.actorUserId, occurredAt: { gte: filter.since }, action: { in: [...filter.actions] } } });
+}
+
 export interface AuditListFilter {
   /** Only actions starting with one of these prefixes (null = all). */
   actionPrefixes: readonly string[] | null;

@@ -3428,7 +3428,8 @@
     "deleteConfirm": "Delete this review for good?",
     "errors": {
       "not_found": "Review not found (it may have been deleted).",
-      "already_decided": "Someone has already decided this review."
+      "already_decided": "Someone has already decided this review.",
+      "changed": "This review was changed by its writer since you opened the page. Read it again before deciding."
     },
     "messages": {
       "approved": "Published.",

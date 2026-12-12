@@ -24,13 +24,13 @@ export default async function AdminPanelLayout({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { ctx } = await requireAdmin(locale);
+  const { actor, ctx } = await requireAdmin(locale);
   const profile = await getAdminProfile(ctx.session.userId);
   const t = await getTranslations("Admin");
   // Only the actor's own permission keys decide what is shown; pages authorize again.
   const nav = visibleNav(ADMIN_NAV, (key) => holds(ctx.permissions, key));
   // New reviews waiting for a moderator, beside "Reviews" (only for admins who moderate).
-  const badges: Record<string, number> = holds(ctx.permissions, "review.moderate") ? { "/admin/reviews": await countPendingReviews() } : {};
+  const badges: Record<string, number> = holds(ctx.permissions, "review.moderate") ? { "/admin/reviews": await countPendingReviews(actor) } : {};
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted">
