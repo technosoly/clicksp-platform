@@ -11,7 +11,7 @@
 #
 # The payload comes from the store's server (only a token with write access to
 # this repository can send it). It is read from the event file, never pasted
-# into a shell command. Nothing is checked out.
+# into a shell command. Nothing is checked out. Needs GitHub Actions allowed in the repository settings.
 name: Telegram post
 
 on:
