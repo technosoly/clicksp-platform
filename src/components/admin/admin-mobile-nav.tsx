@@ -7,7 +7,7 @@ import type { AdminNavGroup } from "./admin-nav";
 import { AdminNavLinks } from "./admin-nav-links";
 
 /** Phone menu: a native disclosure (works before hydration), closed again after each navigation. */
-export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
+export function AdminMobileNav({ groups, badges }: { groups: AdminNavGroup[]; badges?: Record<string, number> }) {
   const t = useTranslations("Admin");
   const pathname = usePathname();
   return (
@@ -19,7 +19,7 @@ export function AdminMobileNav({ groups }: { groups: AdminNavGroup[] }) {
         </span>
       </summary>
       <nav aria-label={t("navLabel")} className="border-t p-2">
-        <AdminNavLinks groups={groups} />
+        <AdminNavLinks groups={groups} badges={badges} />
         <div className="mt-3 border-t px-3 pt-3">
           <LanguageSwitcher />
         </div>

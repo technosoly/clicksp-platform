@@ -1,0 +1,51 @@
+// REVIEWS: customer reviews of products (module src/modules/reviews). A signed-in
+// customer with a full name on their profile leaves one review per product: a
+// 1-5 star rating and an optional comment. Every review waits for a moderator
+// (review.moderate) before it appears in the store; editing one sends it back
+// to the queue. product_rating_stats holds the approved totals per product and
+// is kept by a database trigger, so the store never averages on the fly.
+
+model ProductReview {
+  id          String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  productId   String    @map("product_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// 1..5 (CHECK)
+  rating      Int       @db.SmallInt
+  /// Plain text (no HTML), at most 1000 characters (CHECK); null = rating only.
+  body        String?   @db.VarChar(1000)
+  /// The reviewer's "first last" name when they wrote it; the store shows the first name and last initial.
+  authorName  String    @map("author_name") @db.VarChar(170)
+  /// The store language the review was written in (fa | en).
+  locale      String    @db.VarChar(10)
+  /// pending | approved | rejected (CHECK)
+  status      String    @default("pending") @db.VarChar(10)
+  decidedById String?   @map("decided_by") @db.Uuid
+  decidedAt   DateTime? @map("decided_at") @db.Timestamptz(6)
+  /// When the customer last wrote or changed it (spam limits; the moderation queue's order).
+  submittedAt DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User    @relation("ProductReviewAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?   @relation("ProductReviewDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([productId, userId])
+  @@index([productId, status, createdAt(sort: Desc)])
+  @@index([status, submittedAt(sort: Desc)])
+  @@index([userId, submittedAt(sort: Desc)])
+  @@index([decidedById])
+  @@map("product_reviews")
+}
+
+/// Approved review totals per product, maintained by trigger product_reviews_stats.
+model ProductRatingStat {
+  productId   String   @id @map("product_id") @db.Uuid
+  ratingCount Int      @default(0) @map("rating_count")
+  ratingTotal Int      @default(0) @map("rating_total")
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_rating_stats")
+}

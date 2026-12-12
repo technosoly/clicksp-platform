@@ -16,13 +16,14 @@ describe("admin navigation per level (default bundles)", () => {
     const hrefs = hrefsFor("business_admin");
     expect(hrefs).toEqual(expect.arrayContaining(["/admin/people/users", "/admin/orders", "/admin/customers", "/admin/audit"]));
     expect(hrefs).toContain("/admin/channels");
+    expect(hrefs).toContain("/admin/reviews");
     for (const hidden of ["/admin/people/roles", "/admin/builder", "/admin/system"]) expect(hrefs).not.toContain(hidden);
   });
 
   it("Store Staff: catalog and orders; no approvals inbox", () => {
     const hrefs = hrefsFor("store_staff");
     expect(hrefs).toEqual(expect.arrayContaining(["/admin", "/admin/products", "/admin/orders", "/admin/account"]));
-    for (const hidden of ["/admin/builder", "/admin/people/users", "/admin/people/roles", "/admin/customers", "/admin/audit", "/admin/system", "/admin/payments", "/admin/imports", "/admin/approvals", "/admin/channels"]) {
+    for (const hidden of ["/admin/builder", "/admin/people/users", "/admin/people/roles", "/admin/customers", "/admin/audit", "/admin/system", "/admin/payments", "/admin/imports", "/admin/approvals", "/admin/reviews", "/admin/channels"]) {
       expect(hrefs).not.toContain(hidden);
     }
   });

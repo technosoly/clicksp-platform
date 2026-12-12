@@ -11,6 +11,7 @@ import { adminLogoutAction } from "@/modules/identity/api/admin-actions";
 import { requireAdmin } from "@/modules/identity/api/admin-guard";
 import { getAdminProfile } from "@/modules/identity/service/admin-auth";
 import { holds } from "@/modules/rbac/domain/authorize";
+import { countPendingReviews } from "@/modules/reviews/service/reviews";
 
 const LEVEL_KEYS: Record<number, string> = { 1: "superAdmin", 2: "businessAdmin", 3: "storeStaff" };
 
@@ -23,11 +24,13 @@ export default async function AdminPanelLayout({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { ctx } = await requireAdmin(locale);
+  const { actor, ctx } = await requireAdmin(locale);
   const profile = await getAdminProfile(ctx.session.userId);
   const t = await getTranslations("Admin");
   // Only the actor's own permission keys decide what is shown; pages authorize again.
   const nav = visibleNav(ADMIN_NAV, (key) => holds(ctx.permissions, key));
+  // New reviews waiting for a moderator, beside "Reviews" (only for admins who moderate).
+  const badges: Record<string, number> = holds(ctx.permissions, "review.moderate") ? { "/admin/reviews": await countPendingReviews(actor) } : {};
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted">
@@ -54,10 +57,10 @@ export default async function AdminPanelLayout({
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 md:flex-row md:gap-6 md:py-6">
-        <AdminMobileNav groups={nav} />
+        <AdminMobileNav groups={nav} badges={badges} />
         <aside className="hidden md:block md:w-56 md:shrink-0">
           <nav aria-label={t("navLabel")} className="sticky top-20 space-y-4" data-testid="admin-sidebar">
-            <AdminNavLinks groups={nav} />
+            <AdminNavLinks groups={nav} badges={badges} />
             <div className="px-3">
               <LanguageSwitcher />
             </div>
