@@ -354,6 +354,8 @@ model Product {
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
   channelPosts    ChannelPost[]
+  reviews         ProductReview[]
+  ratingStat      ProductRatingStat?
 
   @@index([status, publishedAt(sort: Desc)], map: "products_listing_idx", where: raw("deleted_at IS NULL"))
   @@index([brandId])

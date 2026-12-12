@@ -9,12 +9,15 @@ import type { OptionVariant } from "@/components/store/product-options";
 import { ProductShowcase } from "@/components/store/product-showcase";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { Price } from "@/components/store/price";
+import { ProductReviews, RatingSummary } from "@/components/store/product-reviews";
 import { alternatesFor } from "@/components/store/seo";
 import { shopLocale, slugParam } from "@/components/store/shop-locale";
 import { formatCount } from "@/lib/i18n/numbers";
 import { variantImageIds } from "@/modules/catalog/domain/variant-images";
 import { productPage } from "@/modules/catalog/service/storefront";
 import { shopStockCounts } from "@/modules/inventory/service/stock";
+import { currentCustomer } from "@/modules/identity/service/current-customer";
+import { productReviews, reviewFormFor } from "@/modules/reviews/service/reviews";
 import { getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +41,26 @@ export default async function ProductPage({ params }: Props) {
   const locale = shopLocale(raw);
   const product = await productPage(locale, slugParam(slug));
   if (!product) notFound();
-  const [t, unit, stock] = await Promise.all([getTranslations("Shop"), getDisplayUnit(), shopStockCounts(product.variants.map((v) => v.id))]);
+  const [t, unit, stock, reviews, reviewForm] = await Promise.all([
+    getTranslations("Shop"),
+    getDisplayUnit(),
+    shopStockCounts(product.variants.map((v) => v.id)),
+    productReviews(product.id),
+    currentCustomer().then((customer) => reviewFormFor(customer, product.id)),
+  ]);
+  // Structured data with the approved rating, only once the product has approved reviews.
+  const main0 = product.variants[0];
+  const jsonLd =
+    reviews.count > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.title,
+          ...(product.shortDescription ? { description: product.shortDescription } : {}),
+          ...(main0 ? { sku: main0.sku, offers: { "@type": "Offer", price: main0.price.toString(), priceCurrency: "IRR", availability: (stock.get(main0.id) ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
+          aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
+        }
+      : null;
   const imageOf = variantImageIds(product.variants, product.media);
   const options: OptionVariant[] = product.variants.map((v) => ({
     id: v.id,
@@ -65,9 +87,12 @@ export default async function ProductPage({ params }: Props) {
         title={product.title}
         locale={locale}
         heading={
-          <h1 className="text-2xl leading-snug font-extrabold" data-testid="product-title">
-            {product.title}
-          </h1>
+          <div className="space-y-1.5">
+            <h1 className="text-2xl leading-snug font-extrabold" data-testid="product-title">
+              {product.title}
+            </h1>
+            <RatingSummary view={reviews} locale={locale} />
+          </div>
         }
         description={product.shortDescription}
         variants={options}
@@ -93,6 +118,8 @@ export default async function ProductPage({ params }: Props) {
           ) : null
         }
       />
+      <ProductReviews productId={product.id} productSlug={product.slug} view={reviews} form={reviewForm} locale={locale} />
+      {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
     </div>
   );
   return <BuilderPage page="product" locale={locale} natives={{ "product.main": main }} productSlug={product.slug} />;

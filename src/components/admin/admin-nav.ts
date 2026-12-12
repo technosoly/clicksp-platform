@@ -37,7 +37,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     labelKey: "operations",
-    items: [item("/admin/approvals", "approvals", ["price.update"], true)],
+    items: [item("/admin/approvals", "approvals", ["price.update"], true), item("/admin/reviews", "reviews", ["review.moderate"], true)],
   },
   {
     // Accounting, reports and shipping set-up are not in the panel: the store

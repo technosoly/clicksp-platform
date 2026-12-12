@@ -78,6 +78,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   p("compatibility.verify", SA_BA),
   p("import.run", SA_BA),
   p("export.run", SA_BA),
+  // Read customer reviews and approve or reject them before they appear in the
+  // store. The store manager and Super Admin by default; grantable to staff.
+  p("review.moderate", SA_BA),
 
   // Inventory
   p("inventory.view", ALL, { scope: "warehouse" }),

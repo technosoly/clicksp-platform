@@ -135,5 +135,6 @@ Scopes (which categories or warehouses a Store Staff member covers) are stored p
 | backup.run, deployment.request | ✓ | – | – | 1 | ✓ |
 | audit.view_business | ✓ | ✓ | – | 2 | |
 | visits.view | ✓ | – | – | 3 | Visits area (`/admin/visits`): visit statistics and the visit log with IP addresses; can be granted to any role |
+| review.moderate | ✓ | ✓ | – | 3 | Reviews area (`/admin/reviews`): read customer reviews and approve or reject them; can be granted to staff |
 
 Staff financial access (accounting, reports, costs, payment data) is off by default but can be granted explicitly by a Super Admin, as the brief allows ("without explicit authorization"). Staff can never receive permissions with `max ≤ 2`.

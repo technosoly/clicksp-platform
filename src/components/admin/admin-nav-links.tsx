@@ -1,13 +1,15 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils/cn";
 import type { AdminNavGroup } from "./admin-nav";
 
 /** Sidebar links with the current page marked (client only for the pathname). */
-export function AdminNavLinks({ groups }: { groups: AdminNavGroup[] }) {
+/** `badges`: a number to show beside an item (by href), e.g. reviews waiting for approval. */
+export function AdminNavLinks({ groups, badges = {} }: { groups: AdminNavGroup[]; badges?: Record<string, number> }) {
   const t = useTranslations("Admin");
+  const locale = useLocale();
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`));
   return (
@@ -30,6 +32,11 @@ export function AdminNavLinks({ groups }: { groups: AdminNavGroup[] }) {
                     )}
                   >
                     <span>{t(`nav.${item.labelKey}`)}</span>
+                    {badges[item.href] ? (
+                      <span className="min-w-5 rounded-full bg-brand-orange-strong px-1.5 text-center text-xs leading-5 font-semibold text-white tabular-nums" data-testid={`admin-nav-badge-${item.labelKey}`}>
+                        {new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(badges[item.href]!)}
+                      </span>
+                    ) : null}
                     {item.ready ? null : <span className="text-[10px] font-normal opacity-70">{t("soon")}</span>}
                   </Link>
                 </li>

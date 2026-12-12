@@ -136,7 +136,8 @@
       "subcategories": "Sub-categories",
       "appearance": "Page builder",
       "visits": "Visits",
-      "channels": "Telegram & Bale channels"
+      "channels": "Telegram & Bale channels",
+      "reviews": "Reviews"
     },
     "welcome": "Welcome, {name}",
     "yourRole": "Your role",
@@ -475,7 +476,8 @@
       "audit": "Audit log",
       "monitoring": "Monitoring",
       "appearance": "Site page appearance",
-      "visits": "Site visits"
+      "visits": "Site visits",
+      "review": "Product reviews"
     },
     "keys": {
       "product_view": "View products",
@@ -540,7 +542,8 @@
       "appearance_edit": "Edit the look and wording of site pages (draft)",
       "appearance_publish": "Publish the page look and bring back older versions",
       "appearance_code": "Edit page code (CSS)",
-      "visits_view": "View visit statistics and visitor IPs"
+      "visits_view": "View visit statistics and visitor IPs",
+      "review_moderate": "Approve or reject product reviews"
     }
   },
   "AdminAudit": {
@@ -3340,5 +3343,97 @@
     },
     "how5": "Through GitHub, if a post doesn't appear in the channel, open the \"Telegram post\" run under Actions in GitHub; GitHub also emails you when it fails.",
     "relayed": "Handed to GitHub"
+  },
+  "Reviews": {
+    "title": "Customer reviews",
+    "none": "No ratings yet.",
+    "beFirst": "No reviews yet. Bought this part? Be the first to tell others.",
+    "count": "{count, plural, one {from # rating} other {from # ratings}}",
+    "averageLabel": "Rated {average} out of 5",
+    "ratingLabel": "{rating} out of 5 stars",
+    "listLabel": "Reviews, swipe to see more",
+    "previous": "Previous reviews",
+    "next": "More reviews",
+    "write": "Write a review",
+    "editYours": "Change your review",
+    "signInFirst": "Sign in with your mobile number to write a review.",
+    "signIn": "Sign in",
+    "completeProfile": "To write a review, first add your first and last name in your account.",
+    "openAccount": "Open my account",
+    "ownStatus": {
+      "pending": "Your review is waiting for the store's approval. Changing it sends it for approval again.",
+      "approved": "Your review is published. Changing it sends it for approval again.",
+      "rejected": "Your review wasn't published. You can change it and send it again."
+    },
+    "form": {
+      "rating": "Your rating",
+      "ratingRequired": "Choose from 1 to 5 stars.",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "levels": {
+        "1": "Poor",
+        "2": "Fair",
+        "3": "Good",
+        "4": "Very good",
+        "5": "Excellent"
+      },
+      "comment": "Your comment",
+      "optional": "(optional)",
+      "placeholder": "How was the quality, the fit on your motorcycle, the delivery?",
+      "moderationNote": "Reviews appear after the store approves them. Links and HTML aren't allowed. Your first name and the first letter of your last name are shown.",
+      "send": "Send review",
+      "update": "Send changes",
+      "sending": "Sending…",
+      "sent": "Thank you! Your review was sent and will appear after the store approves it.",
+      "errors": {
+        "signed_out": "Please sign in again.",
+        "incomplete_profile": "Add your first and last name in your account first.",
+        "not_found": "This product isn't in the store any more.",
+        "rate_limited": "Too many reviews in a short time. Please try again later.",
+        "invalid_rating": "Choose from 1 to 5 stars.",
+        "body_too_long": "The comment is too long (1000 characters at most).",
+        "no_links": "Links, web addresses and @usernames aren't allowed in reviews.",
+        "unexpected": "Something went wrong. Please try again."
+      }
+    }
+  },
+  "AdminReviews": {
+    "title": "Product reviews",
+    "intro": "Customers' reviews of products. A review appears on the product page only after you approve it; the product's rating is the average of the approved ones.",
+    "tabs": {
+      "pending": "New",
+      "approved": "Published",
+      "rejected": "Rejected"
+    },
+    "empty": {
+      "pending": "No new reviews.",
+      "approved": "No published reviews.",
+      "rejected": "No rejected reviews."
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Published",
+      "rejected": "Rejected"
+    },
+    "untitled": "(untitled product)",
+    "sku": "Product code",
+    "viewInShop": "View in store",
+    "ratingLabel": "{rating} out of 5 stars",
+    "ratingOnly": "Rating only, no comment.",
+    "by": "By {name}",
+    "decidedBy": "decided by {name}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "unpublish": "Unpublish",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this review for good?",
+    "errors": {
+      "not_found": "Review not found (it may have been deleted).",
+      "already_decided": "Someone has already decided this review."
+    },
+    "messages": {
+      "approved": "Published.",
+      "rejected": "Rejected.",
+      "deleted": "Deleted."
+    }
   }
 }

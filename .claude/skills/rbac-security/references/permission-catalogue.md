@@ -59,4 +59,5 @@ Super Admin can change bundles; escalation guards still apply.
 | audit.view_all | ✓ | – | – |
 | audit.view_business | ✓ | ✓ | – |
 | visits.view | ✓ | – | – |
+| review.moderate | ✓ | ✓ | – |
 | monitoring.view | ✓ | – | – |

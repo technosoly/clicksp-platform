@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (product reviews and star ratings)
+- Product pages have a "Customer reviews" section: the product's average rating (approved reviews only) with stars beside the title and at the top of the section, and the approved comments as chat bubbles in one row that scrolls sideways (right to left in Persian, left to right in English; swipe on phones, arrow buttons on larger screens), so the page doesn't grow. The writer is shown by first name and last initial, with the Jalali (Persian) or Gregorian date.
+- A signed-in customer whose profile has a first and last name (and a verified mobile number, from sign-in) writes one review per product: 1 to 5 stars (required) and an optional comment of up to 1000 characters. Writing again changes their review and sends it back for approval. Others are asked to sign in (and come back to the product) or to complete their name in their account.
+- Comments are plain text: HTML tags, angle brackets, control and direction-override characters are removed (the database refuses angle brackets too), and links, web addresses and @usernames are refused. Spam limits: 5 reviews an hour per customer, one change a minute per review, and a hidden field bots fill in.
+- New admin page "Product reviews" (`/admin/reviews`, new permission `review.moderate`: Super Admin and Business Admin (store manager) by default, grantable to staff): new, published and rejected reviews with the product's name and code (SKU), stars, comment, the writer's full name (and mobile number for admins who may see customers) and time; approve, reject or unpublish, and delete. The menu shows how many reviews are waiting. Every decision and every customer submission is in the audit log.
+- Product pages with approved reviews carry Product structured data with `aggregateRating`. Migration `20261212090000_product_reviews` (tables `product_reviews` and `product_rating_stats`, kept by a trigger).
+
 ### Fixed (home page moving sideways on phones)
 - On phones the home page could be nudged a little left and right with a finger: the brand logo tiles start their entrance shifted out past the screen edges, which widened the page by about 23px until they came in. The brand band now clips them sideways (`overflow-x: clip`), so the page never scrolls sideways; the entrance looks the same. A mobile E2E test scrolls the page and checks it never gets wider than the screen.
 

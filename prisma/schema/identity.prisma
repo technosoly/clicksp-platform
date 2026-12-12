@@ -148,6 +148,8 @@ model User {
   builderRevisions        BuilderPageRevision[]   @relation("BuilderRevisionPublishedBy")
   pageRevisionsPublished  PageRevision[]          @relation("PageRevisionPublishedBy")
   mediaUploads            MediaAsset[]
+  productReviews          ProductReview[]         @relation("ProductReviewAuthor")
+  reviewsDecided          ProductReview[]         @relation("ProductReviewDecidedBy")
 
   @@map("users")
 }
