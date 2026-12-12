@@ -17,6 +17,14 @@ name: Telegram post
 on:
   repository_dispatch:
     types: [telegram-post]
+  # Actions > Telegram post > Run workflow: sends a test message to the
+  # channel, to check the secrets and the bot's rights without the store.
+  workflow_dispatch:
+    inputs:
+      text:
+        description: Test message
+        required: true
+        default: "Clicksp channel test"
 
 permissions: {}
 
@@ -29,6 +37,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_TEXT: ${{ inputs.text }}
         shell: python3 {0}
         run: |
           import json, os, sys, time, urllib.error, urllib.request, uuid
@@ -37,8 +46,11 @@ jobs:
           chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
           if not token or not chat:
               sys.exit("Set the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
-          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
-              post = (json.load(f).get("client_payload") or {}).get("post") or {}
+          if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+              post = {"text": os.environ.get("TEST_TEXT") or "Clicksp channel test"}
+          else:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+                  post = (json.load(f).get("client_payload") or {}).get("post") or {}
           text = post.get("text")
           if not isinstance(text, str) or not 0 < len(text) <= 1024:
               sys.exit("The post has no text (or it is too long).")
