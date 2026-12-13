@@ -24,19 +24,47 @@ export interface GitHubRelayConfig {
   timeoutMs?: number;
 }
 
-/** What the workflow posts: the caption is final (Telegram HTML); the photo is fetched from the store by the workflow. */
+/**
+ * What the workflow does (snake_case, as the workflow reads it):
+ * - action "post": posts the album (photos fetched from the store by the
+ *   workflow) with the caption on its first photo, then `rest` as a reply;
+ * - action "edit": edits the caption (or the text of a post without photos)
+ *   and the reply: edits, sends or deletes it as `rest` asks.
+ * Either way it then sends the message ids to `callback_url` with the
+ * one-time `callback_token` (only its hash is kept in the database). The
+ * texts are final Telegram HTML.
+ */
 export interface RelayedPost {
+  action: "post" | "edit";
   productId: string;
   eventId: string;
-  text: string;
-  /** The product's main photo on the store (public), or null. */
-  photoUrl: string | null;
-  button: { text: string; url: string } | null;
+  caption: string;
+  rest: string | null;
+  /** post: the product's photos on the store (public), at most 10. */
+  photoUrls: string[];
+  /** edit: the messages to change. */
+  messageId: string | null;
+  textMessageId: string | null;
+  hasMedia: boolean;
+  callbackUrl: string;
+  callbackToken: string;
 }
 
 export async function dispatchToGitHub(config: GitHubRelayConfig, eventType: string, post: RelayedPost): Promise<void> {
   const doFetch = config.fetch ?? fetch;
-  const button = post.button && post.button.url.startsWith("https://") ? post.button : null;
+  const payload = {
+    action: post.action,
+    product_id: post.productId,
+    event_id: post.eventId,
+    caption: post.caption,
+    rest: post.rest,
+    photo_urls: post.photoUrls,
+    message_id: post.messageId,
+    text_message_id: post.textMessageId,
+    has_media: post.hasMedia,
+    callback_url: post.callbackUrl,
+    callback_token: post.callbackToken,
+  };
   let response: Response;
   try {
     response = await doFetch(`https://api.github.com/repos/${config.repo}/dispatches`, {
@@ -48,7 +76,7 @@ export async function dispatchToGitHub(config: GitHubRelayConfig, eventType: str
         "user-agent": "clicksp-channels",
         "x-github-api-version": "2022-11-28",
       },
-      body: JSON.stringify({ event_type: eventType, client_payload: { post: { product_id: post.productId, event_id: post.eventId, text: post.text, photo_url: post.photoUrl, button } } }),
+      body: JSON.stringify({ event_type: eventType, client_payload: { post: payload } }),
       signal: AbortSignal.timeout(config.timeoutMs ?? 20_000),
       redirect: "error",
     });

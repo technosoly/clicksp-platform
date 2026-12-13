@@ -4,7 +4,19 @@ import { BotApiError } from "../adapters/bot-api";
 import { dispatchToGitHub } from "../adapters/github-relay";
 
 const TOKEN = "github_pat_11AAAAAAA0secretsecretsecret_value";
-const post = { productId: "p1", eventId: "e1", text: "<b>x</b>", photoUrl: "https://clicksp.ir/media/img/a.webp", button: { text: "خرید", url: "https://clicksp.ir/fa/p/x" } };
+const post = {
+  action: "post" as const,
+  productId: "p1",
+  eventId: "e1",
+  caption: "<b>x</b>",
+  rest: null,
+  photoUrls: ["https://clicksp.ir/media/img/a.webp", "https://clicksp.ir/media/img/b.webp"],
+  messageId: null,
+  textMessageId: null,
+  hasMedia: true,
+  callbackUrl: "https://clicksp.ir/api/webhooks/channels/telegram",
+  callbackToken: "one-time-token-0123456789abcdef",
+};
 
 describe("GitHub relay for Telegram posts", () => {
   it("sends one repository_dispatch with the post as a single client_payload property", async () => {
@@ -17,7 +29,21 @@ describe("GitHub relay for Telegram posts", () => {
     expect((calls[0]!.init.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
     expect(JSON.parse(String(calls[0]!.init.body))).toEqual({
       event_type: "telegram-post",
-      client_payload: { post: { product_id: "p1", event_id: "e1", text: "<b>x</b>", photo_url: post.photoUrl, button: post.button } },
+      client_payload: {
+        post: {
+          action: "post",
+          product_id: "p1",
+          event_id: "e1",
+          caption: "<b>x</b>",
+          rest: null,
+          photo_urls: post.photoUrls,
+          message_id: null,
+          text_message_id: null,
+          has_media: true,
+          callback_url: post.callbackUrl,
+          callback_token: post.callbackToken,
+        },
+      },
     });
   });
 

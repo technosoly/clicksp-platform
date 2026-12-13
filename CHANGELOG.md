@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (channel posts are albums and follow product edits)
+- A product posted to Telegram or Bale is now an album of all its photos (up to 10, main photo first) with its name, product code, description and a link to the product page. A product with several versions shows one line per version, "model · colour: price"; with one version, "Price:" as before. The link is in the text (an album can't carry a button).
+- Telegram: the text is the caption of the first photo; what doesn't fit in 1024 characters goes in a reply. Bale (which can't edit a caption): the photos, then the text as a reply.
+- When a posted product's title, description, versions or prices change, the post's text is edited automatically about 30 seconds later (a new database trigger writes `channels.product_changed`; only posts whose text differs are edited). Photos are not changed; "Send again" posts anew.
+- Telegram through GitHub: the workflow posts albums and edits, and reports the Telegram message ids back to the store (`/api/webhooks/channels/telegram`, one-time token per run, only its hash stored), so later edits reach the post. The store must be reachable from GitHub over https.
+- Migration `20261213090000_channel_post_edits` adds `text_message_id`, `has_media`, `content_hash`, `callback_token_hash` and `awaiting_since` to `channel_posts`, and the trigger. Existing rows are kept; older posts are edited when their product next changes (older GitHub posts can't be, their message ids are unknown).
+
 ### Changed (admin sidebar scrolls on its own)
 - On desktop the admin panel sidebar has its own scroll area, as tall as the window below the header. With the mouse over the sidebar the wheel scrolls only the sidebar (overscroll does not pass to the page); outside it the wheel scrolls the page. The mobile menu is unchanged.
 

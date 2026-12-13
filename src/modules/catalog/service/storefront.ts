@@ -369,8 +369,10 @@ export async function productPage(locale: ShopLocale, slug: string) {
 
 /**
  * A published product as the store's own channels show it (Telegram, Bale):
- * its Persian title, short description and slug, the main version's price,
- * and the main photo's storage key (about 1280 pixels wide). Null when the
+ * its Persian title, description and slug, its product code (the main
+ * version's SKU), every version on sale with its Persian name (model ·
+ * colour) and price, and the storage keys of its photos in gallery order (the
+ * main photo first, at most 10, about 1280 pixels wide). Null when the
  * product isn't in the shop (a draft, archived, deleted or not priced). A
  * public read, like the product page: no actor.
  */
@@ -380,15 +382,33 @@ export async function productForSharing(productId: string) {
   const text = product ? pick(product.translations, "fa") : undefined;
   const main = product?.variants[0];
   if (!product || !text || !main) return null;
-  const photo = product.images.map((i) => servableRenditions(i.media)).find((r) => r.length > 0);
+  const photoKeys = product.images
+    .filter((i) => i.media.kind === "image")
+    .map((i) => servableRenditions(i.media))
+    .filter((r) => r.length > 0)
+    .map((r) => pickRendition(r, 1280)?.key)
+    .filter((k): k is string => Boolean(k))
+    .slice(0, 10);
+  const variants = product.variants.map((v) => {
+    const fa = v.translations.find((x) => x.locale === "fa");
+    return {
+      name: [fa?.modelName, fa?.colorName].filter(Boolean).join(" · "),
+      sku: v.sku,
+      price: v.price,
+      compareAtPrice: v.compareAtPrice && v.compareAtPrice > v.price ? v.compareAtPrice : null,
+    };
+  });
   return {
     id: product.id,
     title: text.title,
     slug: text.slug,
     shortDescription: text.shortDescription,
+    sku: main.sku,
     price: main.price,
-    compareAtPrice: main.compareAtPrice && main.compareAtPrice > main.price ? main.compareAtPrice : null,
-    photoKey: photo ? (pickRendition(photo, 1280)?.key ?? null) : null,
+    compareAtPrice: variants[0]!.compareAtPrice,
+    variants,
+    photoKeys,
+    photoKey: photoKeys[0] ?? null,
   };
 }
 
