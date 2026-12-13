@@ -59,7 +59,12 @@ export default async function AdminPanelLayout({
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 md:flex-row md:gap-6 md:py-6">
         <AdminMobileNav groups={nav} badges={badges} />
         <aside className="hidden md:block md:w-56 md:shrink-0">
-          <nav aria-label={t("navLabel")} className="sticky top-20 space-y-4" data-testid="admin-sidebar">
+          {/* Own scroll area: the wheel over the sidebar scrolls only the sidebar and does not chain to the page. */}
+          <nav
+            aria-label={t("navLabel")}
+            className="sticky top-20 max-h-[calc(100dvh-6rem)] space-y-4 overflow-y-auto overscroll-contain pb-2 [scrollbar-width:thin]"
+            data-testid="admin-sidebar"
+          >
             <AdminNavLinks groups={nav} badges={badges} />
             <div className="px-3">
               <LanguageSwitcher />

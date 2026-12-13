@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (admin sidebar scrolls on its own)
+- On desktop the admin panel sidebar has its own scroll area, as tall as the window below the header. With the mouse over the sidebar the wheel scrolls only the sidebar (overscroll does not pass to the page); outside it the wheel scrolls the page. The mobile menu is unchanged.
+
 ### Changed (admin products list: order, tabs, many at once, delete, channel buttons)
 - The admin products list is sorted by product code (main SKU), lowest first: 1, 2, 3 … 10, and "CL-2" before "CL-10" (the text before the trailing number, then that number). Products without a code come last.
 - The status filter is now tabs above the list: All, Published, Draft, Archived.
