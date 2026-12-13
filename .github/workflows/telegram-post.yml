@@ -120,6 +120,26 @@ jobs:
                   fields["reply_markup"] = json.loads(markup)
               answer = call("sendMessage", json.dumps(fields).encode(), "application/json")
 
+          if not answer.get("ok") and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+              # Test run: help find the right TELEGRAM_CHAT_ID (channel ids are not secret).
+              shape = "starts with @" if chat.startswith("@") else "starts with -100" if chat.startswith("-100") else "starts with neither @ nor -100"
+              print(f"TELEGRAM_CHAT_ID is {len(chat)} characters and {shape}" + (" and contains spaces or a link" if (" " in chat or "t.me" in chat or "/" in chat) else ""))
+              me = call("getMe", b"{}", "application/json")
+              if me.get("ok"):
+                  print(f"The bot is @{me['result'].get('username')}")
+              seen = call("getUpdates", json.dumps({"allowed_updates": ["channel_post", "my_chat_member"]}).encode(), "application/json")
+              chats = {}
+              for u in seen.get("result") or []:
+                  for key in ("channel_post", "my_chat_member"):
+                      c = ((u.get(key) or {}).get("chat")) or {}
+                      if c.get("type") == "channel":
+                          chats[c["id"]] = (c.get("title"), c.get("username"))
+              if chats:
+                  print("Channels this bot has seen (use one of these as TELEGRAM_CHAT_ID):")
+                  for cid, (title, username) in chats.items():
+                      print(f"  {cid}  {('@' + username) if username else '(private, use the number)'}  {title}")
+              else:
+                  print("The bot has not seen any channel yet: add it to the channel as an admin, post something in the channel, then run this again.")
           if not answer.get("ok"):
               sys.exit("Telegram refused the post: " + hide(f"{answer.get('error_code')} {answer.get('description')}"))
           print(f"Posted: message {answer['result']['message_id']}")
