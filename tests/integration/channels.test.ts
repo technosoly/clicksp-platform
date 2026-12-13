@@ -231,6 +231,8 @@ describe("posting published products to the store's channels", () => {
     // The token works once.
     expect(await acceptGitHubCallback({ product_id: product.id, token, ok: true, message_id: 999 })).toBe("unknown");
     expect((await posts(product.id))[0]!.message_id).toBe("501");
+    // Its fake message ids must not reach the next tests' messengers.
+    await q("UPDATE outbox_events SET status = 'done' WHERE topic LIKE 'channels.%' AND aggregate_id = $1 AND status <> 'done'", [product.id]);
   });
 
   it("a product unpublished within the minute is not posted", async () => {
