@@ -135,14 +135,25 @@ jobs:
               return "message is not modified" in str(answer.get("description", ""))
 
           def fetch_photo(url):
-              """A product photo from the store, as JPEG when Pillow is there (Telegram takes JPEG photos everywhere)."""
+              """A product photo from the store, as JPEG on a white background when Pillow is there (Telegram takes JPEG photos everywhere)."""
               with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "clicksp-telegram-post"}), timeout=60) as r:
                   data = r.read(10 * 1024 * 1024 + 1)
               if len(data) > 10 * 1024 * 1024:
                   raise ValueError("photo larger than 10 MB")
               try:
                   from PIL import Image
-                  img = Image.open(io.BytesIO(data)).convert("RGB")
+                  img = Image.open(io.BytesIO(data))
+                  img.load()
+                  # Transparent product photos: put them on white. A bare convert("RGB") keeps the
+                  # colours hidden under transparent pixels, which show as smeared streaks.
+                  if img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info):
+                      img = img.convert("RGBA")
+                      white = Image.new("RGB", img.size, (255, 255, 255))
+                      white.paste(img, mask=img.getchannel("A"))
+                      img = white
+                  else:
+                      img = img.convert("RGB")
+                  img.thumbnail((1280, 1280))
                   out = io.BytesIO()
                   img.save(out, "JPEG", quality=88)
                   return out.getvalue()
