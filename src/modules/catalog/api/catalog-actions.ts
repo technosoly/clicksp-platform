@@ -26,6 +26,10 @@ import {
   changeCost,
   createProduct,
   setProductStatus,
+  archiveProducts,
+  deleteProduct,
+  deleteProducts,
+  type BulkResult,
   updateProduct,
   type PriceResult,
   type ProductResult,
@@ -201,6 +205,34 @@ export async function setProductStatusAction(_prev: ActionState, form: FormData)
     const result = await setProductStatus(actor, text(form, "productId"), text(form, "status"));
     return result.status === "ok" ? { ok: true, message: "statusChanged" } : productFailure(result);
   });
+}
+
+/** Deletes one archived product; from its own page ("returnTo" = list) the admin goes back to the archive. */
+export async function deleteProductAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  let deleted = false;
+  const state = await runAdminAction(form, async (actor) => {
+    const result = await deleteProduct(actor, text(form, "productId"));
+    if (result.status !== "ok") return productFailure(result);
+    deleted = true;
+    return { ok: true, message: "productDeleted" };
+  });
+  if (deleted && text(form, "returnTo") === "list") redirect({ href: "/admin/products?status=archived", locale: localeOf(form) });
+  return state;
+}
+
+function bulkState(result: BulkResult, done: string): ActionState {
+  if (result.done === 0) return { error: result.skipped === 0 ? "nothing_selected" : "bulk_none" };
+  return { ok: true, message: result.skipped > 0 ? "bulkPartial" : done };
+}
+
+const selectedIds = (form: FormData) => form.getAll("productIds").filter((v): v is string => typeof v === "string");
+
+export async function archiveProductsAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => bulkState(await archiveProducts(actor, selectedIds(form)), "bulkArchived"));
+}
+
+export async function deleteProductsAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return runAdminAction(form, async (actor) => bulkState(await deleteProducts(actor, selectedIds(form)), "bulkDeleted"));
 }
 
 export async function changeCostAction(_prev: ActionState, form: FormData): Promise<ActionState> {

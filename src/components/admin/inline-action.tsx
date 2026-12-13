@@ -33,6 +33,7 @@ export function InlineAction({
   children,
   testId,
   confirm,
+  doneLabel,
 }: {
   action: Action;
   label: string;
@@ -44,6 +45,8 @@ export function InlineAction({
   testId?: string;
   /** Asks before submitting (for removals). */
   confirm?: string;
+  /** Shown under the button after a success (for actions that don't change the row, like "Send to Telegram"). */
+  doneLabel?: string;
 }) {
   const locale = useLocale();
   const t = useTranslations(namespace);
@@ -73,6 +76,10 @@ export function InlineAction({
       {error ? (
         <span role="alert" className="max-w-48 text-xs text-destructive">
           {error}
+        </span>
+      ) : state.ok && doneLabel ? (
+        <span role="status" className="max-w-48 text-xs text-success">
+          {doneLabel}
         </span>
       ) : null}
     </form>

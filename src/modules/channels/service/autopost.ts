@@ -168,6 +168,13 @@ export async function setAutopost(actor: Actor, channel: string, on: boolean): P
   return { status: "ok" };
 }
 
+/** The channels the products list offers "Send to ..." for: those set up on the server, for admins with settings.store (else none). */
+export async function channelsForProductList(actor: Actor): Promise<ChannelKey[]> {
+  if (actor.kind !== "admin" || !actor.permissions.has("settings.store")) return [];
+  await authorize(actor, "settings.store");
+  return CHANNELS.filter((channel) => channelConfig(channel) !== null);
+}
+
 /** A product's posts, for its admin page (null for admins without settings.store). */
 export async function productChannelPosts(actor: Actor, productId: string) {
   adminId(actor);
