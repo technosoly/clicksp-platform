@@ -3331,6 +3331,7 @@
     }
   },
   "ChannelPost": {
+    "code": "Product code:",
     "price": "Price:",
     "priceBefore": "Was:",
     "link": "View and buy in the store",
@@ -3338,7 +3339,7 @@
   },
   "AdminChannels": {
     "title": "Telegram & Bale channels",
-    "intro": "Every product you publish is posted about a minute later, with its main photo, name, description, price and link, to the channels switched on here. Each product is posted automatically only once; editing or publishing it again does not repeat it.",
+    "intro": "Every product you publish is posted about a minute later, as an album of its photos with its name, product code, description, the price of each version and a link, to the channels switched on here. Each product is posted automatically only once; when you later edit its description, prices or versions, the text of that post is edited automatically (photos are not changed; use \"Send again\" for new photos).",
     "channelsTitle": "Channels",
     "channelsHelp": "Switch automatic posting on or off for each channel. Publishing never waits for Telegram or Bale; a post that doesn't go through is tried again several times.",
     "names": {

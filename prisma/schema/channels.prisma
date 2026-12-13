@@ -2,26 +2,36 @@
 // Telegram and Bale channels (module src/modules/channels). One row per
 // product and channel holds the last post: it is what stops a product from
 // being posted twice (an edit, an unpublish and publish again, a repeated
-// outbox delivery), and what the admin sees on the product page.
+// outbox delivery), what the admin sees on the product page, and which
+// messages to edit when the product changes (channels.product_changed).
 
 model ChannelPost {
-  id          String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
-  productId   String    @map("product_id") @db.Uuid
+  id                String    @id @default(dbgenerated("gen_uuid_v7()")) @db.Uuid
+  productId         String    @map("product_id") @db.Uuid
   /// telegram | bale
-  channel     String    @db.VarChar(20)
+  channel           String    @db.VarChar(20)
   /// sent | failed | relayed (handed to the GitHub Actions workflow, TELEGRAM_VIA=github)
-  status      String    @db.VarChar(10)
+  status            String    @db.VarChar(10)
   /// The channel the post went to (@username or numeric id), as configured then.
-  chatId      String    @map("chat_id") @db.VarChar(100)
-  /// The message id the messenger gave the post (sent only).
-  messageId   BigInt?   @map("message_id")
+  chatId            String    @map("chat_id") @db.VarChar(100)
+  /// The message id the messenger gave the post (sent only): the album's first photo (it holds the Telegram caption), or the text message when the product had no photo.
+  messageId         BigInt?   @map("message_id")
+  /// The message with the text after the photos (Bale), or the reply with what didn't fit in the Telegram caption.
+  textMessageId     BigInt?   @map("text_message_id")
+  /// Whether messageId is a photo (its caption is edited) or a text message.
+  hasMedia          Boolean   @default(true) @map("has_media")
+  /// SHA-256 of the text the post shows now; an edit is sent only when the product's text differs.
+  contentHash       String?   @map("content_hash") @db.Char(64)
+  /// GitHub mode: SHA-256 of the one-time token the workflow returns with the message ids, while a run is awaited.
+  callbackTokenHash String?   @map("callback_token_hash") @db.Char(64)
+  awaitingSince     DateTime? @map("awaiting_since") @db.Timestamptz(6)
   /// The outbox event that made this post or attempt (keeps a repeated delivery from posting twice).
-  eventId     String    @map("event_id") @db.Uuid
+  eventId           String    @map("event_id") @db.Uuid
   /// Why the last attempt failed (no token or secret is ever stored).
-  lastError   String?   @map("last_error") @db.VarChar(500)
-  sentAt      DateTime? @map("sent_at") @db.Timestamptz(6)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lastError         String?   @map("last_error") @db.VarChar(500)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 

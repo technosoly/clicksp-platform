@@ -1,9 +1,18 @@
-# Posts a product to the store's Telegram channel for a server that can't
-# reach Telegram (TELEGRAM_VIA=github, see docs/DEPLOYMENT.md "Telegram and
-# Bale channels"). The store hands each post to GitHub with a
-# repository_dispatch event "telegram-post"; this job runs on GitHub's servers,
-# fetches the product photo from the store and calls the Telegram Bot API
-# (https://core.telegram.org/bots/api: sendPhoto / sendMessage, HTML captions).
+# Posts and edits product posts in the store's Telegram channel for a server
+# that can't reach Telegram (TELEGRAM_VIA=github, see docs/DEPLOYMENT.md
+# "Telegram and Bale channels"). The store hands each post or edit to GitHub
+# with a repository_dispatch event "telegram-post"; this job runs on GitHub's
+# servers and calls the Telegram Bot API (https://core.telegram.org/bots/api,
+# read 2026-12-13: sendMediaGroup / sendPhoto / sendMessage,
+# editMessageCaption / editMessageText / deleteMessage, HTML texts).
+#
+# - action "post": fetches the product's photos from the store (at most 10),
+#   posts them as an album with the caption on the first photo, then the rest
+#   of the text (if any) as a reply;
+# - action "edit": edits the caption (or the text of a post without photos)
+#   and edits, adds or deletes the reply.
+# Then it sends the message ids back to the store (callback_url, with the
+# run's one-time token), so later product changes can edit the post.
 #
 # Repository secrets (Settings > Secrets and variables > Actions):
 #   TELEGRAM_BOT_TOKEN  the bot's token from @BotFather
@@ -11,7 +20,8 @@
 #
 # The payload comes from the store's server (only a token with write access to
 # this repository can send it). It is read from the event file, never pasted
-# into a shell command. Nothing is checked out. Needs GitHub Actions allowed in the repository settings.
+# into a shell command, and never printed: this repository's logs are public
+# and the payload holds the one-time token. Nothing is checked out.
 name: Telegram post
 
 on:
@@ -28,48 +38,65 @@ on:
 
 permissions: {}
 
+# One run at a time per product, in order: an edit never overtakes the post it edits.
+concurrency:
+  group: telegram-post-${{ github.event.client_payload.post.product_id || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Post to the Telegram channel
+      - name: Install the image converter (WebP photos to JPEG)
+        if: github.event_name == 'repository_dispatch' && github.event.client_payload.post.action != 'edit'
+        continue-on-error: true
+        run: python3 -m pip install --quiet --disable-pip-version-check "Pillow>=11,<13"
+
+      - name: Post or edit in the Telegram channel
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_TEXT: ${{ inputs.text }}
         shell: python3 {0}
         run: |
-          import json, os, sys, time, urllib.error, urllib.request, uuid
+          import io, json, os, sys, time, urllib.error, urllib.parse, urllib.request, uuid
 
           token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
           if not token or not chat:
               sys.exit("Set the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID repository secrets.")
-          if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-              post = {"text": os.environ.get("TEST_TEXT") or "Clicksp channel test"}
+          test = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+          if test:
+              post = {"action": "post", "caption": os.environ.get("TEST_TEXT") or "Clicksp channel test", "photo_urls": []}
           else:
               with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
                   post = (json.load(f).get("client_payload") or {}).get("post") or {}
-          text = post.get("text")
-          if not isinstance(text, str) or not 0 < len(text) <= 1024:
-              sys.exit("The post has no text (or it is too long).")
-          print(f"Product {post.get('product_id')}, store event {post.get('event_id')}")
-
-          markup = None
-          button = post.get("button")
-          if isinstance(button, dict) and str(button.get("url", "")).startswith("https://") and button.get("text"):
-              markup = json.dumps({"inline_keyboard": [[{"text": str(button["text"])[:64], "url": str(button["url"])}]]})
+          secret_values = [v for v in (token, str(post.get("callback_token") or "")) if v]
 
           def hide(s):
-              return s.replace(token, "***")
+              s = str(s)
+              for v in secret_values:
+                  s = s.replace(v, "***")
+              return s
+
+          action = post.get("action")
+          caption = post.get("caption")
+          rest = post.get("rest") if isinstance(post.get("rest"), str) and post.get("rest") else None
+          if action not in ("post", "edit") or not isinstance(caption, str) or not 0 < len(caption) <= 4096:
+              sys.exit("The store's request is not one this workflow understands.")
+          print(f"{action}: product {post.get('product_id')}, store event {post.get('event_id')}")
+
+          callback = post.get("callback_url")
+          callback_ok = isinstance(callback, str) and callback.startswith("https://") and urllib.parse.urlsplit(callback).path == "/api/webhooks/channels/telegram"
+          store_host = urllib.parse.urlsplit(callback).netloc if callback_ok else None
 
           def call(method, body, content_type):
               """One Bot API call; waits and retries on 429 (at most 3 times)."""
               for attempt in range(4):
                   req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=body, method="POST", headers={"Content-Type": content_type})
                   try:
-                      with urllib.request.urlopen(req, timeout=60) as r:
+                      with urllib.request.urlopen(req, timeout=90) as r:
                           return json.loads(r.read())
                   except urllib.error.HTTPError as e:
                       try:
@@ -81,65 +108,164 @@ jobs:
                           time.sleep(min(int(wait or 5), 60))
                           continue
                       return answer
+                  except Exception as e:
+                      if attempt < 3:
+                          time.sleep(5)
+                          continue
+                      return {"ok": False, "description": hide(e)}
               return {"ok": False, "description": "too many requests"}
 
-          def multipart(fields, file):
+          def json_call(method, fields):
+              return call(method, json.dumps(fields).encode(), "application/json")
+
+          def multipart(fields, files):
               boundary = uuid.uuid4().hex
               parts = []
               for name, value in fields.items():
-                  parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
-              name, filename, ctype, data = file
-              parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + b"\r\n")
+                  parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode() + str(value).encode() + b"\r\n")
+              for name, data in files:
+                  parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{name}.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'.encode() + data + b"\r\n")
               parts.append(f"--{boundary}--\r\n".encode())
               return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
-          answer = None
-          photo_url = post.get("photo_url")
-          if isinstance(photo_url, str) and photo_url.startswith("https://") and "/media/" in photo_url:
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(photo_url, headers={"User-Agent": "clicksp-telegram-post"}), timeout=60) as r:
-                      photo = r.read(10 * 1024 * 1024 + 1)
-                      ctype = r.headers.get("Content-Type", "image/webp")
-                  if len(photo) > 10 * 1024 * 1024:
-                      raise ValueError("photo larger than 10 MB")
-                  fields = {"chat_id": chat, "caption": text, "parse_mode": "HTML"}
-                  if markup:
-                      fields["reply_markup"] = markup
-                  ext = "webp" if "webp" in ctype else "jpg"
-                  body, content_type = multipart(fields, ("photo", f"product.{ext}", ctype, photo))
-                  answer = call("sendPhoto", body, content_type)
-                  if not answer.get("ok"):
-                      print("The photo was refused, posting text only: " + hide(str(answer.get("description"))))
-                      answer = None
-              except Exception as e:
-                  print("Could not fetch the photo from the store, posting text only: " + hide(str(e)))
-                  answer = None
-          if answer is None:
-              fields = {"chat_id": chat, "text": text, "parse_mode": "HTML"}
-              if markup:
-                  fields["reply_markup"] = json.loads(markup)
-              answer = call("sendMessage", json.dumps(fields).encode(), "application/json")
+          def failed(answer):
+              return hide(f"{answer.get('error_code')} {answer.get('description')}")
 
-          if not answer.get("ok") and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-              # Test run: help find the right TELEGRAM_CHAT_ID (channel ids are not secret).
-              shape = "starts with @" if chat.startswith("@") else "starts with -100" if chat.startswith("-100") else "starts with neither @ nor -100"
-              print(f"TELEGRAM_CHAT_ID is {len(chat)} characters and {shape}" + (" and contains spaces or a link" if (" " in chat or "t.me" in chat or "/" in chat) else ""))
-              me = call("getMe", b"{}", "application/json")
-              if me.get("ok"):
-                  print(f"The bot is @{me['result'].get('username')}")
-              seen = call("getUpdates", json.dumps({"allowed_updates": ["channel_post", "my_chat_member"]}).encode(), "application/json")
-              chats = {}
-              for u in seen.get("result") or []:
-                  for key in ("channel_post", "my_chat_member"):
-                      c = ((u.get(key) or {}).get("chat")) or {}
-                      if c.get("type") == "channel":
-                          chats[c["id"]] = (c.get("title"), c.get("username"))
-              if chats:
-                  print("Channels this bot has seen (use one of these as TELEGRAM_CHAT_ID):")
-                  for cid, (title, username) in chats.items():
-                      print(f"  {cid}  {('@' + username) if username else '(private, use the number)'}  {title}")
+          def unchanged(answer):
+              return "message is not modified" in str(answer.get("description", ""))
+
+          def fetch_photo(url):
+              """A product photo from the store, as JPEG when Pillow is there (Telegram takes JPEG photos everywhere)."""
+              with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "clicksp-telegram-post"}), timeout=60) as r:
+                  data = r.read(10 * 1024 * 1024 + 1)
+              if len(data) > 10 * 1024 * 1024:
+                  raise ValueError("photo larger than 10 MB")
+              try:
+                  from PIL import Image
+                  img = Image.open(io.BytesIO(data)).convert("RGB")
+                  out = io.BytesIO()
+                  img.save(out, "JPEG", quality=88)
+                  return out.getvalue()
+              except ImportError:
+                  return data
+
+          def report(result):
+              """Sends the outcome to the store. The token is the run's credential: it is never printed."""
+              if test:
+                  return True
+              if not callback_ok:
+                  print("No valid callback address: the store won't learn the message ids (later edits won't reach this post).")
+                  return False
+              body = json.dumps({"product_id": post.get("product_id"), "token": post.get("callback_token"), **result}).encode()
+              for attempt in range(4):
+                  try:
+                      req = urllib.request.Request(callback, data=body, method="POST", headers={"Content-Type": "application/json", "User-Agent": "clicksp-telegram-post"})
+                      with urllib.request.urlopen(req, timeout=60) as r:
+                          print(f"The store took the answer (HTTP {r.status}).")
+                          return True
+                  except urllib.error.HTTPError as e:
+                      print(f"The store answered HTTP {e.code}.")
+                      if e.code < 500:
+                          return False
+                  except Exception as e:
+                      print("Could not reach the store: " + hide(e))
+                  time.sleep(15 * (attempt + 1))
+              return False
+
+          html = {"parse_mode": "HTML", "link_preview_options": {"is_disabled": True}}
+
+          def send_rest(text, reply_to):
+              a = json_call("sendMessage", {"chat_id": chat, "text": text, **html, "reply_parameters": {"message_id": reply_to, "allow_sending_without_reply": True}})
+              if not a.get("ok"):
+                  raise RuntimeError("Telegram refused the rest of the text: " + failed(a))
+              return a["result"]["message_id"]
+
+          try:
+              if action == "post":
+                  photos = []
+                  for url in (post.get("photo_urls") or [])[:10]:
+                      if not (isinstance(url, str) and url.startswith("https://") and "/media/" in url and urllib.parse.urlsplit(url).netloc == store_host):
+                          continue
+                      try:
+                          photos.append(fetch_photo(url))
+                      except Exception as e:
+                          print("A photo could not be fetched from the store, skipping it: " + hide(e))
+                  first = None
+                  has_media = False
+                  if photos:
+                      if len(photos) == 1:
+                          body, ctype = multipart({"chat_id": chat, "caption": caption, "parse_mode": "HTML"}, [("photo", photos[0])])
+                          a = call("sendPhoto", body, ctype)
+                          first = a["result"]["message_id"] if a.get("ok") else None
+                      else:
+                          media = [{"type": "photo", "media": f"attach://photo{i}", **({"caption": caption, "parse_mode": "HTML"} if i == 0 else {})} for i in range(len(photos))]
+                          body, ctype = multipart({"chat_id": chat, "media": json.dumps(media)}, [(f"photo{i}", p) for i, p in enumerate(photos)])
+                          a = call("sendMediaGroup", body, ctype)
+                          first = a["result"][0]["message_id"] if a.get("ok") and a.get("result") else None
+                      if first is None:
+                          print("The photos were refused, posting the text only: " + failed(a))
+                      else:
+                          has_media = True
+                  if first is None:
+                      text = caption if not rest or len(caption) + 2 + len(rest) > 4096 else caption + "\n\n" + rest
+                      if text != caption:
+                          rest = None
+                      a = json_call("sendMessage", {"chat_id": chat, "text": text, **html})
+                      if not a.get("ok"):
+                          raise RuntimeError("Telegram refused the post: " + failed(a))
+                      first = a["result"]["message_id"]
+                  print(f"Posted: message {first}" + (" (album)" if has_media else ""))
+                  text_id = None
+                  if rest:
+                      try:
+                          text_id = send_rest(rest, first)
+                      except RuntimeError as e:
+                          # The album is out: report it (the store adds the reply with its next edit).
+                          print(str(e))
+                  ok = report({"ok": True, "message_id": first, "text_message_id": text_id, "has_media": has_media})
               else:
-                  print("The bot has not seen any channel yet: add it to the channel as an admin, post something in the channel, then run this again.")
-          if not answer.get("ok"):
-              sys.exit("Telegram refused the post: " + hide(f"{answer.get('error_code')} {answer.get('description')}"))
-          print(f"Posted: message {answer['result']['message_id']}")
+                  first = int(post.get("message_id"))
+                  text_id = int(post["text_message_id"]) if post.get("text_message_id") else None
+                  has_media = bool(post.get("has_media"))
+                  if has_media:
+                      a = json_call("editMessageCaption", {"chat_id": chat, "message_id": first, "caption": caption, "parse_mode": "HTML"})
+                  else:
+                      a = json_call("editMessageText", {"chat_id": chat, "message_id": first, "text": caption, **html})
+                  if not a.get("ok") and not unchanged(a):
+                      raise RuntimeError("Telegram refused the edit: " + failed(a))
+                  if rest and text_id:
+                      a = json_call("editMessageText", {"chat_id": chat, "message_id": text_id, "text": rest, **html})
+                      if not a.get("ok") and not unchanged(a):
+                          raise RuntimeError("Telegram refused the edit of the reply: " + failed(a))
+                  elif rest:
+                      text_id = send_rest(rest, first)
+                  elif text_id:
+                      json_call("deleteMessage", {"chat_id": chat, "message_id": text_id})
+                      text_id = None
+                  print(f"Edited: message {first}")
+                  ok = report({"ok": True, "message_id": first, "text_message_id": text_id, "has_media": has_media})
+          except RuntimeError as e:
+              report({"ok": False, "error": str(e)[:400]})
+              if test:
+                  # Test run: help find the right TELEGRAM_CHAT_ID (channel ids are not secret).
+                  shape = "starts with @" if chat.startswith("@") else "starts with -100" if chat.startswith("-100") else "starts with neither @ nor -100"
+                  print(f"TELEGRAM_CHAT_ID is {len(chat)} characters and {shape}" + (" and contains spaces or a link" if (" " in chat or "t.me" in chat or "/" in chat) else ""))
+                  me = json_call("getMe", {})
+                  if me.get("ok"):
+                      print(f"The bot is @{me['result'].get('username')}")
+                  seen = json_call("getUpdates", {"allowed_updates": ["channel_post", "my_chat_member"]})
+                  chats = {}
+                  for u in seen.get("result") or []:
+                      for key in ("channel_post", "my_chat_member"):
+                          c = ((u.get(key) or {}).get("chat")) or {}
+                          if c.get("type") == "channel":
+                              chats[c["id"]] = (c.get("title"), c.get("username"))
+                  if chats:
+                      print("Channels this bot has seen (use one of these as TELEGRAM_CHAT_ID):")
+                      for cid, (title, username) in chats.items():
+                          print(f"  {cid}  {('@' + username) if username else '(private, use the number)'}  {title}")
+                  else:
+                      print("The bot has not seen any channel yet: add it to the channel as an admin, post something in the channel, then run this again.")
+              sys.exit(hide(e))
+          if not ok:
+              sys.exit("Posted, but the store did not take the message ids: later product edits won't reach this post.")

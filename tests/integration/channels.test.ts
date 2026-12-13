@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { db as prisma } from "@/lib/db";
 import { addProductImage } from "@/modules/catalog/service/product-images";
 import { createProduct, setProductStatus } from "@/modules/catalog/service/products";
-import { channelsForAdmin, CHANNEL_OUTBOX_HANDLERS, productChannelPosts, resendProduct, setAutopost } from "@/modules/channels/service/autopost";
+import { sha256Hex } from "@/lib/security/tokens";
+import { acceptGitHubCallback, channelsForAdmin, CHANNEL_OUTBOX_HANDLERS, productChannelPosts, resendProduct, setAutopost } from "@/modules/channels/service/autopost";
 import { dispatchOutbox } from "@/modules/jobs/service/outbox";
 import { AuthzError } from "@/modules/rbac/service/authorize";
 import type { Actor } from "@/modules/rbac/domain/actor";
@@ -20,6 +21,8 @@ interface Sent {
   text: string;
   parseMode: string | null;
   photo: File | null;
+  messageId: number | null;
+  replyTo: number | null;
 }
 const sent: Sent[] = [];
 /** What each messenger answers next: a message id, or an error. */
@@ -36,10 +39,20 @@ beforeAll(async () => {
     const method = address.split("/").pop()!;
     if (init?.body instanceof FormData) {
       const f = init.body;
-      sent.push({ channel, method, chatId: String(f.get("chat_id")), text: String(f.get("caption")), parseMode: (f.get("parse_mode") as string) ?? null, photo: f.get("photo") as File });
+      const first = f.get("media") ? (JSON.parse(String(f.get("media"))) as { caption?: string; parse_mode?: string }[])[0]! : { caption: f.get("caption") ?? undefined, parse_mode: f.get("parse_mode") ?? undefined };
+      sent.push({ channel, method, chatId: String(f.get("chat_id")), text: String(first.caption ?? ""), parseMode: (first.parse_mode as string) ?? null, photo: (f.get("photo") ?? f.get("photo0")) as File, messageId: null, replyTo: null });
     } else {
-      const body = JSON.parse(String(init?.body)) as { chat_id: string; text: string; parse_mode?: string };
-      sent.push({ channel, method, chatId: body.chat_id, text: body.text, parseMode: body.parse_mode ?? null, photo: null });
+      const body = JSON.parse(String(init?.body)) as { chat_id: string; text?: string; caption?: string; parse_mode?: string; message_id?: number; reply_parameters?: { message_id: number }; reply_to_message_id?: number };
+      sent.push({
+        channel,
+        method,
+        chatId: body.chat_id,
+        text: body.text ?? body.caption ?? "",
+        parseMode: body.parse_mode ?? null,
+        photo: null,
+        messageId: body.message_id ?? null,
+        replyTo: body.reply_parameters?.message_id ?? body.reply_to_message_id ?? null,
+      });
     }
     return replies[channel]();
   });
@@ -65,7 +78,11 @@ const channelEvents = (productId: string) =>
   q<{ id: string; topic: string; status: string; attempts: number; available_at: Date; payload: unknown }>("SELECT id, topic, status, attempts, available_at, payload FROM outbox_events WHERE topic LIKE 'channels.%' AND aggregate_id = $1 ORDER BY seq", [productId]);
 /** Makes the product's waiting channel events due now (they wait a minute after publishing). */
 const due = (productId: string) => q("UPDATE outbox_events SET available_at = now() - interval '1 second' WHERE topic LIKE 'channels.%' AND aggregate_id = $1 AND status = 'pending'", [productId]);
-const posts = (productId: string) => q<{ channel: string; status: string; chat_id: string; message_id: string | null; event_id: string; last_error: string | null }>("SELECT channel, status, chat_id, message_id::text, event_id, last_error FROM channel_posts WHERE product_id = $1 ORDER BY channel", [productId]);
+const posts = (productId: string) =>
+  q<{ channel: string; status: string; chat_id: string; message_id: string | null; text_message_id: string | null; event_id: string; last_error: string | null }>(
+    "SELECT channel, status, chat_id, message_id::text, text_message_id::text, event_id, last_error FROM channel_posts WHERE product_id = $1 ORDER BY channel",
+    [productId],
+  );
 
 async function draft(ba: Actor, options: { photo?: boolean; short?: string } = {}) {
   const { categoryId } = await setup();
@@ -113,7 +130,7 @@ describe("posting published products to the store's channels", () => {
     expect(sent).toEqual([]);
   });
 
-  it("posts once to each channel with the photo, title, price and link; a repeat, an edit or publishing again does not post twice", async () => {
+  it("posts once to each channel with the photos, title, code, price and link; a repeat or publishing again does not post twice", async () => {
     const ba = await actorFor("business_admin");
     ok(await setAutopost(ba, "telegram", true));
     ok(await setAutopost(ba, "bale", true));
@@ -121,14 +138,21 @@ describe("posting published products to the store's channels", () => {
     await due(product.id);
     await dispatchOutbox(handlers);
 
+    // Telegram: the photo with the caption. Bale (no caption edits): the photo, then the text as a reply.
     expect(sent.map((s) => [s.channel, s.method, s.chatId, s.parseMode])).toEqual([
       ["telegram", "sendPhoto", "@clicksp_test", "HTML"],
       ["bale", "sendPhoto", "@clicksp_bale_test", null],
+      ["bale", "sendMessage", "@clicksp_bale_test", null],
     ]);
-    for (const s of sent) {
+    for (const s of sent.filter((x) => x.photo)) {
       expect(s.photo!.type).toBe("image/jpeg");
       expect((await sharp(Buffer.from(await s.photo!.arrayBuffer())).metadata()).format).toBe("jpeg");
+    }
+    expect(sent[1]!.text).toBe("");
+    expect(sent[2]!.replyTo).not.toBeNull();
+    for (const s of [sent[0]!, sent[2]!]) {
       expect(s.text).toContain(product.title);
+      expect(s.text).toContain("کد کالا:");
       expect(s.text).toContain("لنت اصلی با دوام بالا");
       expect(s.text).toContain("۱۲۰٬۰۰۰ تومان");
       expect(s.text).toContain("۱۵۰٬۰۰۰ تومان");
@@ -148,14 +172,65 @@ describe("posting published products to the store's channels", () => {
     await dispatchOutbox(handlers);
     expect(sent).toEqual([]);
 
-    // Unpublished and published again: a new event, but no new post.
+    // Unpublished and published again: a new event, but no new post (and no edit: the text is the same).
     ok(await setProductStatus(ba, product.id, "draft"));
     ok(await setProductStatus(ba, product.id, "active"));
-    expect(await channelEvents(product.id)).toHaveLength(2);
+    expect((await channelEvents(product.id)).filter((e) => e.topic === "channels.product_published")).toHaveLength(2);
     await due(product.id);
     await dispatchOutbox(handlers);
     expect(sent).toEqual([]);
     expect((await posts(product.id)).map((r) => r.message_id)).toEqual(rows.map((r) => r.message_id));
+  });
+
+  it("a change of the description or a price edits the posts; an unchanged product is not edited", async () => {
+    const ba = await actorFor("business_admin");
+    ok(await setAutopost(ba, "telegram", true));
+    ok(await setAutopost(ba, "bale", true));
+    const product = await published(ba, { photo: true });
+    await due(product.id);
+    await dispatchOutbox(handlers);
+    const [bale, telegram] = await posts(product.id);
+    sent.length = 0;
+
+    await q("UPDATE product_translations SET short_description = 'توضیحات تازه برای این لنت' WHERE product_id = $1 AND locale = 'fa'", [product.id]);
+    await q("UPDATE product_variants SET price = 1350000 WHERE product_id = $1", [product.id]);
+    const changed = (await channelEvents(product.id)).filter((e) => e.topic === "channels.product_changed" && e.status === "pending");
+    expect(changed).toHaveLength(1); // two changes, one edit
+    await due(product.id);
+    await dispatchOutbox(handlers);
+    expect(sent.map((s) => [s.channel, s.method, String(s.messageId)])).toEqual([
+      ["bale", "editMessageText", bale!.text_message_id],
+      ["telegram", "editMessageCaption", telegram!.message_id],
+    ]);
+    for (const s of sent) {
+      expect(s.text).toContain("توضیحات تازه برای این لنت");
+      expect(s.text).toContain("۱۳۵٬۰۰۰ تومان");
+    }
+
+    // Saved again without a change: the event comes, but nothing is edited.
+    sent.length = 0;
+    await q("UPDATE product_variants SET price = 1350000 WHERE product_id = $1", [product.id]);
+    await due(product.id);
+    await dispatchOutbox(handlers);
+    expect(sent).toEqual([]);
+  });
+
+  it("the GitHub workflow's answer is taken once, only with the run's token, and triggers the edit check", async () => {
+    const ba = await actorFor("business_admin");
+    const product = await published(ba);
+    const token = "run-token-0123456789abcdefghijklmnop";
+    await q(
+      "INSERT INTO channel_posts (product_id, channel, status, chat_id, event_id, sent_at, content_hash, callback_token_hash, awaiting_since) VALUES ($1, 'telegram', 'relayed', 'github', gen_uuid_v7(), now(), $2, $3, now())",
+      [product.id, "a".repeat(64), sha256Hex(token)],
+    );
+    expect(await acceptGitHubCallback({ product_id: product.id, token: "wrong-token-0123456789abcdefghij", ok: true, message_id: 501 })).toBe("unknown");
+    expect(await acceptGitHubCallback({ product_id: product.id, token, ok: true, message_id: "abc" })).toBe("invalid");
+    expect(await acceptGitHubCallback({ product_id: product.id, token, ok: true, message_id: 501, text_message_id: 502, has_media: true })).toBe("ok");
+    expect((await posts(product.id)).map((r) => [r.status, r.message_id, r.text_message_id])).toEqual([["sent", "501", "502"]]);
+    expect((await channelEvents(product.id)).filter((e) => e.topic === "channels.product_changed")).toHaveLength(1);
+    // The token works once.
+    expect(await acceptGitHubCallback({ product_id: product.id, token, ok: true, message_id: 999 })).toBe("unknown");
+    expect((await posts(product.id))[0]!.message_id).toBe("501");
   });
 
   it("a product unpublished within the minute is not posted", async () => {
