@@ -298,7 +298,12 @@ export async function listProducts(
       FROM products p
       LEFT JOIN product_variants v ON v.product_id = p.id AND v.is_default AND v.deleted_at IS NULL
      WHERE ${Prisma.join(conditions, " AND ")}
-     ORDER BY p.updated_at DESC, p.id DESC
+     -- By product code (main SKU), lowest first: "1, 2, ... 10" and "CL-2" before "CL-10"
+     -- (the text before the trailing number, then that number). Products without a code come last.
+     ORDER BY v.sku_normalized IS NULL,
+              regexp_replace(v.sku_normalized, '[0-9]+$', ''),
+              NULLIF(substring(v.sku_normalized from '[0-9]+$'), '')::numeric NULLS FIRST,
+              v.sku_normalized, p.created_at, p.id
      LIMIT ${PRODUCT_PAGE_SIZE + 1} OFFSET ${offset}`;
   return {
     rows: rows.slice(0, PRODUCT_PAGE_SIZE).map((r) => ({
@@ -435,6 +440,25 @@ export async function setProductStatusRow(tx: Tx, productId: string, status: Pro
     where: { id: productId },
     data: { status, updatedById: actorId, publishedAt: status === "active" ? (current.publishedAt ?? now) : current.publishedAt },
   });
+}
+
+/**
+ * Deletes an archived product for good, as far as the admin and the shop can
+ * see: the product and its variants get deleted_at (orders, stock movements
+ * and the ledgers keep pointing at the rows), and its SKUs and slugs are freed
+ * for new products. Returns the codes and slugs it had, for the audit log.
+ */
+export async function softDeleteProductRow(tx: Tx, productId: string, actorId: string, now: Date): Promise<{ skus: string[]; slugs: string[] } | null> {
+  const { count } = await tx.product.updateMany({ where: { id: productId, deletedAt: null, status: "archived" }, data: { deletedAt: now, updatedById: actorId } });
+  if (count !== 1) return null;
+  const variants = await tx.productVariant.findMany({ where: { productId, deletedAt: null }, select: { sku: true } });
+  await tx.productVariant.updateMany({ where: { productId, deletedAt: null }, data: { deletedAt: now, isActive: false } });
+  const translations = await tx.productTranslation.findMany({ where: { productId }, select: { slug: true } });
+  // Slugs are unique across all products, deleted or not: rename so the address can be used again.
+  await tx.$executeRaw`UPDATE product_translations
+       SET slug = rtrim(left(slug, 230), '-') || '-deleted-' || substr(replace(${productId}::text, '-', ''), 1, 12)
+     WHERE product_id = ${productId}::uuid`;
+  return { skus: variants.map((v) => v.sku), slugs: translations.map((t) => t.slug) };
 }
 
 /** Writes a variant's model / colour (both languages) and swatch. */

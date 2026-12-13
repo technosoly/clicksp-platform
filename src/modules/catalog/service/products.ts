@@ -6,7 +6,7 @@ import { recordAudit } from "@/modules/audit/service/audit";
 import { POST_DELAY_MS, PRODUCT_PUBLISHED_TOPIC } from "@/modules/channels/domain/channels";
 import { enqueueOutboxEvent } from "@/modules/jobs/service/outbox";
 import type { Actor } from "@/modules/rbac/domain/actor";
-import { authorize } from "@/modules/rbac/service/authorize";
+import { authorize, AuthzError } from "@/modules/rbac/service/authorize";
 import { getApprovalTtlHours, getDisplayUnit } from "@/modules/settings/service/catalog-settings";
 import {
   beforeAfterPrices,
@@ -44,6 +44,7 @@ import {
   priceHistory,
   productCategoryIds,
   setProductStatusRow,
+  softDeleteProductRow,
   setTransactionActor,
   setVariantCostRow,
   setVariantPriceRow,
@@ -63,6 +64,8 @@ import { subcategoriesExist } from "./subcategories";
  *   price.update.propose (Store Staff) files a request that runs only after
  *   someone holding price.update approves it (see price-approvals.ts).
  * - product.archive (Business and Super Admin) archives and restores.
+ * - product.delete_permanent (Super Admin, fresh two-factor check) deletes an
+ *   archived product; orders and ledgers keep their rows (soft delete).
  * - Cost prices are shown only with accounting.view or report.financial.
  * Every price change is recorded in product_prices by a database trigger with
  * the acting user (and the approval, when there was one).
@@ -128,6 +131,7 @@ export async function listProductsForAdmin(actor: Actor, query: { q?: string; st
       setPrice: allows(actor, "price.update", r.categoryIds),
       proposePrice: allows(actor, "price.update.propose", r.categoryIds),
       archive: allows(actor, "product.archive", r.categoryIds),
+      delete: allows(actor, "product.delete_permanent", r.categoryIds),
     },
   }));
   return { ...result, rows, page, canCreate: actor.permissions.has("product.create"), unit: await getDisplayUnit() };
@@ -156,6 +160,7 @@ export async function getProductForAdmin(actor: Actor, productId: string) {
       setPrice: allows(actor, "price.update", categoryIds),
       proposePrice: allows(actor, "price.update.propose", categoryIds),
       archive: allows(actor, "product.archive", categoryIds),
+      delete: allows(actor, "product.delete_permanent", categoryIds),
       seeCost: showCost,
       editCost: showCost && allows(actor, "price.update", categoryIds),
     },
@@ -350,6 +355,69 @@ export async function setProductStatus(actor: Actor, productId: string, status: 
     }
   });
   return { status: "ok", id: productId };
+}
+
+/**
+ * Deletes an archived product (product.delete_permanent, with a fresh
+ * two-factor check). The product disappears from the admin and the shop and
+ * its codes and address can be reused; past orders, stock movements and the
+ * ledgers keep their rows, so this is a soft delete underneath. Audited.
+ */
+export async function deleteProduct(actor: Actor, productId: string, now = new Date()): Promise<ProductResult> {
+  const userId = adminId(actor, "product.delete_permanent");
+  const categoryIds = await loadScope(actor, productId, "product.delete_permanent");
+  if (!categoryIds) return { status: "not_found" };
+  const product = await getProductDetail(db(), productId);
+  if (!product) return { status: "not_found" };
+  if (product.status !== "archived") return { status: "invalid", field: "not_archived" };
+  const deleted = await transaction(async (tx) => {
+    const before = await softDeleteProductRow(tx, productId, userId, now);
+    if (!before) return false;
+    await recordAudit(tx, actor.meta, {
+      actorUserId: userId,
+      action: "product.deleted",
+      entityType: "product",
+      entityId: productId,
+      before: { status: product.status, skus: before.skus, slugs: before.slugs, categoryIds },
+    });
+    return true;
+  });
+  return deleted ? { status: "ok", id: productId } : { status: "not_found" };
+}
+
+export const BULK_PRODUCT_LIMIT = 100;
+
+export type BulkResult = { done: number; skipped: number };
+
+/**
+ * Runs one product change for each selected id (at most BULK_PRODUCT_LIMIT).
+ * An actor without the permission at all is refused up front; a product
+ * outside their categories is skipped, not fatal. A missing two-factor check
+ * stops the run, since nothing after it would pass either.
+ */
+async function forEachProduct(actor: Actor, permission: string, ids: readonly string[], run: (id: string) => Promise<ProductResult>): Promise<BulkResult> {
+  adminId(actor, permission);
+  if (!actor.permissions.has(permission)) await authorize(actor, permission);
+  const unique = [...new Set(ids)].filter((id) => IS_UUID.test(id)).slice(0, BULK_PRODUCT_LIMIT);
+  let done = 0;
+  for (const id of unique) {
+    try {
+      if ((await run(id)).status === "ok") done += 1;
+    } catch (error) {
+      if (!(error instanceof AuthzError)) throw error;
+    }
+  }
+  return { done, skipped: unique.length - done };
+}
+
+/** "Move to archive" for many products at once (product.archive on each). */
+export async function archiveProducts(actor: Actor, ids: readonly string[]): Promise<BulkResult> {
+  return forEachProduct(actor, "product.archive", ids, (id) => setProductStatus(actor, id, "archived"));
+}
+
+/** "Delete" for many archived products at once (product.delete_permanent on each). */
+export async function deleteProducts(actor: Actor, ids: readonly string[]): Promise<BulkResult> {
+  return forEachProduct(actor, "product.delete_permanent", ids, (id) => deleteProduct(actor, id));
 }
 
 // ---------------------------------------------------------------------------

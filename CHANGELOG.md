@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (admin products list: order, tabs, many at once, delete, channel buttons)
+- The admin products list is sorted by product code (main SKU), lowest first: 1, 2, 3 … 10, and "CL-2" before "CL-10" (the text before the trailing number, then that number). Products without a code come last.
+- The status filter is now tabs above the list: All, Published, Draft, Archived.
+- Many at once: tick products (a box on each photo, plus "Select all") and "Move selected to archive"; in the Archived tab, tick and "Delete selected". Each product is checked on its own (permission and categories); ones that can't be changed are skipped and the message says so. Up to 100 per action.
+- Delete: an archived product can be deleted from its row in the Archived tab, from the selection, or from its full-edit page, after a confirmation. It needs `product.delete_permanent` (Super Admin, with a fresh two-factor check) and is written to the audit log as `product.deleted` (with its codes and addresses). The product leaves the admin and the shop for good and its codes and address can be used again; past orders, stock movements and the ledgers keep their rows (soft delete underneath, as the database rules require). Only archived products can be deleted.
+- List rows no longer carry "Back to draft" and "Archive"; those (and "Restore") are in quick edit (a new "Status" line under the form) and on the full-edit page. Published rows show "Send to Telegram" and "Send to Bale" instead, for admins with `settings.store` when that channel's bot is set up on the server; they queue the same "send again" post as the product page.
+
 ### Added (product description editor with sizes, points and emojis)
 - The product form's "short description" is now "Description" (توضیحات), on new and existing products, shown above "More details". It has a small toolbar: text size (small, normal, large, extra large, in the site's own font), dot (•) and star (★) points to set notes apart, an emoji panel and a preview. The product page shows the description with the same sizes and points.
 - Emojis look the same for every visitor on every device: the 100 emojis in the panel are bundled as a 16 KB colour font (`public/fonts/clicksp-emoji.woff2`, Twemoji, OFL; rebuild with `scripts/emoji-font/subset.sh`), downloaded only on pages that show one. Other emojis use the device's own font.

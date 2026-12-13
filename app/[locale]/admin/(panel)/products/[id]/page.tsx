@@ -20,6 +20,7 @@ import {
   productImageCommandAction,
   removeVariantAction,
   setProductStatusAction,
+  deleteProductAction,
   updateOptionVariantAction,
   updateProductAction,
   variantImageAction,
@@ -103,6 +104,12 @@ export default async function AdminProductPage({
                 <input type="hidden" name="status" value={a.status} />
               </InlineAction>
             ))}
+            {can.delete && product.status === "archived" ? (
+              <InlineAction action={deleteProductAction} label={t("deleteProduct")} confirm={t("deleteProductConfirm", { title })} tone="destructive" testId="admin-product-delete">
+                {hiddenProduct}
+                <input type="hidden" name="returnTo" value="list" />
+              </InlineAction>
+            ) : null}
           </span>
         }
       />

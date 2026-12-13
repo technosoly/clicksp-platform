@@ -828,7 +828,11 @@
       "categoryDeleted": "Category deleted.",
       "productCreatedVersionsFailed": "Product created, but one of the versions was not saved. Check the versions below.",
       "productCreatedMediaFailed": "Product created, but some photos or videos did not upload. Add them again in the gallery below.",
-      "productCreatedNotPublished": "Product created but not published yet; see the note below, then press Publish."
+      "productCreatedNotPublished": "Product created but not published yet; see the note below, then press Publish.",
+      "productDeleted": "Product deleted.",
+      "bulkArchived": "The selected products were archived.",
+      "bulkDeleted": "The selected products were deleted.",
+      "bulkPartial": "Done for most, but some selected products were not changed (no access, or no longer in this list)."
     },
     "publish": "Publish",
     "unpublish": "Back to draft",
@@ -914,7 +918,10 @@
       "invalid_subcategory": "Choose brands and models from the list.",
       "category_has_children": "This category has sub-categories. Delete or move them first.",
       "category_in_use": "A tax rule uses this category, so it can’t be deleted.",
-      "category_has_products": "This category has products. Tick the confirmation box to delete it."
+      "category_has_products": "This category has products. Tick the confirmation box to delete it.",
+      "not_archived": "Only an archived product can be deleted.",
+      "nothing_selected": "No product is selected.",
+      "bulk_none": "None of the selected products were changed."
     },
     "addImage": "Upload photo",
     "makePrimary": "Make main photo",
@@ -1008,7 +1015,24 @@
       "preview": "Preview",
       "hint": "Select text and pick a size. Put each note on its own line and add a dot or star.",
       "empty": "No description yet."
-    }
+    },
+    "tabAll": "All",
+    "bulkSelectAll": "Select all",
+    "bulkSelectOne": "Select {title}",
+    "bulkSelected": "{count, number} selected",
+    "bulkWorking": "Working…",
+    "bulkArchive": "Move selected to archive",
+    "bulkDelete": "Delete selected",
+    "bulkArchiveConfirm": "Move {count, number} products to the archive? They will leave the shop.",
+    "bulkDeleteConfirm": "Delete {count, number} products for good? This can't be undone. Past orders are kept.",
+    "deleteProduct": "Delete",
+    "deleteProductConfirm": "Delete \"{title}\" for good? This can't be undone. Past orders are kept.",
+    "sendTo": {
+      "telegram": "Send to Telegram",
+      "bale": "Send to Bale"
+    },
+    "sendQueued": "Queued; it goes out within a minute or two.",
+    "quickStatus": "Status:"
   },
   "AdminApprovals": {
     "title": "Approvals",
