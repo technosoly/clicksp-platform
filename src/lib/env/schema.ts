@@ -131,6 +131,18 @@ export const serverEnvSchema = z.object({
   BALE_BOT_TOKEN: z.string().regex(BOT_TOKEN, "BALE_BOT_TOKEN does not look like a bot token").optional().catch(undefined),
   BALE_CHAT_ID: z.string().regex(CHAT_ID, "BALE_CHAT_ID must be @channelusername or a numeric id").optional().catch(undefined),
   BALE_API_BASE: z.url({ protocol: /^https$/ }).default("https://tapi.bale.ai").catch("https://tapi.bale.ai"),
+
+  /**
+   * Torob's Product API v3 (POST /api/torob/v3/products). Only requests
+   * signed by Torob are answered; the token's "aud" must equal this host
+   * name. Empty: the host of APP_URL (e.g. clicksp.ir). Set it only when
+   * Torob calls the API on another host name (e.g. www.clicksp.ir).
+   */
+  TOROB_API_AUDIENCE: z
+    .string()
+    .regex(/^[a-z0-9.-]+(:\d{1,5})?$/i, "TOROB_API_AUDIENCE must be a host name, e.g. clicksp.ir")
+    .optional()
+    .catch(undefined),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

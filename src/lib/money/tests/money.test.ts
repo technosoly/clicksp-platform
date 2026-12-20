@@ -15,6 +15,7 @@ import {
   rial,
   roundToStep,
   toToman,
+  toWholeToman,
 } from "..";
 
 describe("rial()", () => {
@@ -34,6 +35,13 @@ describe("rial()", () => {
 });
 
 describe("Rial to Toman", () => {
+  it("rounds to whole Toman only with an explicit mode", () => {
+    expect(toWholeToman(12_340n, "up")).toBe(1_234n);
+    expect(toWholeToman(12_341n, "up")).toBe(1_235n);
+    expect(toWholeToman(12_349n, "down")).toBe(1_234n);
+    expect(toWholeToman(0n, "up")).toBe(0n);
+  });
+
   it("splits whole Toman and the Rial remainder", () => {
     expect(toToman(12_340n)).toEqual({ whole: 1_234n, remainderRial: 0n });
     expect(toToman(12_345n)).toEqual({ whole: 1_234n, remainderRial: 5n });

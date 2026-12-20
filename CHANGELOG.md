@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (Torob product API)
+- `POST /api/torob/v3/products`: Torob's Product API v3 with live prices (whole Toman) and stock from the database, one entry per version on sale. The unique id (`page_unique`) is the version's product code (SKU) exactly as entered, the same as the shop's accounting codes; nothing is generated or renamed. Only requests signed by Torob (Ed25519 JWT, `aud` checked) are answered. New optional server variable `TOROB_API_AUDIENCE`. See docs/DEPLOYMENT.md "Torob".
+
 ### Changed (channel posts are albums and follow product edits)
 - A product posted to Telegram or Bale is now an album of all its photos (up to 10, main photo first) with its name, product code, description and a link to the product page. A product with several versions shows one line per version, "model · colour: price"; with one version, "Price:" as before. The link is in the text (an album can't carry a button).
 - Telegram: the text is the caption of the first photo; what doesn't fit in 1024 characters goes in a reply. Bale (which can't edit a caption): the photos, then the text as a reply.

@@ -3477,5 +3477,13 @@
       "rejected": "رد شد.",
       "deleted": "حذف شد."
     }
+  },
+  "Torob": {
+    "sku": "کد کالا",
+    "brand": "برند",
+    "partNumber": "شماره فنی",
+    "model": "مدل",
+    "color": "رنگ",
+    "warranty": "گارانتی {months} ماهه"
   }
 }

@@ -195,6 +195,15 @@ export function toToman(amount: Rial): { whole: bigint; remainderRial: bigint } 
 }
 
 /**
+ * A Rial amount as whole Toman, rounded with the given mode, for outside
+ * services that only take whole Toman (e.g. the Torob product API). The
+ * remainder is never dropped silently: the caller picks the rounding.
+ */
+export function toWholeToman(amount: Rial, rounding: RoundingMode): bigint {
+  return divideRounded(amount, RIAL_PER_TOMAN, rounding);
+}
+
+/**
  * Toman to Rial. Accepts a bigint of whole Toman, or a decimal string with at
  * most one fractional digit ("1234.5" Toman = 12345 Rial). Anything that
  * cannot be represented exactly in Rial is rejected, never rounded silently.
