@@ -3477,5 +3477,13 @@
       "rejected": "Rejected.",
       "deleted": "Deleted."
     }
+  },
+  "Torob": {
+    "sku": "Product code",
+    "brand": "Brand",
+    "partNumber": "Part number",
+    "model": "Model",
+    "color": "Colour",
+    "warranty": "{months} months warranty"
   }
 }
